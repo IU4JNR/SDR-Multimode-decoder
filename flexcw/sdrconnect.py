@@ -635,6 +635,7 @@ class SdrConnectController(Controller):
         if not self.connected:
             return False
         hz = int(round(khz * 1000.0))
+        self.cfg.hfdl_chans = ""
         self.cfg.wide_band = "GEN HF"
         self.last_freq["GEN HF"] = khz
         self._set_rate(self.HAM_RATE)
@@ -647,6 +648,27 @@ class SdrConnectController(Controller):
         self._pan_logged = float(hz)
         self._sync_center()
         self.log(f"HFDL: {khz:g} kHz USB, banda IQ {self.HAM_RATE / 1e3:g} kS/s")
+        return True
+
+    def preset_hfdl_multi(self, center_hz, chans):
+        """HFDL a piu' canali: centro IQ al centro della finestra, banda IQ 250 kS/s (finestre di circa 190 kHz)."""
+        if not self.connected:
+            return False
+        hz = int(center_hz)
+        self.cfg.hfdl_chans = ",".join(f"{k:g}" for k in chans)
+        self.cfg.wide_band = "GEN HF"
+        self.last_freq["GEN HF"] = hz / 1000.0
+        self._set_rate(self.GENHF_RATE)
+        self._set("device_center_frequency", hz)
+        self.props["device_center_frequency"] = str(hz)
+        self._set("demodulator", "USB")
+        self.props["demodulator"] = "USB"
+        self._set("device_vfo_frequency", hz)
+        self.props["device_vfo_frequency"] = str(hz)
+        self._pan_logged = float(hz)
+        self._sync_center()
+        self.log(f"HFDL: {len(chans)} canali ({chans[0]:g}-{chans[-1]:g} kHz) insieme, centro {hz / 1e6:.4f} MHz, "
+                 f"banda IQ {self.GENHF_RATE / 1e3:g} kS/s")
         return True
 
     def preset_navtex(self, khz):

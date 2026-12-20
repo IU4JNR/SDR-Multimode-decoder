@@ -513,6 +513,8 @@ class WideEngine:
         self.hfp_key = None
         self.hfdl = None
         self.hfdl_key = None
+        self.hfdl_multi = {}
+        self.hfdl_mkey = None
 
     def start(self):
         self.running = True
@@ -580,6 +582,7 @@ class WideEngine:
             self._hfdl(x, center, vfo)
         else:
             self.hfdl = None
+            self.hfdl_multi, self.hfdl_mkey = {}, None
         if getattr(self.cfg, "mode_wspr", False):
             self._wspr(x, center, vfo)
         else:
@@ -709,8 +712,32 @@ class WideEngine:
 
     def _hfdl(self, x, center, vfo):
         """HFDL: dial USB = VFO (frequenza assegnata); la portante sta 1440 Hz sopra, segnale di circa 3 kHz."""
-        from .hfdl import HfdlChannel, CARRIER_OFFSET_HZ
+        from .hfdl import HfdlChannel, CARRIER_OFFSET_HZ, parse_chans
         fs = self.fs
+        chans = parse_chans(getattr(self.cfg, "hfdl_chans", ""))
+        if chans:                                                   # piu' canali insieme nella stessa banda IQ
+            self.hfdl = None
+            if center is None or fs < 10800.0:
+                self.hfdl_multi = {}
+                return
+            key = (center, fs, tuple(chans))
+            if self.hfdl_mkey != key:
+                self.hfdl_mkey = key
+                half = fs / 2 - 1600.0
+                self.hfdl_multi, out = {}, []
+                for k in chans:
+                    hz = k * 1000.0
+                    if abs(hz + CARRIER_OFFSET_HZ - center) <= half:
+                        self.hfdl_multi[k] = HfdlChannel(fs, hz - center, lambda d, f=hz: self._hfdl_msg(f, d), self.log)
+                    else:
+                        out.append(k)
+                self.log(f"HFDL: {len(self.hfdl_multi)} canali in ascolto contemporaneo"
+                         + (f"; {len(out)} fuori dalla banda IQ ({', '.join(f'{k:g}' for k in out)} kHz)" if out else ""))
+            for ch in self.hfdl_multi.values():
+                ch.feed(x)
+            self.stats["hfdl"] = sum(c.stats["good"] for c in self.hfdl_multi.values())
+            return
+        self.hfdl_multi, self.hfdl_mkey = {}, None
         if vfo is None or vfo >= 30e6 or abs(vfo + CARRIER_OFFSET_HZ - center) > fs / 2 - 1600.0 or fs < 10800.0:
             self.hfdl = None
             return

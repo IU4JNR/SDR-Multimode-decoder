@@ -512,11 +512,23 @@ class Controller:
 
     def preset_hfdl(self, khz):
         """HFDL: slice sulla frequenza assegnata (USB); la portante HFDL sta 1440 Hz sopra, GEN HF."""
+        self.cfg.hfdl_chans = ""
         self.cfg.wide_band = "GEN HF"
         self.last_freq["GEN HF"] = khz
         ok = self._preset_hf(int(round(khz * 1000.0)), "USB", f"HFDL {khz:g} kHz")
         if ok:
             self.log("HFDL: un canale alla volta; i frame (circa ogni 32 s) compaiono nella scheda dei decoder")
+        return ok
+
+    def preset_hfdl_multi(self, center_hz, chans):
+        """HFDL a piu' canali: pan e slice al centro della finestra (USB); i canali dentro la banda IQ si decodificano insieme."""
+        self.cfg.hfdl_chans = ",".join(f"{k:g}" for k in chans)
+        self.cfg.wide_band = "GEN HF"
+        self.last_freq["GEN HF"] = center_hz / 1000.0
+        ok = self._preset_hf(int(center_hz), "USB", f"HFDL {len(chans)} canali")
+        if ok:
+            self.log(f"HFDL: {len(chans)} canali ({chans[0]:g}-{chans[-1]:g} kHz) con la banda IQ di {self.cfg.rate / 1e3:g} kHz; "
+                     f"quelli fuori banda vengono saltati (compare un avviso nel Log)")
         return ok
 
     def preset_navtex(self, khz):

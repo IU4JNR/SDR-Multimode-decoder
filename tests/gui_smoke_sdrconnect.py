@@ -266,6 +266,14 @@ while time.time() - t1 < 6 and app.ctl.props.get("device_vfo_frequency") != "113
 assert app.ctl.props.get("device_vfo_frequency") == "11327000" and app.ctl.props.get("demodulator") == "USB"
 assert app.cfg.mode_hfdl and app.hfdl_btn.cget("text") == "11327 kHz"
 print("HFDL GUI SDRconnect OK")
+app._hfdl_pick_multi(8921440, [8912.0, 8921.0, 8927.0])
+t1 = time.time()
+while time.time() - t1 < 8 and not (app.ctl.props.get("device_center_frequency") == "8921440"
+                                    and str(app.ctl.props.get("device_sample_rate")).startswith("250000")):
+    app.update(); time.sleep(0.05)
+assert app.ctl.props.get("device_center_frequency") == "8921440" and str(app.ctl.props.get("device_sample_rate")).startswith("250000")
+assert app.cfg.hfdl_chans == "8912,8921,8927" and app.cfg.mode_hfdl
+print("HFDL multicanale SDRconnect OK")
 print("tabella Spot DX OK")
 app._toggle(); app.update()
 app.destroy()

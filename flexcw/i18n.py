@@ -8,6 +8,7 @@ import os
 import sys
 
 EN = {
+    "Tutti insieme": "All together", "Solo": "Only", "canali": "channels",
     "Aiuto": "Help", "Impostazioni": "Settings", "Impostazioni…": "Settings…", "Connetti": "Connect",
     "Disconnetti": "Disconnect", "Cerca": "Search", "Radio": "Radio", "Banda": "Band", "Modi": "Modes",
     "Decodifica": "Decoding", "Filtro": "Filter", "Aspetto": "Appearance", "Marittimo": "Maritime",
@@ -69,7 +70,7 @@ EN = {
     "Packet HF 300 baud (AFSK 1600/1800 Hz, USB sullo slice)": "HF Packet 300 baud (AFSK 1600/1800 Hz, USB on the slice)",
     "Packet AX.25 a 300 baud (AFSK 1600/1800 Hz, USB): sintonizza lo slice sulla frequenza, es. 14.103 MHz. HFDL: scegli il canale con il menu HFDL della barra.": "AX.25 packet at 300 baud (AFSK 1600/1800 Hz, USB): tune the slice to the frequency, e.g. 14.103 MHz. HFDL: choose the channel with the HFDL menu in the bar.",
     "HFDL (usa il menu HFDL della barra)": "HFDL (use the HFDL menu in the bar)",
-    "HFDL (ACARS in HF, un canale alla volta: usa il menu HFDL della barra)": "HFDL (ACARS on HF, one channel at a time: use the HFDL menu in the bar)",
+    "HFDL (ACARS in HF, uno o più canali: usa il menu HFDL della barra)": "HFDL (ACARS on HF, one or more channels: use the HFDL menu in the bar)",
     "WSPR (usa il menu WSPR della barra)": "WSPR (use the WSPR menu in the bar)",
     "Scegli banda": "Choose band", "Scegli frequenza": "Choose frequency",
     "Scegli la banda con il menu WSPR nella barra: il ricevitore va sul dial in USB.": "Choose the band with the WSPR menu in the bar: the receiver goes to the dial in USB.",

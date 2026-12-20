@@ -123,6 +123,47 @@ def test_wide_engine():
     print("  WideEngine HFDL OK:", hf[0]["text"][:70])
 
 
+def test_multichannel():
+    """Tre canali HFDL contemporanei nella stessa banda IQ (270 kS/s), con modulazioni diverse; uno fuori banda."""
+    from flexcw.wide import WideEngine
+    from flexcw.config import Config
+    from flexcw.hfdl import hfdl_windows, HFDL_FREQS, parse_chans
+    # finestre: tutti i canali coperti una sola volta, ciascuna entro lo span ammesso
+    for rate in (192000.0, 250000.0):
+        for band, fr in HFDL_FREQS.items():
+            w = hfdl_windows(band, rate)
+            got = sorted(k for _, g in w for k in g)
+            assert got == sorted(fr), (band, rate)
+            for c, g in w:
+                assert (g[-1] - g[0]) * 1000.0 <= 0.8 * rate - 6400.0 + 1e-6
+    assert parse_chans("8825, 8834,x") == [8825.0, 8834.0] and parse_chans("") == []
+    cfg = Config()
+    cfg.mode_hfdl = True
+    cfg.hfdl_chans = "8912,8921,8927,9100"                      # 9100: fuori dalla banda IQ
+    fs = 270000.0
+    center = 8920000.0 + 1440.0
+    items, logs = [], []
+    eng = WideEngine(fs, cfg, lambda: (center, center), items.append, logs.append)
+    rng = np.random.default_rng(11)
+    tot = None
+    for k, (khz, m1, txt) in enumerate(((8912, 0, "UNO"), (8921, 2, "DUE"), (8927, 4, "TRE"))):
+        pdu = S.mpdu_down([S.lpdu_data(S.acars_block(text="CANALE " + txt))], dst_gs=7)
+        iq = S.to_iq(S.frame_symbols(pdu, m1, rng), fs, off_hz=khz * 1000.0 - center, snr_db=24, f_err=6.0 * k, seed=20 + k)
+        if tot is None:
+            tot = iq
+        else:
+            n = max(len(tot), len(iq))
+            tot = np.concatenate([tot, np.zeros(n - len(tot), np.complex64)]) + np.concatenate([iq, np.zeros(n - len(iq), np.complex64)])
+    for i in range(0, len(tot), 8192):
+        eng.process(tot[i:i + 8192])
+    hf = [i for i in items if i["kind"] == "HFDL"]
+    seen = {round(i["freq_khz"]): i["text"] for i in hf}
+    for khz, txt in ((8912, "UNO"), (8921, "DUE"), (8927, "TRE")):
+        assert khz in seen and ("CANALE " + txt) in seen[khz], (seen, logs)
+    assert any("3 canali" in l and "fuori dalla banda IQ" in l and "9100" in l for l in logs), logs
+    print("  multicanale OK:", sorted(seen))
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

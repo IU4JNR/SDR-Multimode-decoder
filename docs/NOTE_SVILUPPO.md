@@ -21,6 +21,9 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.5
+HFDL multicanale: cfg.hfdl_chans, hfdl_windows()/parse_chans() in hfdl.py, WideEngine._hfdl con dict di HfdlChannel (uno per canale, stessa banda IQ), preset_hfdl_multi nei controller, menu con postcommand (finestre secondo la banda IQ). Test: test_multichannel.
+
 ## 1.4.1
 Scheda larga rinominata ACARS/RDS/PACKET/HFDL (PACKET HF/HFDL senza SDRconnect).
 

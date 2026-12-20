@@ -78,6 +78,7 @@ class Config:
     ui_lang_inst: str = ""                   # ultima lingua letta da lang.txt (per rilevare una nuova scelta nell'installer)
     help_lang: str = "it"                    # lingua della guida in linea: it / en
     mode_wspr: bool = False                 # WSPR (solo se scelto con il menu WSPR)
+    hfdl_chans: str = ""                    # HFDL a piu' canali: elenco di dial (kHz) separati da virgola; vuoto = un canale (VFO)
     mode_hfdl: bool = False                 # HFDL (solo se scelto con il menu HFDL: un canale alla volta, USB sul VFO)
     wspr_dial: float = 0.0                  # frequenza di dial WSPR (Hz) scelta nel menu
     mode_vdl2: bool = True                  # VDL Mode 2 (D8PSK 31.5 kbit/s, 136.975 MHz): solo con SDRconnect

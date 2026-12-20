@@ -1,4 +1,4 @@
-# SDR Multimode Decoder (SDR MM Dec v. 1.4.1)
+# SDR Multimode Decoder (SDR MM Dec v. 1.5)
 
 Decodificatore multimodo e skimmer per radio **FlexRadio serie 6000/8000**, tramite **SmartSDR API** (TCP 4992) e flusso **DAX IQ** (VITA-49 su UDP, fino a 192 kHz). Riceve in HF e 6 m.
 È la versione per Flex di [SDRConnect MM Decoder](https://github.com/IU4JNR/MMSKM).
@@ -52,8 +52,8 @@ Multimode decoder and skimmer for **FlexRadio 6000/8000** radios over the **Smar
 - **IT** – Il programma è **gratuito e senza alcuna limitazione**. La registrazione è del tutto **volontaria**: pulsante *Registrazione…* → si apre l'email già pronta per l'autore (nominativo e nome facoltativi), solo per sapere chi usa il programma.
 - **EN** – The program is **free with no limitation**. Registration is entirely **voluntary**: *Registration…* button → an email to the author opens ready to send (callsign and name optional), only to know who uses the program.
 
-## HFDL (v. 1.4)
-Decoder **HFDL** (ACARS aeronautico in HF) a un canale per volta: menu **HFDL** nella barra, bande 3–21 MHz, USB sulla frequenza assegnata (portante +1440 Hz); BPSK 300/600, QPSK 1200, 8PSK 1800 bit/s. Verificato solo con segnali sintetici; elenco frequenze e nomi stazioni a memoria, **da verificare**.
+## HFDL (v. 1.4, più canali dalla 1.5)
+**Dalla 1.5** il menu HFDL ha la voce *Tutti insieme* per banda: ascolto simultaneo di tutti i canali che stanno nella banda IQ (finestre di circa 190 kHz con SDRconnect). Decoder **HFDL** (ACARS aeronautico in HF) a un canale per volta: menu **HFDL** nella barra, bande 3–21 MHz, USB sulla frequenza assegnata (portante +1440 Hz); BPSK 300/600, QPSK 1200, 8PSK 1800 bit/s. Verificato solo con segnali sintetici; elenco frequenze e nomi stazioni a memoria, **da verificare**.
 
 ## SDRconnect e decoder VHF/UHF (v. 1.3)
 Oltre a SmartSDR, AetherSDR e TCI, il ricevitore può essere **SDRconnect** (WebSocket API, di solito `127.0.0.1:5454`, con Full IQ abilitato). Solo con SDRconnect sono attivi e visibili ACARS, VDL2, RDS, Packet VHF e le bande V/U/SHF. Verificato soltanto con un server SDRconnect simulato, non con un ricevitore reale.

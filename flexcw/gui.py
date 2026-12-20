@@ -12,6 +12,7 @@ import tkinter.font as tkfont
 import numpy as np
 
 from . import __version__, APP_NAME
+from .i18n import tr
 from .rbn import RbnClient, CONTINENTS, CONT_NAMES, parse_conts, passes as rbn_passes
 from .app import Controller
 from .bands import (band_of, BAND_ORDER, MODES, MODE_LABELS, default_plan, default_dig_plan, clean_plan, describe_ranges,
@@ -883,7 +884,7 @@ class SettingsDialog(tk.Toplevel):
             self._check(f, 11, "VDL Mode 2 (VHF aeronautico, D8PSK 31.5 kbit/s, 136.975 MHz)", "mode_vdl2")
             self._check(f, 12, "RDS sulla Wide FM (87.5-108 MHz)", "mode_rds")
             self._check(f, 13, "Packet AX.25 / APRS 1200 baud (da 30 MHz in su, es. 144.800 MHz)", "mode_packet")
-        self._check(f, 14, "HFDL (ACARS in HF, un canale alla volta: usa il menu HFDL della barra)", "mode_hfdl")
+        self._check(f, 14, "HFDL (ACARS in HF, uno o più canali: usa il menu HFDL della barra)", "mode_hfdl")
         ttk.Label(f, text="Baud RTTY").grid(row=17, column=0, sticky="w", pady=(6, 0))
         self.baud_v = tk.StringVar(value=self.cfg.rtty_baud)
         ttk.Combobox(f, textvariable=self.baud_v, state="readonly", width=8,
@@ -1309,13 +1310,8 @@ class App(tk.Tk):
         self.mar_cb.bind("<<ComboboxSelected>>", lambda e: self._navtex_pick(self.mar_var.get()))
         ttk.Label(bar2, text="HFDL").pack(side="left", padx=(14, 4))
         self.hfdl_btn = ttk.Menubutton(bar2, text="Scegli banda", width=14)
-        self.hfdl_menu = tk.Menu(self.hfdl_btn, tearoff=0, bg=PANEL2, fg=FG)
-        from .hfdl import HFDL_FREQS
-        for band, freqs in HFDL_FREQS.items():
-            sub = tk.Menu(self.hfdl_menu, tearoff=0, bg=PANEL2, fg=FG)
-            for f in freqs:
-                sub.add_command(label=f"{f / 1000:.3f} MHz", command=lambda k=f: self._hfdl_pick(float(k)))
-            self.hfdl_menu.add_cascade(label=f"{band} ({len(freqs)})", menu=sub)
+        self.hfdl_menu = tk.Menu(self.hfdl_btn, tearoff=0, bg=PANEL2, fg=FG, postcommand=self._hfdl_menu_fill)
+        self._hfdl_menu_fill()
         self.hfdl_btn["menu"] = self.hfdl_menu
         self.hfdl_btn.pack(side="left", padx=(0, 1))
         self._lbl_decode = ttk.Label(bar, text="Decodifica")
@@ -2023,11 +2019,48 @@ class App(tk.Tk):
             self._log(f"NAVTEX {khz:g} kHz selezionato; la sintonia avviene alla connessione")
         self._update_band_buttons()
 
+    def _hfdl_menu_fill(self):
+        """Menu HFDL: per banda le finestre 'tutti i canali insieme' (secondo la banda IQ del ricevitore) e i singoli canali."""
+        from .hfdl import HFDL_FREQS, hfdl_windows
+        m = self.hfdl_menu
+        m.delete(0, "end")
+        rate = 250000.0 if self.cfg.client == "sdrconnect" else float(self.cfg.rate or 192000.0)
+        for band, freqs in HFDL_FREQS.items():
+            sub = tk.Menu(m, tearoff=0, bg=PANEL2, fg=FG)
+            wins = hfdl_windows(band, rate)
+            for c, ch in wins:
+                if len(ch) > 1:
+                    sub.add_command(label=f"{tr('Tutti insieme')}: {len(ch)} {tr('canali')} ({ch[0]}-{ch[-1]} kHz)",
+                                    command=lambda c=c, ch=list(ch): self._hfdl_pick_multi(c, ch))
+            sub.add_separator()
+            for f in freqs:
+                sub.add_command(label=f"{tr('Solo')} {f / 1000:.3f} MHz", command=lambda k=f: self._hfdl_pick(float(k)))
+            m.add_cascade(label=f"{band} ({len(freqs)})", menu=sub)
+
+    def _hfdl_pick_multi(self, center_hz, chans):
+        """HFDL a piu' canali insieme: centro IQ nella finestra, USB, solo il decoder HFDL."""
+        self._sel = None
+        self.hfdl_btn.configure(text=f"{len(chans)} {tr('canali')}")
+        self._set_modes(("mode_hfdl",))
+        self.cfg.hfdl_chans = ",".join(f"{k:g}" for k in chans)
+        self.cfg.wide_band = "GEN HF"
+        self.cfg.save()
+        if self.ctl.connected:
+            threading.Thread(target=self.ctl.preset_hfdl_multi, args=(center_hz, chans), daemon=True).start()
+        else:
+            self._log(f"HFDL {len(chans)} canali selezionati; la sintonia avviene alla connessione")
+        self._update_band_buttons()
+        try:
+            self.nb.select(self._wide_tab)
+        except Exception:
+            pass
+
     def _hfdl_pick(self, khz):
         """Menu HFDL: un canale alla volta, sulla frequenza assegnata (USB); attiva solo il decoder HFDL."""
         self._sel = None
         self.hfdl_btn.configure(text=f"{khz:g} kHz")
         self._set_modes(("mode_hfdl",))
+        self.cfg.hfdl_chans = ""
         self.cfg.wide_band = "GEN HF"
         self.cfg.save()
         if self.ctl.connected:

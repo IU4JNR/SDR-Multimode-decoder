@@ -51,6 +51,33 @@ HFDL_FREQS = {
     "21 MHz": [21928, 21931, 21934, 21937, 21949, 21955, 21982, 21990, 21997],
 }
 
+def hfdl_windows(band, rate):
+    """Raggruppa i canali di una banda in finestre che stanno nella banda IQ `rate` (S/s, usabile ~80% meno i bordi).
+    Ritorna [(centro_Hz, [kHz, ...]), ...]; il centro e' quello delle portanti (dial + 1440 Hz)."""
+    span = max(10.0, (0.8 * float(rate) - 6400.0) / 1000.0)           # kHz tra primo e ultimo dial
+    fr = sorted(HFDL_FREQS.get(band, []))
+    out, i = [], 0
+    while i < len(fr):
+        j = i
+        while j + 1 < len(fr) and fr[j + 1] - fr[i] <= span:
+            j += 1
+        grp = fr[i:j + 1]
+        out.append((int(round((grp[0] + grp[-1]) / 2.0 * 1000.0 + CARRIER_OFFSET_HZ)), grp))
+        i = j + 1
+    return out
+
+
+def parse_chans(text):
+    """'8825,8834' -> [8825.0, 8834.0] (kHz); stringa vuota -> []."""
+    out = []
+    for t in str(text or "").split(","):
+        try:
+            out.append(float(t))
+        except ValueError:
+            pass
+    return out
+
+
 MATCHED = np.array([
     -0.0170974647427123, 0.01148231492068473, 0.03138375667422348, 0.009454398851680437,
     -0.04161644170893816, -0.06451564801420356, -0.005495792933327306, 0.1316404671361545,

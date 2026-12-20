@@ -14,7 +14,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.4" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.5" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -75,6 +75,18 @@ wait(lambda: not app.cfg.mode_hfdl, 4)
 app.update()
 assert not app.cfg.mode_hfdl and app.hfdl_btn.cget("text") == "Scegli banda"
 print("HFDL GUI OK")
+# HFDL a piu' canali: finestre nel menu e sintonia al centro della finestra
+app._hfdl_menu_fill()
+subs = [app.hfdl_menu.nametowidget(app.hfdl_menu.entrycget(i, "menu")) for i in range(app.hfdl_menu.index("end") + 1)]
+assert len(subs) == 11
+assert any("Tutti insieme" in sub.entrycget(0, "label") for sub in subs), "manca 'Tutti insieme'"
+app._hfdl_pick_multi(8921440, [8912.0, 8921.0, 8927.0])
+wait(lambda: any(c.startswith("slice tune 0 8.921440") for c in fake.cmds), 4)
+assert any(c.startswith("slice tune 0 8.921440") for c in fake.cmds), fake.cmds[-8:]
+assert app.cfg.hfdl_chans == "8912,8921,8927" and app.cfg.mode_hfdl and app.hfdl_btn.cget("text").startswith("3 ")
+app._hfdl_pick(8942.0)
+assert app.cfg.hfdl_chans == ""
+print("HFDL multicanale GUI OK")
 print("GEN HF / bande OK")
 # il cursore segue subito il clic su uno spot (anche se la radio non rimanda lo status)
 app._band("20m"); wait(lambda: False, 1)
