@@ -55,8 +55,8 @@ def test_wsclient_interop():
 
 
 class FakeSdrConnect:
-    def __init__(self, rate=384000, secs=40, center=14_050_000, stations=None, iq=None, vfo=None, declared=None, audio=None):
-        self.declared, self.audio = declared, audio
+    def __init__(self, rate=384000, secs=40, center=14_050_000, stations=None, iq=None, vfo=None, declared=None, audio=None, iq_delay=0.0):
+        self.declared, self.audio, self.iq_delay = declared, audio, iq_delay
         self.rate, self.center, self.vfo = rate, center, (center + 10000 if vfo is None else vfo)
         self.iq = iq
         self.cmds = []
@@ -94,6 +94,7 @@ class FakeSdrConnect:
             iq = np.empty(len(x) * 2, "<i2")
             iq[0::2], iq[1::2] = x.real.astype(np.int16), x.imag.astype(np.int16)
             step = int(self.rate * 0.05)
+            time.sleep(self.iq_delay)                    # dispositivo avviato in ritardo
             t0 = time.time()
             for k in range(0, len(x), step):
                 if stop.is_set():

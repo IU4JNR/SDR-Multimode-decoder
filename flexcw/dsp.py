@@ -770,6 +770,11 @@ class SkimmerEngine:
             return True
         return any(sum(1 for i in range(p, len(s)) if s[i] == s[i - p]) >= 0.93 * (len(s) - p) for p in range(1, 7))
 
+    def _drop_info(self, c, why):
+        """Scrive nel Log perche' un canale digitale (AMTOR/NAVTEX/RTTY...) e' stato scartato."""
+        if self.on_info:
+            self.on_info(f"Scartato {c.mode_label} a {c.freq / 1000:.2f} kHz: {why}; testo: {c.raw[-40:]!r}")
+
     def _ghost(self, c):
         """Canale AMTOR/SITOR/NAVTEX 'fantasma': testo periodico o troppo poche lettere plausibili dopo il tempo di prova."""
         lab = c.mode_label
@@ -786,16 +791,21 @@ class SkimmerEngine:
             locked = getattr(c.dig, "is_locked", lambda: False)()
             if c.mode_label == "DSC":                       # chiamate rare: il canale vive finche' ci sono i toni
                 continue
-            if self._ghost(c):
+            nav = c.mode_label == "NAVTEX"                  # frequenza NAVTEX scelta dall'utente: piu' tolleranza
+            if not nav and self._ghost(c):
                 for k in range(-6, 7):                      # i falsi agganci nascono a grappoli attorno a un segnale forte
                     self.ignored[c.bin + k] = t + 60.0
+                self._drop_info(c, "testo periodico o poche lettere plausibili")
                 self.channels.pop(cid)
                 continue
-            if c.nch < 4 and age > (20.0 if locked and c.mode_label.startswith(("AMTOR", "NAVTEX")) else 60.0 if locked else 12.0):
+            lim = 120.0 if nav else 20.0 if locked and c.mode_label.startswith("AMTOR") else 60.0 if locked else 12.0
+            if c.nch < 4 and age > lim:
                 self.ignored[c.bin] = t + 30.0
+                self._drop_info(c, f"nessun testo in {age:.0f} s")
                 self.channels.pop(cid)
-            elif c.nch >= 4 and c.rawn >= 12 and c.pl < 0.55:
+            elif c.nch >= 4 and c.rawn >= 12 and c.pl < (0.35 if nav else 0.55):
                 self.ignored[c.bin] = t + 30.0
+                self._drop_info(c, "troppi caratteri non plausibili")
                 self.channels.pop(cid)
 
     def _feed_dig(self, seg):

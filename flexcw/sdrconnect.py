@@ -111,6 +111,7 @@ class SdrConnectController(Controller):
             self._get(p)
         self.stream_mode = "compact" if getattr(cfg, "iq_mode", "auto") == "compact" else "full"
         self.apkts, self._a2i, self._a_key, self._astart, self._t_conn = 0, None, None, False, time.time()
+        self._auto_fb, self._iq_back = False, 0
         if cfg.iq_mode != "compact":
             self._event("iq_stream_enable", "true")
         if cfg.iq_mode in ("auto", "compact"):                  # l'audio serve solo al modo Compact (o come ripiego)
@@ -222,6 +223,16 @@ class SdrConnectController(Controller):
         if kind == 1:                                           # audio PCM stereo 48 kHz (modo Compact)
             self._on_audio(data)
             return
+        if kind == 2 and self.stream_mode == "compact" and self._auto_fb:
+            # ripiego automatico su Compact, ma l'IQ ha poi cominciato ad arrivare (dispositivo avviato in ritardo):
+            # si torna all'IQ completo, che da' panadapter e decodifica su tutta la banda
+            self._iq_back += 1
+            if self._iq_back >= 20:
+                self._auto_fb, self._iq_back = False, 0
+                self.stream_mode, self.pkts, self._astart = "full", 20, False
+                self.log("SDRconnect: l'IQ ora arriva, passo da Compact a IQ completo")
+                self._restart_engine()
+            return
         if kind != 2 or self.stream_mode == "compact":          # solo IQ del dispositivo primario
             return
         n = (len(data) - 2) // 4
@@ -256,6 +267,7 @@ class SdrConnectController(Controller):
             if mode != "auto" or self.pkts > 0 or time.time() - self._t_conn < self.wait_s + 1.0:
                 return
             self.stream_mode = "compact"
+            self._auto_fb, self._iq_back = True, 0
             self.log("Nessun IQ ricevuto ma arriva audio: modo Compact (decodifica CW/RTTY/PSK dall'audio demodulato)")
         if self.engine is None:
             if not self._astart:

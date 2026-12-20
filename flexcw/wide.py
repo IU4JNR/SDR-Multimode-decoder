@@ -490,7 +490,7 @@ class WideEngine:
 
     def __init__(self, fs, cfg, tuning, on_item, log=lambda m: None):
         self.fs, self.cfg, self.tuning, self.on_item, self.log = float(fs), cfg, tuning, on_item, log
-        self.q = queue.Queue(maxsize=60)
+        self.q = queue.Queue(maxsize=200)           # 1.11: coda piu' ampia (picchi di carico del PC)
         self.dropped = 0             # blocchi IQ scartati perche' l'elaborazione era in ritardo
         self.hfdl_cz, self.hfdl_order = None, []
         self.running = False
@@ -741,8 +741,13 @@ class WideEngine:
                 # front end condiviso: una FFT per blocco per tutti i canali (e per i loro gemelli a I/Q invertiti)
                 self.hfdl_cz = HfdlChannelizer(fs, [(k * 1000.0 - center, inv) for k, inv in order])
                 self.hfdl_order = order
-                self.log(f"HFDL: {len(self.hfdl_multi)} canali in ascolto contemporaneo"
-                         + (f"; {len(out)} fuori dalla banda IQ ({', '.join(f'{k:g}' for k in out)} kHz)" if out else ""))
+                self._hfdl_note = (time.time(), len(self.hfdl_multi), list(out), False)
+            nt = getattr(self, "_hfdl_note", None)
+            if nt is not None and not nt[3] and (nt[1] > 0 or time.time() - nt[0] > 4.0):
+                # 1.11: con 0 canali si aspetta la ricentratura del pan prima di scrivere "fuori banda"
+                self._hfdl_note = (nt[0], nt[1], nt[2], True)
+                self.log(f"HFDL: {nt[1]} canali in ascolto contemporaneo"
+                         + (f"; {len(nt[2])} fuori dalla banda IQ ({', '.join(f'{k:g}' for k in nt[2])} kHz)" if nt[2] else ""))
             for (k, inv), d, c in zip(self.hfdl_order, self.hfdl_cz.feed(x), self.hfdl_cz.cfg):
                 (self.hfdl_inv if inv else self.hfdl_multi)[k].feed_bb(d, c["resid"])
             self._hfdl_diag(list(self.hfdl_multi.values()) + list(self.hfdl_inv.values()))

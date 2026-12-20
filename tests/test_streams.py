@@ -94,7 +94,27 @@ def test_compact_audio():
     assert any(abs(f - (vfo + 1000)) < 60 for f in freqs), freqs
 
 
-TESTS = [test_audio_to_iq_sideband, test_lite_follows_vfo, test_compact_audio]
+def test_late_iq_returns_from_compact():
+    """Modo auto: l'audio arriva subito, l'IQ solo dopo 9 s (dispositivo avviato in ritardo): dopo il ripiego su
+    Compact il programma deve tornare all'IQ completo."""
+    rng = np.random.default_rng(6)
+    audio = 0.01 * rng.normal(size=48000 * 40)
+    iq = (0.3 * (rng.normal(size=192000 * 30) + 1j * rng.normal(size=192000 * 30))).astype(np.complex64)
+    fake = FakeSdrConnect(rate=192000, center=14_030_000, vfo=14_030_000, audio=audio, iq=iq, iq_delay=9.0, secs=40)
+    ctl, _ = _ctl("auto")
+    ctl.connect(f"127.0.0.1:{fake.port}")
+    t0 = time.time()
+    seen_compact = False
+    while time.time() - t0 < 60 and not (ctl.stream_mode == "full" and ctl.engine and seen_compact):
+        seen_compact = seen_compact or ctl.stream_mode == "compact"
+        time.sleep(0.3)
+    ok = ctl.stream_mode == "full" and ctl.engine is not None
+    ctl.disconnect()
+    assert seen_compact, "il ripiego su Compact non c'e' stato"
+    assert ok, ctl.stream_mode
+
+
+TESTS = [test_audio_to_iq_sideband, test_lite_follows_vfo, test_compact_audio, test_late_iq_returns_from_compact]
 if __name__ == "__main__":
     for t in TESTS:
         t()
