@@ -1676,16 +1676,10 @@ class App(tk.Tk):
         sq.pack(side="left", padx=(4, 2))
         sq.bind("<KeyRelease>", lambda e: self._filters_changed())
         ttk.Label(flt, text="%").pack(side="left", padx=(0, 10))
-        ttk.Label(flt, text="Banda").pack(side="left")
-        self.f_band = tk.StringVar(value=self.cfg.view_band)
-        fb = ttk.Combobox(flt, textvariable=self.f_band, width=7, state="readonly",
-                          values=["Tutte"] + BAND_ORDER)
-        fb.pack(side="left", padx=(4, 10))
-        fb.bind("<<ComboboxSelected>>", lambda e: self._filters_changed())
+        self.f_band = tk.StringVar(value="Tutte")            # filtro per banda rimosso dall'interfaccia: sempre "Tutte"
         self.f_cq = tk.BooleanVar(value=self.cfg.view_only_cq)
         ttk.Checkbutton(flt, text="Solo CQ/TEST/QRZ", variable=self.f_cq, command=self._filters_changed).pack(side="left", padx=(0, 10))
-        self.f_new = tk.BooleanVar(value=self.cfg.view_only_new)
-        ttk.Checkbutton(flt, text="Solo nuovi", variable=self.f_new, command=self._filters_changed).pack(side="left", padx=(0, 10))
+        self.f_new = tk.BooleanVar(value=False)              # "Solo nuovi" rimosso dall'interfaccia: sempre disattivo
         ttk.Label(flt, text="Cerca").pack(side="left")
         self.f_text = tk.StringVar()
         ent = ttk.Entry(flt, textvariable=self.f_text, width=16)

@@ -21,6 +21,9 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.8
+Spot DX: rimossi dal pannello filtri il combobox Banda e il check Solo nuovi (f_band/f_new restano variabili neutre, salvate come Tutte/False in view_band/view_only_new).
+
 ## 1.7
 RttyDecoder.scope()/_scope_feed (inviluppi mark/space, spettro, off), FskMulti.scope, snapshot()['channels'][i]['scope']; gui.RttyScope nel DecoderWindow; flexcw/modeid.classify (euristica: bin di ~47 Hz, regioni occupate a -18 dB e a rumore+7 dB); gui._sig_update; menu: option_add *Menu.*. Test: test_rtty_scope, test_modeid.
 
