@@ -21,6 +21,10 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.12
+- Registrazione HFDL: `_hfdl_record` usa `ctl.wide` (WideEngine), non `ctl.engine`.
+- TCI: `_ensure_mode` (rinvia il modo fino a 3 volte), log "TCI -> ..." dei comandi vfo/dds/modulation. Test: `test_mode_survives_band_memory_of_server`, `test_tci_hfdl_multichannel` (segnale sintetico a 192 kS/s: il sintetizzatore vuole multipli di 5400, quindi 216 kS/s + resample 8/9). Segnalazione utente non risolta: frequenza errata all'inizio (WSPR 30 m -> 10098 kHz, HFDL 8942 -> 8952 kHz) con TCI: servono i log "TCI -> ".
+
 ## 1.11
 - SDRconnect: dopo il ripiego automatico su Compact, se arrivano 20 pacchetti IQ si torna a IQ completo (`_auto_fb`). Segnalazione utente 1.10: "Nessun IQ ricevuto ma arriva audio" subito dopo la connessione.
 - HFDL: messaggio "0 canali" ritardato di 4 s; coda IQ 200 blocchi. Confermato su segnale reale con SmartSDR (300/600 bit/s). QPSK/8PSK ancora mai visti su segnale reale.

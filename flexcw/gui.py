@@ -2534,11 +2534,11 @@ class App(tk.Tk):
 
     def _hfdl_record(self):
         """Registra 60 s di I/Q del canale HFDL (WAV stereo I/Q) in %APPDATA%: serve per analizzare un segnale reale."""
-        eng = getattr(self.ctl, "engine", None)
-        if not self.ctl.connected or eng is None or not hasattr(eng, "request_hfdl_rec"):
+        w = getattr(self.ctl, "wide", None)               # il motore HFDL e' quello "wide" (non lo skimmer CW)
+        if not self.ctl.connected or w is None or not hasattr(w, "request_hfdl_rec") or not self.cfg.mode_hfdl:
             messagebox.showinfo(APP_NAME, tr("Collegati alla radio e scegli un canale HFDL prima di registrare."))
             return
-        eng.request_hfdl_rec(60)
+        w.request_hfdl_rec(60)
         self._log("HFDL: registrazione di 60 s richiesta; il file WAV verra' salvato nella cartella di configurazione")
 
     def _hfdl_pick_multi(self, center_hz, chans):

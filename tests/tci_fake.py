@@ -105,6 +105,12 @@ class FakeTciServer:
             if len(a) >= 3:
                 self.vfo = int(a[2])
                 self.text(f"vfo:0,0,{self.vfo};")
+                flip = getattr(self, "flip_mode", None)
+                if flip:                                  # server che rimette il modo memorizzato della banda
+                    def _flip():
+                        self.mod = flip
+                        self.text(f"modulation:0,{flip};")
+                    threading.Timer(0.3, _flip).start()
             else:
                 self.text(f"vfo:0,0,{self.vfo};")
         elif name == "modulation":

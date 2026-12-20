@@ -290,6 +290,9 @@ class TciRadio:
 
     # ------------------------------------------------------------------ invio
     def raw(self, s):
+        if s.split(":", 1)[0] in ("vfo", "dds", "modulation", "iq_samplerate") and s.count(",") >= (2 if s.startswith("vfo") else 1) \
+                and not s.startswith("iq_samplerate:" + str(self.iq_rate or "")):
+            self.log(f"TCI -> {s.rstrip(';')}")           # comandi di sintonia/modo inviati (diagnosi di frequenze o modi errati)
         self.ws.send_text(s)
 
     def _tci_mode(self, flex_mode, hz=None):
@@ -308,6 +311,24 @@ class TciRadio:
                     return have[c]
             return None                       # il server non ha un modo adatto: meglio lasciare quello attuale
         return cands[0]
+
+    def _ensure_mode(self, idx, m):
+        """Dopo un cambio di frequenza alcuni server TCI rimettono il modo memorizzato per quella banda (CW o USB a caso):
+        si controlla che il modo richiesto sia rimasto e, se serve, lo si reinvia (fino a 3 volte)."""
+        for d in (0.6, 1.2, 2.5):
+            time.sleep(d)
+            if not self.alive:
+                return
+            try:
+                self.raw(f"modulation:{idx};")
+                time.sleep(0.3)
+                cur = str(self.slices.get(str(idx), {}).get("mode", "")).upper()
+                if cur == m.upper():
+                    return
+                self.log(f"TCI: il server ha cambiato il modo in {cur or '?'}: rimetto {m}")
+                self.raw(f"modulation:{idx},{m};")
+            except Exception:
+                return
 
     def send(self, cmd):
         """Esegue un comando SmartSDR traducendolo in TCI. Restituisce [evento, stato, messaggio] come FlexRadio.send."""
@@ -350,6 +371,7 @@ class TciRadio:
                 self.log(f"TCI: il server non ha un modo adatto a {mode}: lascio quello attuale")
                 return 1, "modo non disponibile"
             self.raw(f"modulation:{idx},{m};")
+            threading.Thread(target=self._ensure_mode, args=(idx, m), daemon=True).start()
             return 0, ""
         if cmd.startswith("display pan") and "center=" in cmd:
             hz = int(round(float(cmd.split("center=")[1].split()[0]) * 1e6))

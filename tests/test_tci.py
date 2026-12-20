@@ -71,6 +71,55 @@ def test_tci_without_dds_uses_vfo_and_refuses_unapplied_center():
 
 
 TESTS = [test_parse, test_tci_decodes_and_controls, test_tci_without_dds_uses_vfo_and_refuses_unapplied_center]
+def test_mode_survives_band_memory_of_server():
+    """Alcuni server TCI, dopo il cambio di frequenza, rimettono il modo della banda (CW): il modo richiesto va ripristinato."""
+    srv, cfg, ctl, logs, spots = _run(50937)
+    _wait(lambda: srv.streaming, 10)
+    srv.flip_mode = "CWU"
+    assert ctl._preset_hf(7_038_300, "USB", "prova")
+    _wait(lambda: srv.mod == "USB" and srv.cmds.count("modulation:0,USB") >= 2, 8)
+    assert srv.mod == "USB", (srv.mod, srv.cmds[-8:])
+    ctl.disconnect()
+
+
+def test_tci_hfdl_multichannel():
+    """HFDL a piu' canali dal flusso IQ TCI (192 kS/s) con segnali sintetici."""
+    import numpy as np
+    import hfdl_synth as S
+    from scipy.signal import resample_poly
+    fs, center = 192000.0, 8_930_000
+    rng = np.random.default_rng(5)
+    tot = None
+    for k, (dial, m1, txt) in enumerate([(8942000, 2, "UNO"), (8921000, 1, "DUE")]):
+        pdu = S.mpdu_down([S.lpdu_data(S.acars_block(text="TCIHF " + txt))], dst_gs=7)
+        iq = S.to_iq(S.frame_symbols(pdu, m1, rng), 216000.0, off_hz=dial - center, snr_db=24, f_err=3.0 * k, seed=40 + k)
+        iq = resample_poly(iq, 8, 9).astype(np.complex64)        # 216 -> 192 kS/s (il sintetizzatore vuole multipli di 5400)
+        if tot is None:
+            tot = iq
+        else:
+            n = max(len(tot), len(iq))
+            tot = np.concatenate([tot, np.zeros(n - len(tot), np.complex64)]) + np.concatenate([iq, np.zeros(n - len(iq), np.complex64)])
+    tot = np.concatenate([np.zeros(int(8 * fs), np.complex64), tot, np.zeros(int(fs), np.complex64)])   # il server TCI parte subito: lead per il motore
+    tot = (tot / (np.abs(tot).max() + 1e-9) * 0.25).astype(np.complex64)
+    port = 50939
+    srv = FakeTciServer(port, tot, center_hz=center, vfo_hz=8_942_000)
+    cfg = Config()
+    cfg.protocol, cfg.tci_port, cfg.telnet_port = "tci", port, 0
+    cfg.mode_hfdl = True
+    cfg.hfdl_chans = "8942,8921"
+    items, logs = [], []
+    ctl = Controller(cfg, logs.append, lambda s: None)
+    ctl.on_wide = items.append
+    ctl.connect("127.0.0.1")
+    t0 = time.time()
+    while time.time() - t0 < 60 and not all(any(w in i["text"] for i in items) for w in ("TCIHF UNO", "TCIHF DUE")):
+        time.sleep(0.3)
+    ctl.disconnect()
+    hf = [i for i in items if i["kind"] == "HFDL"]
+    print("HFDL TCI:", [(round(i["freq_khz"]), i["text"][:40]) for i in hf], logs[-4:])
+    assert any("TCIHF UNO" in i["text"] for i in hf) and any("TCIHF DUE" in i["text"] for i in hf), (hf, logs)
+
+
 def test_mode_names_follow_tci_standard():
     from flexcw.tci import TciRadio
     r = TciRadio("127.0.0.1", lambda m: None, 1)
@@ -129,7 +178,7 @@ def test_connection_errors_are_explained():
 
 
 if __name__ == "__main__":
-    for t in TESTS + [test_mode_names_follow_tci_standard, test_falls_back_to_other_tci_port, test_connection_errors_are_explained]:
+    for t in TESTS + [test_tci_hfdl_multichannel, test_mode_survives_band_memory_of_server, test_mode_names_follow_tci_standard, test_falls_back_to_other_tci_port, test_connection_errors_are_explained]:
         t0 = time.time()
         t()
         print(f"ok  {t.__name__} ({time.time() - t0:.1f}s)")
