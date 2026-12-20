@@ -21,6 +21,11 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.25
+
+- `hfview.HfStreams`: `text_t` (ultimo testo NUOVO; il raw identico a quello precedente non conta), `FREE_S = 60`, `send(slot, ch, now)` (flusso `("manual", id)` che segue il canale per id, escluso dalla sostituzione automatica), `select` libera i riquadri scaduti e sostituisce solo flussi automatici piu' deboli.
+- gui.py: `_ch_ctx` costruisce un `tk.Menu` (apri finestra / invia a HF decoder se f < 30 MHz); `_ch_ids` riga -> id del canale; `_hf_send`; `_hf_idle` ogni 5 s per liberare i riquadri anche senza snapshot. Il test sostituisce `tk.Menu.tk_popup` per non bloccarsi.
+
 ## 1.24
 
 - `flexcw/eibi.py`: `parse` (CSV a `;`, tollerante), `EibiDB` (ricerca per frequenza con bisect, `is_active` con giorni, ore, mezzanotte e date non ambigue), `season_tag`/`prev_season_tag`, `download` (http poi https, verifica >= 1000 righe, scrittura atomica, ritenzione 2 file <= stagione corrente, fallback sulla stagione precedente), `needs_download` (stagione corrente assente o > 14 giorni, mai prima di 6 h dall'ultimo tentativo; stato in `eibi/meta.json`). `DB` condiviso.

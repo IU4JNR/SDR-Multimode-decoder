@@ -1898,6 +1898,8 @@ class App(tk.Tk):
         nb.add(tab, text="HF decoder")
         self._hf_tab = tab
         self.hf_streams = HfStreams()
+        self._last_chans = []
+        self._ch_ids = {}                       # riga dei Canali attivi -> id del canale del motore
         bar = ttk.Frame(tab, padding=(6, 4))
         bar.pack(fill="x")
         ttk.Label(bar, text="I 4 segnali piu' forti decodificati in NAVTEX, DSC, PACTOR, SITOR/AMTOR e Packet HF: "
@@ -1920,12 +1922,22 @@ class App(tk.Tk):
             self.hf_head.append(h)
             self.hf_txt.append(t)
         self._hf_render(force=True)
+        self._hf_idle()
+
+    def _hf_idle(self):
+        """Libera i riquadri senza nuovo testo da oltre 60 s anche quando non arrivano snapshot (es. radio scollegata)."""
+        try:
+            self._hf_render()
+        except Exception:
+            pass
+        self.after(5000, self._hf_idle)
 
     def _hf_clear(self):
         self.hf_streams.clear()
         self._hf_render(force=True)
 
     def _hf_update(self, channels):
+        self._last_chans = channels
         try:
             self.hf_streams.update_channels(channels, time.time())
             self._hf_render()
@@ -3282,12 +3294,44 @@ class App(tk.Tk):
             self.open_decoder_at(self._menu_spot["freq_khz"] * 1000.0)
 
     def _ch_ctx(self, ev):
+        """Tasto destro su un canale attivo: menu con la finestra di decodifica e, per i segnali HF (< 30 MHz),
+        l'invio a uno dei 4 riquadri della scheda HF decoder."""
         iid = self.ch_tv.identify_row(ev.y)
-        if iid:
-            try:
-                self.open_decoder_at(float(self.ch_tv.set(iid, "freq")) * 1000.0)
-            except ValueError:
-                pass
+        if not iid:
+            return
+        self.ch_tv.selection_set(iid)
+        try:
+            khz = float(self.ch_tv.set(iid, "freq"))
+        except ValueError:
+            return
+        m = tk.Menu(self, tearoff=0, bg=PANEL, fg=FG, activebackground=ACCENT, activeforeground="#ffffff")
+        m.add_command(label=tr("Apri finestra di decodifica"), command=lambda: self.open_decoder_at(khz * 1000.0))
+        cid = self._ch_ids.get(iid)
+        if khz < 30000.0 and cid is not None:
+            sub = tk.Menu(m, tearoff=0, bg=PANEL, fg=FG, activebackground=ACCENT, activeforeground="#ffffff")
+            sel = self.hf_streams.select(time.time())
+            for i in range(4):
+                st = sel[i][1]
+                what = f"{st['label']} {st['freq']:.2f} kHz" if st else tr("libero")
+                sub.add_command(label=f"{tr('Riquadro')} {i + 1}  ({what})", command=lambda i=i: self._hf_send(i, cid))
+            m.add_cascade(label=tr("Invia a HF decoder"), menu=sub)
+        try:
+            m.tk_popup(ev.x_root, ev.y_root)
+        finally:
+            m.grab_release()
+
+    def _hf_send(self, slot, cid):
+        ch = next((c for c in self._last_chans if c.get("id") == cid), None)
+        if ch is None:
+            self._log("HF decoder: il canale non e' piu' attivo")
+            return
+        self.hf_streams.send(slot, ch, time.time())
+        self._hf_render(force=True)
+        self._log(f"HF decoder: {ch.get('mode', '')} {ch['freq'] / 1000:.2f} kHz inviato al riquadro {slot + 1}")
+        try:
+            self.nb.select(self._hf_tab)
+        except tk.TclError:
+            pass
 
     def dec_style_dialog(self, win=None):
         """Aspetto delle finestre di decodifica: carattere, dimensione, colore del testo e dello sfondo."""
@@ -3637,6 +3681,7 @@ class App(tk.Tk):
             return
         tv = self.ch_tv
         tv.delete(*tv.get_children())
+        self._ch_ids = {}
         try:       # testo piu' lungo possibile: gli ultimi caratteri che stanno nella colonna (~7 px per carattere)
             ncar = max(48, int(tv.column("text", "width")) // 7)
         except (tk.TclError, ValueError):
@@ -3646,8 +3691,10 @@ class App(tk.Tk):
                 st = self._eibi_text(c["freq"] / 1000.0, 1.0)
             except Exception:
                 st = ""
-            tv.insert("", "end", values=(f"{c['freq'] / 1000:.2f}", c["call"], c.get("mode", "CW"), f"{c.get('drift', 0):+.0f}", f"{c['snr']:.0f}",
-                                         f"{c['wpm']:.0f}", f"{c['good'] * 100:.0f}%", st, c["text"].strip()[-ncar:]))
+            iid = tv.insert("", "end", values=(f"{c['freq'] / 1000:.2f}", c["call"], c.get("mode", "CW"), f"{c.get('drift', 0):+.0f}",
+                                               f"{c['snr']:.0f}", f"{c['wpm']:.0f}", f"{c['good'] * 100:.0f}%", st,
+                                               c["text"].strip()[-ncar:]))
+            self._ch_ids[iid] = c.get("id")
 
 
 def main(edition="flex"):

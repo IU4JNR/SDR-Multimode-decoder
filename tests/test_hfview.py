@@ -40,6 +40,43 @@ def main():
     # caratteri di controllo rimossi
     h.update_channels([ch("NAVTEX", 518.0, 20, "A\x00B\x07C\nD")], now + 500)
     assert [s for k, s in h.select(now + 500) if s][0]["text"] == "ABC\nD"
+    # --- 60 s senza testo nuovo: il riquadro si libera; il testo nuovo lo riporta
+    h = HfStreams()
+    h.update_channels([dict(id=1, mode="NAVTEX", freq=4209500.0, snr=30.0, raw="ZCZC FA01")], 0.0)
+    assert h.select(0.0)[0][1]["label"] == "NAVTEX"
+    h.update_channels([dict(id=1, mode="NAVTEX", freq=4209500.0, snr=30.0, raw="ZCZC FA01")], 40.0)     # stesso testo: non e' nuovo
+    assert h.select(40.0)[0][1] is not None
+    h.update_channels([dict(id=1, mode="NAVTEX", freq=4209500.0, snr=30.0, raw="ZCZC FA01")], 61.0)
+    assert h.select(61.0)[0] == (None, None) and all(x == (None, None) for x in h.select(61.0)), "dopo 60 s senza testo nuovo il riquadro e' libero"
+    h.update_channels([dict(id=1, mode="NAVTEX", freq=4209500.0, snr=30.0, raw="ZCZC FA01 GALE")], 62.0)   # testo nuovo: ricompare
+    assert h.select(62.0)[0][1]["label"] == "NAVTEX"
+    # un flusso senza alcun testo viene liberato dopo 60 s dalla comparsa
+    h2 = HfStreams()
+    h2.update_channels([dict(id=2, mode="DSC", freq=8414500.0, snr=10.0, raw="")], 0.0)
+    assert h2.select(30.0)[0][1] is not None and h2.select(61.0)[0] == (None, None)
+    # --- invio a mano al riquadro scelto (anche un segnale non digitale HF), sostituisce il contenuto, segue il canale
+    h = HfStreams()
+    h.update_channels([ch("NAVTEX", 4209.5, 30, "A"), ch("DSC", 8414.5, 12, "B")], 100.0)
+    h.select(100.0)
+    rtty = dict(id=77, mode="RTTY 45", freq=7040000.0, snr=15.0, raw="CQ TEST")
+    h.send(3, rtty, 100.0)
+    sel = h.select(100.0)
+    assert sel[3][1]["label"] == "RTTY 45" and sel[3][1]["text"] == "CQ TEST" and sel[0][1]["label"] == "NAVTEX" and sel[1][1]["label"] == "DSC"
+    rtty2 = dict(rtty, raw="CQ TEST DE IU4JNR", freq=7040020.0)
+    h.update_channels([rtty2], 110.0)
+    sel = h.select(110.0)
+    assert sel[3][1]["text"].endswith("IU4JNR") and abs(sel[3][1]["freq"] - 7040.02) < 1e-6
+    # il riquadro inviato a mano non viene scalzato da un segnale piu' forte
+    h.update_channels([dict(id=5, mode="PACTOR 1", freq=3600000.0, snr=40.0, raw="FORTE"), ch("AMTOR-FEC", 14090.1, 25, "Q")], 111.0)
+    sel = h.select(111.0)
+    assert sel[3][1]["label"] == "RTTY 45" and len({k for k, s in sel if k}) == len([k for k, s in sel if k])
+    # stesso canale inviato a un altro riquadro: si sposta, non si duplica
+    h.send(0, rtty2, 112.0)
+    sel = h.select(112.0)
+    assert sel[0][1]["label"] == "RTTY 45" and sel[3][0] != sel[0][0], [s and s["label"] for k, s in sel]
+    # anche il riquadro inviato a mano si libera dopo 60 s senza testo nuovo
+    h.update_channels([rtty2], 175.0)
+    assert h.select(175.0)[0] == (None, None)
     print("OK test_hfview")
 
 

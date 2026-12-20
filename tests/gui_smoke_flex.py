@@ -14,7 +14,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.24" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.25" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -255,6 +255,31 @@ app._wide_item(dict(kind="Packet", key=("Packet", 1, 1.0), time=1.0, freq_khz=14
 app._wide_item(dict(kind="RDS", key=("RDS", 1, 1.0), time=1.0, freq_khz=100000.0, id="PI", text="RDS", ok=True))
 app._wide_item(dict(kind="ACARS", key=("ACARS", 1, 1.0), time=1.0, freq_khz=131550.0, id="N123", text="ACARS", ok=True)); app.update()
 assert len(app.vuhf_tv.get_children()) == 2 and len(app.wide_tv.get_children()) == 1
+# menu del tasto destro nei Canali attivi: invio a un riquadro dell'HF decoder (solo segnali HF)
+import tkinter as _tk
+app.nb.select(1); app.update()
+_chs = [dict(id=9, freq=7040000.0, call="", mode="RTTY 45", drift=0, snr=15.0, wpm=45.0, good=1.0, text="CQ TEST", raw="CQ TEST"),
+        dict(id=10, freq=144800000.0, call="", mode="CW", drift=0, snr=15.0, wpm=20.0, good=1.0, text="X", raw="X")]
+app._fill_channels({"channels": _chs}); app._hf_update(_chs); app.update()
+kids = app.ch_tv.get_children()
+assert [app._ch_ids[k] for k in kids] == [9, 10], app._ch_ids
+_menus = []
+_orig = _tk.Menu.tk_popup
+_tk.Menu.tk_popup = lambda self, x, y: _menus.append(self)
+try:
+    class _Ev: pass
+    for iid, want_send in ((kids[0], True), (kids[1], False)):
+        _menus.clear()
+        bb = app.ch_tv.bbox(iid)
+        ev = _Ev(); ev.y = bb[1] + 3; ev.x = bb[0] + 3; ev.x_root = ev.y_root = 100
+        app._ch_ctx(ev)
+        labels = [_menus[0].entrycget(i, "label") for i in range(_menus[0].index("end") + 1)]
+        assert ("Invia a HF decoder" in labels) == want_send, labels
+finally:
+    _tk.Menu.tk_popup = _orig
+app._hf_send(2, 9); app.update()
+assert "RTTY 45" in app.hf_head[2].cget("text") and "CQ TEST" in app.hf_txt[2].get("1.0", "end"), app.hf_head[2].cget("text")
+assert app.nb.tab(app.nb.select(), "text") == "HF decoder"
 app._hf_clear(); app._vuhf_clear(); app._wspr_clear(); app.update()
 assert not app.wspr_map.st and not app.vuhf_tv.get_children()
 # EiBi: nome della stazione su cursore, VFO, canali attivi, marcatori sul panadapter; impostazione tutte/attive

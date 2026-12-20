@@ -8,6 +8,7 @@ import os
 import sys
 
 EN = {
+    "Apri finestra di decodifica": "Open decoding window", "Invia a HF decoder": "Send to HF decoder", "Riquadro": "Box", "libero": "free",
     "HFDL: scegli il canale con il menu HFDL della barra. Packet HF 300 baud (sintonizza lo slice, es. 14.103 MHz): testo nella scheda HF decoder.": "HFDL: pick the channel with the HFDL menu in the bar. HF Packet 300 baud (tune the slice, e.g. 14.103 MHz): text in the HF decoder tab.",
     "Pulsanti ACARS, VDL2 e HFDL: portano SDRconnect sulla frequenza e sul modo giusti. Sintonizza il cursore sul canale da decodificare. Packet e RDS: scheda V/UHF decoder.": "ACARS, VDL2 and HFDL buttons: take SDRconnect to the right frequency and mode. Tune the cursor on the channel to decode. Packet and RDS: V/UHF decoder tab.",
     "I 4 segnali piu' forti decodificati in NAVTEX, DSC, PACTOR, SITOR/AMTOR e Packet HF: un riquadro per segnale.": "The 4 strongest signals decoded in NAVTEX, DSC, PACTOR, SITOR/AMTOR and Packet HF: one box per signal.",
