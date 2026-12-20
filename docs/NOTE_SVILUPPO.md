@@ -21,6 +21,11 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## Da fare per la 1.11
+- HFDL multicanale: tolto il messaggio fuorviante "0 canali in ascolto contemporaneo; N fuori dalla banda IQ" che precede la ricentratura del pan (resta solo il messaggio finale con N canali).
+- HFDL multicanale: ridurre gli scarti di blocchi IQ sotto carico (log 1.10: 3 scartati alle 15:39:52, 258 in 30 s alle 15:42:52, con 3 frame FCS errato). Idee: coda IQ piu' ampia di 60, meno lavoro grafico (mappa, tabella) mentre la coda e' piena.
+- Confermato su segnale reale (SmartSDR 192 kS/s, 1.10): HFDL multicanale a 300/600 bit/s, 0 FCS errati senza scarti. QPSK 1200 e 8PSK 1800 ancora mai visti su segnale reale.
+
 ## 1.10
 - NAVTEX attiva RTTY + AMTOR con riconoscimento automatico; mappa HFDL solo con HFDL; scheda "Decodifiche"; scheda Spot RBN nascosta (rbn_enabled sempre False).
 - Anti-fantasma AMTOR/NAVTEX in `dsp.py` (`_periodic`, `_ghost`): testo periodico o poche lettere plausibili -> canale scartato e ±6 bin ignorati 60 s; l'annuncio "Riconosciuto" solo dopo 8 caratteri.
