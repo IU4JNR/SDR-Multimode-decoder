@@ -116,7 +116,7 @@ def ccir_codes(text):
 
 
 def code_bits(code):
-    return [(code >> k) & 1 for k in range(6, -1, -1)]
+    return [(code >> k) & 1 for k in range(7)]          # LSB per primo (ITU-R M.476)
 
 
 def amtor_fec_bits(text, idle=12):

@@ -131,7 +131,27 @@ def fixed_channel():
     print("OK fixed_channel")
 
 
+def itu_bit_order():
+    """Ordine dei bit secondo ITU-R M.476 (B=1, Y=0, il primo simbolo trasmesso e' a sinistra): pattern letti dalla
+    raccomandazione, indipendenti dall'encoder dei test."""
+    from flexcw.digital import _codes, CcirText
+    itu = {"BBBYYYB": "A", "BBBBYYY": "\r", "YBYBBYB": "LTRS", "YBBYBBY": "FIGS", "BBYYBBY": "beta", "YBBYYBB": "RQ"}
+    t = CcirText()
+    for pat, name in itu.items():
+        code = int(_codes([1 if ch == "B" else 0 for ch in pat], False)[0])
+        print(pat, name, hex(code))
+    assert int(_codes([1, 1, 1, 0, 0, 0, 1], False)[0]) == 0x47
+    assert int(_codes([1, 1, 1, 1, 0, 0, 0], False)[0]) == 0x0F
+    assert int(_codes([0, 1, 0, 1, 1, 0, 1], False)[0]) == 0x5A
+    assert int(_codes([0, 1, 1, 0, 1, 1, 0], False)[0]) == 0x36
+    assert int(_codes([1, 1, 0, 0, 1, 1, 0], False)[0]) == 0x33
+    assert int(_codes([0, 1, 1, 0, 0, 1, 1], False)[0]) == 0x66
+    assert t.feed(int(_codes([1, 1, 1, 0, 0, 0, 1], False)[0])) == "A"
+    print("OK itu_bit_order")
+
+
 if __name__ == "__main__":
+    itu_bit_order()
     main()
     late_lock()
     fixed_channel()

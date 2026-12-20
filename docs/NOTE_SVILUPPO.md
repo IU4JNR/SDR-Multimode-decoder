@@ -21,6 +21,10 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.20
+
+- CCIR 476: `_POW7 = 1 << arange(7)` (LSB per primo, ITU-R M.476: A = BBBYYYB, alpha BBBBYYY, beta BBYYBBY, RQ YBBYYBB, LTRS YBYBBYB, FIGS YBBYBBY). Prima era MSB per primo: ogni carattere era specchiato (4 bit a 1 restano 4, quindi validita' e aggancio FEC non cambiavano) e il testo era sbagliato. `tests/digi_synth.py::code_bits` allineato; nuovo `itu_bit_order` in `test_navtex`. Lezione: un encoder di test che condivide l'errore del decoder non lo scopre; i pattern vanno presi dalla specifica.
+
 ## 1.19
 
 - `SkimmerEngine._rebuild_valid` rimuoveva ogni canale digitale non nelle zone valide, compreso quello fisso (`fixed`): l'app richiama `set_ranges` ogni ~2 s, quindi `_ensure_fixed` lo ricreava continuamente e il decoder AMTOR/DSC ripartiva da zero (nessun aggancio, nessuna riga di stato ogni 15 s). Ora i canali `fixed` sono esclusi. Test `fixed_channel` (NAVTEX) e `test_engine_fixed_channel` (DSC): `set_ranges` durante l'elaborazione e una sola riga «aperto».

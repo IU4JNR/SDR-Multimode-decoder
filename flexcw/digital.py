@@ -775,7 +775,7 @@ CCIR_VALID = set(_CCIR_L)
 CCIR_ENCODE_L = {c: k for k, c in _CCIR_L.items() if len(c) == 1 and c not in "αβ"}
 CCIR_ENCODE_F = {c: k for k, c in _CCIR_F.items() if len(c) == 1 and c not in "αβ" and c}
 CCIR_LTRS, CCIR_FIGS, CCIR_ALPHA, CCIR_BETA, CCIR_RQ = 0x5A, 0x36, 0x0F, 0x33, 0x66
-_POW7 = 1 << np.arange(6, -1, -1)
+_POW7 = 1 << np.arange(7)          # ITU-R M.476: il primo bit trasmesso e' il meno significativo del valore esadecimale (A = BBBYYYB)
 _VALID_ARR = np.zeros(128, bool)
 _VALID_ARR[list(CCIR_VALID)] = True
 
