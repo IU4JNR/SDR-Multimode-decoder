@@ -1769,7 +1769,7 @@ class App(tk.Tk):
 
     def _build_wide_tab(self, nb):
         tab = ttk.Frame(nb)
-        nb.add(tab, text="Decodifiche")
+        nb.add(tab, text="ACARS/VDL2/Packet/RDS")
         self._wide_tab = tab
         bar = ttk.Frame(tab, padding=(6, 4))
         bar.pack(fill="x")
@@ -2709,7 +2709,7 @@ class App(tk.Tk):
             else:
                 w.pack_forget()
         try:
-            self.nb.tab(self._wide_tab, text="Decodifiche")
+            self.nb.tab(self._wide_tab, text="ACARS/VDL2/Packet/RDS")
         except tk.TclError:
             pass
         self._wide_hint.configure(text=self.WIDE_HINT_SDRC if sdrc else self.WIDE_HINT_HF)

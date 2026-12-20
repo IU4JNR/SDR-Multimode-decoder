@@ -14,7 +14,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.20" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.21" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -37,7 +37,7 @@ assert "GEN HF" in app.band_btns
 app.update()
 assert not app.band_btns["V/U/SHF"].winfo_ismapped() and not any(b.winfo_ismapped() for b in app.wide_btns.values()), "VHF visibile senza SDRconnect"
 assert not any(k in app.mv for k in ("mode_acars", "mode_vdl2", "mode_rds", "mode_packet"))
-assert app.nb.tab(app._wide_tab, "text") == "Decodifiche"
+assert app.nb.tab(app._wide_tab, "text") == "ACARS/VDL2/Packet/RDS"
 assert "20m" in list(app.band_cb.cget("values"))
 # GEN HF -> USB sullo slice, bande radioamatoriali -> CW
 app._band("GEN HF")
@@ -69,7 +69,7 @@ assert any(c.startswith("slice tune 0 8.942000") for c in fake.cmds), fake.cmds[
 assert any(c.startswith("slice set 0 mode=USB") for c in fake.cmds[-8:]), fake.cmds[-8:]
 assert app.cfg.mode_hfdl and not (app.cfg.mode_cw or app.cfg.mode_rtty or app.cfg.mode_psk31 or app.cfg.mode_amtor or app.cfg.mode_auto)
 assert app.hfdl_btn.cget("text") == "8942 kHz" and app.cfg.wide_band == "GEN HF"
-assert app.nb.tab(app.nb.select(), "text") == "Decodifiche"
+assert app.nb.tab(app.nb.select(), "text") == "ACARS/VDL2/Packet/RDS"
 app._band("20m")
 wait(lambda: not app.cfg.mode_hfdl, 4)
 app.update()
