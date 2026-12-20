@@ -33,7 +33,7 @@ for must in ("Help", "Connect", "Search", "Band", "Decoding", "Filter", "Maritim
 for gone in ("Aiuto", "Connetti", "Cerca", "Modi", "Cerca"):
     assert gone not in t, gone
 tabs = [app.nb.tab(i, "text") for i in range(app.nb.index("end"))]
-assert "Active channels" in tabs and "DX spots" in tabs and "ACARS/VDL2/Packet/RDS" in tabs, tabs
+assert "Active channels" in tabs and "DX spots" in tabs and "Aeronautical" in tabs and "HF decoder" in tabs and "V/UHF decoder" in tabs, tabs
 heads = [app.spot_tv.heading(c, "text") for c in app.spot_tv["displaycolumns"]]
 assert "Country" in heads and "Mode" in heads and "Callsign" in heads, heads
 app._help(); app.update()

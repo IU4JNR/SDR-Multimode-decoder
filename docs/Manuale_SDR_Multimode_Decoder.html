@@ -234,7 +234,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <p>Il menu <b>WSPR</b> (seconda riga della barra) elenca le bande WSPR fino ai 6 m con la <b>frequenza di dial esatta</b>: 2200 m 0.1360, 630 m 0.4742, 160 m 1.8366, 80 m 3.5686, 60 m 5.2872, 40 m 7.0386, 30 m 10.1387, 20 m 14.0956, 17 m 18.1046, 15 m 21.0946, 12 m 24.9246, 10 m 28.1246, 6 m 50.2930 MHz.</p></div>
 <ul>
 <li>Scegliendo una banda il ricevitore va sul dial in <b>USB</b> con banda 192 kHz e si attiva <b>solo</b> la decodifica WSPR; i segnali stanno 1400–1600 Hz sopra il dial.</li>
-<li>Le decodifiche compaiono nella scheda <b>WSPR</b> (accanto a PACKET HF): UTC, dB, DT, frequenza, nominativo, locatore, potenza e Paese.</li>
+<li>Le decodifiche compaiono nella scheda <b>WSPR</b> (a sinistra l&rsquo;elenco: UTC, dB, DT, frequenza, nominativo, locatore, potenza e Paese; a destra una mappa del mondo con le stazioni decodificate, colorate per segnale e con il cerchio sull&rsquo;ultimo ciclo).</li>
 <li>La decodifica avviene <b>una volta ogni due minuti</b>, poco prima della fine del ciclo: dopo aver scelto la banda attendi il minuto pari successivo e un ciclo completo.</li>
 <li>Per tornare agli altri modi scegli una banda dal menu Banda: la decodifica WSPR si spegne.</li>
 </ul>
@@ -283,6 +283,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <h2 id="s14">14. Novità delle versioni</h2>
 <table>
 <tr><th>Versione</th><th>Novità</th></tr>
+<tr><td><b>1.23</b></td><td><b>Nuove schede</b></td><td><b>HF decoder</b> (4 riquadri con i 4 segnali pi&ugrave; forti in NAVTEX, DSC, PACTOR, SITOR/AMTOR, Packet HF); la scheda ACARS/VDL2/Packet/RDS diventa <b>Aeronautical</b>; nuova <b>V/UHF decoder</b> (Packet, RDS); <b>WSPR</b> con elenco a sinistra e mappa a destra.</td></tr>
 <tr><td><b>1.22</b></td><td><b>Canali attivi: pi&ugrave; testo</b></td><td>La colonna del testo decodificato mostra ora molti pi&ugrave; caratteri (non pi&ugrave; solo gli ultimi 48): tanti quanti ne stanno nella larghezza della finestra.</td></tr>
 <tr><td><b>1.21</b></td><td><b>Nome della scheda</b></td><td>La scheda &laquo;Decodifiche&raquo; si chiama ora <b>ACARS/VDL2/Packet/RDS</b>.</td></tr>
 <tr><td><b>1.20</b></td><td><b>NAVTEX / SITOR-B: testo corretto</b></td><td>L&rsquo;ordine dei bit del carattere a 7 bit era invertito (ITU-R M.476: il primo bit trasmesso &egrave; il meno significativo): il decoder si agganciava ma produceva testo senza senso. Corretto, anche per AMTOR ARQ.</td></tr>

@@ -235,7 +235,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <p>The <b>WSPR</b> menu (second row of the toolbar) lists the WSPR bands with the <b>exact dial frequency</b>: 2200 m 0.1360, 630 m 0.4742, 160 m 1.8366, 80 m 3.5686, 60 m 5.2872, 40 m 7.0386, 30 m 10.1387, 20 m 14.0956, 17 m 18.1046, 15 m 21.0946, 12 m 24.9246, 10 m 28.1246, 6 m 50.2930.</p></div>
 <ul>
 <li>Choosing a band moves the receiver to the dial in <b>USB</b> with 192 kHz IQ bandwidth and enables <b>only</b> the WSPR decoder; signals sit 1400–1600 Hz above the dial.</li>
-<li>Decodes appear in the <b>WSPR</b> tab (next to PACKET HF): UTC, dB, DT, frequency, callsign, locator, power and Country.</li>
+<li>Decodes appear in the <b>WSPR</b> tab: the list on the left (UTC, dB, DT, frequency, callsign, locator, power and Country) and a world map on the right with the decoded stations (colour = signal, circle = last 2-minute cycle).</li>
 <li>Decoding happens <b>once every two minutes</b>, shortly before the end of the cycle: after choosing the band wait for the next even minute and a full cycle.</li>
 <li>To go back to the other modes choose a band from the Band menu: WSPR decoding switches off.</li>
 </ul>
@@ -284,6 +284,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <h2 id="s14">14. Version history</h2>
 <table>
 <tr><th>Version</th><th>What's new</th></tr>
+<tr><td><b>1.23</b></td><td><b>New tabs</b></td><td><b>HF decoder</b> (4 boxes with the 4 strongest signals in NAVTEX, DSC, PACTOR, SITOR/AMTOR, Packet HF); the ACARS/VDL2/Packet/RDS tab becomes <b>Aeronautical</b>; new <b>V/UHF decoder</b> (Packet, RDS); <b>WSPR</b> with the list on the left and a map on the right.</td></tr>
 <tr><td><b>1.22</b></td><td><b>Active channels: more text</b></td><td>The decoded-text column now shows many more characters (no longer only the last 48): as many as fit the window width.</td></tr>
 <tr><td><b>1.21</b></td><td><b>Tab name</b></td><td>The &ldquo;Decodings&rdquo; tab is now called <b>ACARS/VDL2/Packet/RDS</b>.</td></tr>
 <tr><td><b>1.20</b></td><td><b>NAVTEX / SITOR-B: correct text</b></td><td>The bit order of the 7-bit character was reversed (ITU-R M.476: the first transmitted bit is the least significant): the decoder locked but produced nonsense. Fixed, also for AMTOR ARQ.</td></tr>

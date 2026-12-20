@@ -18,7 +18,7 @@ assert not app.band_btns["V/U/SHF"].winfo_ismapped()          # senza SDRconnect
 app.proto_v.set("SDRconnect"); app._proto_changed(); app.update()
 assert isinstance(app.ctl, SdrConnectController) and app.cfg.client == "sdrconnect"
 assert app.band_btns["V/U/SHF"].winfo_ismapped() and all(b.winfo_ismapped() for b in app.wide_btns.values())
-assert app.nb.tab(app._wide_tab, "text") == "ACARS/VDL2/Packet/RDS" and "mode_packet" in app.mv
+assert app.nb.tab(app._wide_tab, "text") == "Aeronautical" and "mode_packet" in app.mv
 assert app.cfg.mode_acars and app.cfg.mode_packet
 app.ctl.wait_s = 2.0
 app.ip.set(f"127.0.0.1:{fake.port}")

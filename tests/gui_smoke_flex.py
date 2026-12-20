@@ -14,7 +14,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.22" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.23" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -37,7 +37,7 @@ assert "GEN HF" in app.band_btns
 app.update()
 assert not app.band_btns["V/U/SHF"].winfo_ismapped() and not any(b.winfo_ismapped() for b in app.wide_btns.values()), "VHF visibile senza SDRconnect"
 assert not any(k in app.mv for k in ("mode_acars", "mode_vdl2", "mode_rds", "mode_packet"))
-assert app.nb.tab(app._wide_tab, "text") == "ACARS/VDL2/Packet/RDS"
+assert app.nb.tab(app._wide_tab, "text") == "Aeronautical"
 assert "20m" in list(app.band_cb.cget("values"))
 # GEN HF -> USB sullo slice, bande radioamatoriali -> CW
 app._band("GEN HF")
@@ -69,7 +69,7 @@ assert any(c.startswith("slice tune 0 8.942000") for c in fake.cmds), fake.cmds[
 assert any(c.startswith("slice set 0 mode=USB") for c in fake.cmds[-8:]), fake.cmds[-8:]
 assert app.cfg.mode_hfdl and not (app.cfg.mode_cw or app.cfg.mode_rtty or app.cfg.mode_psk31 or app.cfg.mode_amtor or app.cfg.mode_auto)
 assert app.hfdl_btn.cget("text") == "8942 kHz" and app.cfg.wide_band == "GEN HF"
-assert app.nb.tab(app.nb.select(), "text") == "ACARS/VDL2/Packet/RDS"
+assert app.nb.tab(app.nb.select(), "text") == "Aeronautical"
 app._band("20m")
 wait(lambda: not app.cfg.mode_hfdl, 4)
 app.update()
@@ -237,6 +237,26 @@ app._wspr_item(dict(kind="WSPR", key=("WSPR", 1, "IU4JNR", 1), time=1800000000.0
                     ok=True, snr=-12, dt=0.3, grid="JN55", dbm=23, text="x"))
 app.update()
 assert app.wspr_tv.get_children() and "IU4JNR" in app.wspr_tv.item(app.wspr_tv.get_children()[0], "values")
+assert "IU4JNR" in app.wspr_map.st and abs(app.wspr_map.st["IU4JNR"]["lat"] - 45.5) < 1.0       # mappa a destra
+assert len(app._wspr_pw.panes()) == 2
+app.wspr_map.redraw(); app.update()
+assert any("WSPR" in app.wspr_map.itemcget(i, "text") for i in app.wspr_map.find_all() if app.wspr_map.type(i) == "text")
+# schede nuove: HF decoder (4 riquadri), Aeronautical, V/UHF decoder
+tabs = [app.nb.tab(t, "text") for t in app.nb.tabs()]
+assert "HF decoder" in tabs and "Aeronautical" in tabs and "V/UHF decoder" in tabs and "WSPR" in tabs, tabs
+assert len(app.hf_txt) == 4
+app._hf_update([dict(mode="NAVTEX", freq=4209500.0, snr=30.0, raw="ZCZC FA01 GALE WARNING"),
+                dict(mode="DSC", freq=8414500.0, snr=12.0, raw="DISTRESS 123")]); app.update()
+assert "NAVTEX" in app.hf_head[0].cget("text") and "ZCZC FA01" in app.hf_txt[0].get("1.0", "end"), app.hf_head[0].cget("text")
+assert "DSC" in app.hf_head[1].cget("text") and "DISTRESS" in app.hf_txt[1].get("1.0", "end")
+app._wide_item(dict(kind="PktHF", key=("PktHF", 1, 1.0), time=1.0, freq_khz=14103.0, id="IU4JNR", text="IU4JNR>CQ:ciao", ok=True)); app.update()
+assert any("Packet HF" in h.cget("text") for h in app.hf_head), [h.cget("text") for h in app.hf_head]
+app._wide_item(dict(kind="Packet", key=("Packet", 1, 1.0), time=1.0, freq_khz=144800.0, id="N0CALL", text="N0CALL>APRS:x", ok=True))
+app._wide_item(dict(kind="RDS", key=("RDS", 1, 1.0), time=1.0, freq_khz=100000.0, id="PI", text="RDS", ok=True))
+app._wide_item(dict(kind="ACARS", key=("ACARS", 1, 1.0), time=1.0, freq_khz=131550.0, id="N123", text="ACARS", ok=True)); app.update()
+assert len(app.vuhf_tv.get_children()) == 2 and len(app.wide_tv.get_children()) == 1
+app._hf_clear(); app._vuhf_clear(); app._wspr_clear(); app.update()
+assert not app.wspr_map.st and not app.vuhf_tv.get_children()
 app._band("40m"); app.update()
 assert app.wspr_var.get() == "Scegli banda" and not app.cfg.mode_wspr
 print("WSPR GUI OK")

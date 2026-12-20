@@ -656,6 +656,100 @@ class HfdlMap(tk.Canvas):
             self.tag_lower(r, t)
 
 
+class WsprMap(tk.Canvas):
+    """Mappa del mondo sintetica (equirettangolare, contorni semplificati offline) con le stazioni WSPR decodificate:
+    un punto per nominativo (colore = segnale, cerchio = ricevuta nell'ultimo ciclo) e la propria stazione al centro delle linee."""
+
+    KEEP_S = 3600.0
+
+    def __init__(self, master, home=None):
+        super().__init__(master, width=420, height=220, bg="#0a1624", highlightthickness=0)
+        self.home = home
+        self.st = {}                     # nominativo -> dict(lat, lon, grid, snr, mhz, t)
+        self._geo = (0.0, 0.0, 1.0)
+        self.bind("<Configure>", lambda e: self.redraw())
+        self.bind("<Motion>", self._hover)
+        self.bind("<Leave>", lambda e: self.delete("tip"))
+        self.redraw()
+
+    def add(self, call, grid, snr, mhz, t=None):
+        from .geo import grid_to_latlon
+        pos = grid_to_latlon(grid)
+        if pos is None:
+            return False
+        self.st[call] = dict(lat=pos[0], lon=pos[1], grid=grid, snr=snr, mhz=mhz, t=t or time.time())
+        return True
+
+    def clear(self):
+        self.st.clear()
+        self.redraw()
+
+    def _xy(self, lat, lon):
+        x0, y0, k = self._geo
+        return x0 + (lon + 180.0) * k, y0 + (90.0 - lat) * k
+
+    @staticmethod
+    def _col(snr):
+        return "#ff6b6b" if snr < -22 else "#ffd24a" if snr < -12 else "#4fe38a"
+
+    def redraw(self):
+        W, H = max(self.winfo_width(), 120), max(self.winfo_height(), 60)
+        k = min(W / 360.0, H / 180.0)
+        self._geo = ((W - 360.0 * k) / 2.0, (H - 180.0 * k) / 2.0, k)
+        self.delete("all")
+        x0, y0, _ = self._geo
+        self.create_rectangle(x0, y0, x0 + 360 * k, y0 + 180 * k, fill="#0d2238", outline="#26405c")
+        for lon in range(-150, 180, 30):
+            self.create_line(*self._xy(90, lon), *self._xy(-90, lon), fill="#14304a")
+        for lat in range(-60, 90, 30):
+            self.create_line(*self._xy(lat, -180), *self._xy(lat, 180), fill="#2a4a6b" if lat == 0 else "#14304a")
+        from .worldmap import LAND
+        for poly in LAND:
+            pts = []
+            for lon, lat in poly:
+                pts.extend(self._xy(lat, lon))
+            if len(pts) >= 6:
+                self.create_polygon(*pts, fill="#2b4a38", outline="#4f7a5e")
+        now = time.time()
+        for call in [c for c, v in self.st.items() if now - v["t"] > self.KEEP_S]:
+            del self.st[call]
+        last = max((v["t"] for v in self.st.values()), default=0.0)
+        hx = hy = None
+        if self.home:
+            hx, hy = self._xy(*self.home)
+        for call, v in self.st.items():
+            x, y = self._xy(v["lat"], v["lon"])
+            col = self._col(v["snr"])
+            if hx is not None:
+                self.create_line(hx, hy, x, y, fill="#1d4a63")
+            if last - v["t"] <= 130.0:                                 # ultimo ciclo di 2 minuti: evidenziato
+                self.create_oval(x - 7, y - 7, x + 7, y + 7, outline="#ffffff")
+            self.create_oval(x - 3, y - 3, x + 3, y + 3, fill=col, outline=col)
+            self.create_text(x + 6, y - 2, text=call, fill=col, font=FONT_S, anchor="w")
+        if hx is not None:
+            self.create_line(hx - 5, hy, hx + 5, hy, fill="#ffffff", width=2)
+            self.create_line(hx, hy - 5, hx, hy + 5, fill="#ffffff", width=2)
+        self.create_text(4, 3, text=f"WSPR  {len(self.st)} stazioni", fill="#5d7a96", font=FONT_S, anchor="nw")
+
+    def _hover(self, ev):
+        self.delete("tip")
+        best, bd = None, 12.0
+        for call, v in self.st.items():
+            x, y = self._xy(v["lat"], v["lon"])
+            d = ((x - ev.x) ** 2 + (y - ev.y) ** 2) ** 0.5
+            if d < bd:
+                km = ""
+                if self.home:
+                    from .geo import distance_km
+                    km = f"  {distance_km(self.home, (v['lat'], v['lon'])):.0f} km"
+                best, bd = f"{call} {v['grid']}  {v['snr']:+d} dB  {v['mhz']:.4f} MHz{km}", d
+        if best:
+            t = self.create_text(ev.x + 8, ev.y - 8, text=best, fill="#ffffff", font=FONT_S, anchor="sw", tags="tip")
+            bb = self.bbox(t)
+            r = self.create_rectangle(bb[0] - 3, bb[1] - 1, bb[2] + 3, bb[3] + 1, fill="#101c2b", outline="#3a5878", tags="tip")
+            self.tag_lower(r, t)
+
+
 # ============================================== finestra di decodifica flottante
 DEC_BG, DEC_FG = "#000000", "#ffffff"
 CALLER, CORRESP = "#ff3b30", "#34c759"      # chiamante = rosso, corrispondente = verde
@@ -1738,11 +1832,13 @@ class App(tk.Tk):
         self.ch_tv.bind("<Double-Button-1>", self._ch_dbl)
         self.ch_tv.bind("<Button-3>", self._ch_ctx)
 
+        self._build_hf_tab(nb)
         self._build_rbn_tab(nb)
         self.cfg.rbn_enabled = False                  # 1.10: scheda Spot RBN rimossa (RBN sempre spento)
         self.rbn_on.set(False)
         nb.hide(self._rbn_tab)
         self._build_wide_tab(nb)
+        self._build_vuhf_tab(nb)
         self._build_wspr_tab(nb)
 
         tab3 = ttk.Frame(nb)
@@ -1762,14 +1858,105 @@ class App(tk.Tk):
         self.footer.pack(side="left")
 
     # ------------------------------------------------------------ PACKET HF
-    WIDE_HINT_HF = ("Packet AX.25 a 300 baud (AFSK 1600/1800 Hz, USB): sintonizza lo slice sulla frequenza, es. 14.103 MHz. "
-                    "HFDL: scegli il canale con il menu HFDL della barra.")
-    WIDE_HINT_SDRC = ("Pulsanti ACARS, VDL2, RDS e V/U/SHF (Packet): portano SDRconnect sulla frequenza e sul modo giusti. "
-                      "Sintonizza il cursore sul canale da decodificare. Packet HF 300 baud: USB sul VFO.")
+    WIDE_HINT_HF = ("HFDL: scegli il canale con il menu HFDL della barra. "
+                    "Packet HF 300 baud (sintonizza lo slice, es. 14.103 MHz): testo nella scheda HF decoder.")
+    WIDE_HINT_SDRC = ("Pulsanti ACARS, VDL2 e HFDL: portano SDRconnect sulla frequenza e sul modo giusti. "
+                      "Sintonizza il cursore sul canale da decodificare. Packet e RDS: scheda V/UHF decoder.")
+
+    # ------------------------------------------------------------ HF decoder
+    def _build_hf_tab(self, nb):
+        """Quattro riquadri con i testi dei 4 segnali piu' forti in NAVTEX, DSC, PACTOR, SITOR/AMTOR e Packet HF."""
+        from .hfview import HfStreams, N_SLOTS
+        tab = ttk.Frame(nb)
+        nb.add(tab, text="HF decoder")
+        self._hf_tab = tab
+        self.hf_streams = HfStreams()
+        bar = ttk.Frame(tab, padding=(6, 4))
+        bar.pack(fill="x")
+        ttk.Label(bar, text="I 4 segnali piu' forti decodificati in NAVTEX, DSC, PACTOR, SITOR/AMTOR e Packet HF: "
+                            "un riquadro per segnale.", style="Muted.TLabel").pack(side="left")
+        ttk.Button(bar, text="Cancella", command=self._hf_clear).pack(side="right")
+        grid = ttk.Frame(tab)
+        grid.pack(fill="both", expand=True)
+        for i in range(2):
+            grid.columnconfigure(i, weight=1, uniform="hf")
+            grid.rowconfigure(i, weight=1, uniform="hf")
+        self.hf_head, self.hf_txt, self.hf_shown = [], [], [None] * N_SLOTS
+        for i in range(N_SLOTS):
+            box = ttk.Frame(grid, padding=2)
+            box.grid(row=i // 2, column=i % 2, sticky="nsew")
+            h = ttk.Label(box, text="", style="Muted.TLabel", padding=(4, 2))
+            h.pack(fill="x")
+            t = tk.Text(box, height=6, width=30, wrap="char", state="disabled", bg=DEC_BG, fg=DEC_FG,
+                        relief="flat", font=FONT_MONO, borderwidth=0)
+            t.pack(fill="both", expand=True)
+            self.hf_head.append(h)
+            self.hf_txt.append(t)
+        self._hf_render(force=True)
+
+    def _hf_clear(self):
+        self.hf_streams.clear()
+        self._hf_render(force=True)
+
+    def _hf_update(self, channels):
+        try:
+            self.hf_streams.update_channels(channels, time.time())
+            self._hf_render()
+        except Exception:
+            pass
+
+    def _hf_render(self, force=False):
+        sel = self.hf_streams.select(time.time())
+        for i, (key, s) in enumerate(sel):
+            if s is None:
+                head, text = "— in attesa di un segnale", ""
+            else:
+                head = f"{s['label']}   {s['freq']:.2f} kHz   {s['snr']:+.0f} dB"
+                text = s["text"]
+            if not force and self.hf_shown[i] == (head, text):
+                continue
+            self.hf_shown[i] = (head, text)
+            self.hf_head[i].configure(text=head)
+            t = self.hf_txt[i]
+            t.configure(state="normal")
+            t.delete("1.0", "end")
+            t.insert("end", text)
+            t.see("end")
+            t.configure(state="disabled")
+
+    # ------------------------------------------------------------ V/UHF decoder
+    def _build_vuhf_tab(self, nb):
+        tab = ttk.Frame(nb)
+        nb.add(tab, text="V/UHF decoder")
+        self._vuhf_tab = tab
+        bar = ttk.Frame(tab, padding=(6, 4))
+        bar.pack(fill="x")
+        ttk.Label(bar, text="Packet AX.25 (V/U/SHF) e RDS (Wide FM): usa i pulsanti Packet/RDS della barra (SDRconnect).",
+                  style="Muted.TLabel").pack(side="left")
+        ttk.Button(bar, text="Cancella", command=self._vuhf_clear).pack(side="right")
+        cols = (("utc", "UTC", 56, "center"), ("kind", "Tipo", 56, "center"), ("freq", "kHz", 90, "e"),
+                ("id", "ID / Reg.", 110, "w"), ("text", "Contenuto", 760, "w"))
+        tv = ttk.Treeview(tab, columns=[c[0] for c in cols], show="headings", height=4)
+        for c, t, w, a in cols:
+            tv.heading(c, text=t)
+            tv.column(c, width=w, anchor=a, stretch=(c == "text"))
+        sb = ttk.Scrollbar(tab, orient="vertical", command=tv.yview)
+        tv.configure(yscrollcommand=sb.set)
+        tv.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        tv.tag_configure("RDS", foreground="#ffd479")
+        tv.tag_configure("Packet", foreground="#c9a7ff")
+        tv.tag_configure("bad", foreground="#7d8a97")
+        self.vuhf_tv = tv
+        self.vuhf_rows = {}
+
+    def _vuhf_clear(self):
+        self.vuhf_tv.delete(*self.vuhf_tv.get_children())
+        self.vuhf_rows.clear()
 
     def _build_wide_tab(self, nb):
         tab = ttk.Frame(nb)
-        nb.add(tab, text="ACARS/VDL2/Packet/RDS")
+        nb.add(tab, text="Aeronautical")
         self._wide_tab = tab
         bar = ttk.Frame(tab, padding=(6, 4))
         bar.pack(fill="x")
@@ -1846,20 +2033,41 @@ class App(tk.Tk):
         cols = (("utc", "UTC", 70, "center"), ("snr", "dB", 44, "center"), ("dt", "DT", 50, "center"),
                 ("freq", "MHz", 100, "e"), ("call", "Nominativo", 110, "w"), ("grid", "Locatore", 70, "center"),
                 ("dbm", "dBm", 50, "center"), ("entity", "Paese", 260, "w"))
-        tv = ttk.Treeview(tab, columns=[c[0] for c in cols], show="headings", height=6)
+        # a sinistra le stazioni decodificate, a destra la mappa sintetica
+        pw = tk.PanedWindow(tab, orient="horizontal", sashwidth=6, sashrelief="flat", bg="#2a3340", borderwidth=0)
+        pw.pack(fill="both", expand=True)
+        left = ttk.Frame(pw)
+        tv = ttk.Treeview(left, columns=[c[0] for c in cols], show="headings", height=6)
         for c, t, w, a in cols:
             tv.heading(c, text=t)
             tv.column(c, width=w, anchor=a, stretch=(c == "entity"))
-        sb = ttk.Scrollbar(tab, orient="vertical", command=tv.yview)
+        sb = ttk.Scrollbar(left, orient="vertical", command=tv.yview)
         tv.configure(yscrollcommand=sb.set)
         tv.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
+        from .geo import grid_to_latlon
+        self.wspr_map = WsprMap(pw, home=grid_to_latlon(self.cfg.my_grid))
+        pw.add(left, minsize=300, stretch="always")
+        pw.add(self.wspr_map, minsize=260, stretch="always")
+        self._wspr_pw = pw
+        self.after(400, lambda: self._wspr_sash())
         self.wspr_tv = tv
         self.wspr_rows = {}
+
+    def _wspr_sash(self):
+        pw = self._wspr_pw
+        try:
+            if pw.winfo_width() > 600:
+                pw.sash_place(0, pw.winfo_width() // 2, 0)
+            else:
+                self.after(400, self._wspr_sash)
+        except tk.TclError:
+            pass
 
     def _wspr_clear(self):
         self.wspr_tv.delete(*self.wspr_tv.get_children())
         self.wspr_rows.clear()
+        self.wspr_map.clear()
 
     def _wspr_item(self, it):
         tv = self.wspr_tv
@@ -1874,6 +2082,11 @@ class App(tk.Tk):
         if it["key"] in self.wspr_rows and tv.exists(self.wspr_rows[it["key"]]):
             return
         self.wspr_rows[it["key"]] = tv.insert("", 0, values=vals)
+        try:
+            if self.wspr_map.add(it["id"], it["grid"], it["snr"], it["freq_khz"] / 1000.0, it["time"]):
+                self.wspr_map.redraw()
+        except Exception:
+            pass
         self._log(f"WSPR {it['id']} {it['grid']} {it['dbm']} dBm  {it['snr']:+d} dB  {it['freq_khz'] / 1000.0:.6f} MHz")
         kids = tv.get_children()
         if len(kids) > 500:
@@ -1888,7 +2101,17 @@ class App(tk.Tk):
     def _wide_item(self, it):
         if it.get("kind") == "WSPR":
             return self._wspr_item(it)
-        tv = self.wide_tv
+        if it.get("kind") == "PktHF":                       # Packet HF: riquadri della scheda "HF decoder"
+            try:
+                self.hf_streams.add_packet(it, time.time())
+                self._hf_render()
+            except Exception:
+                pass
+            self._log(f"Packet HF {it['freq_khz'] / 1000:.4f} MHz {it['id']}: {it['text'][:90]}")
+            return
+        vu = it.get("kind") in ("Packet", "RDS")           # V/UHF: scheda "V/UHF decoder"; il resto in "Aeronautical"
+        tv = self.vuhf_tv if vu else self.wide_tv
+        rows = self.vuhf_rows if vu else self.wide_rows
         vals = (time.strftime("%H:%M:%S", time.gmtime(it["time"])), it["kind"], f"{it['freq_khz']:.3f}", it["id"],
                 it["text"])
         tags = (it["kind"],) if it["ok"] else ("bad",)
@@ -1903,11 +2126,11 @@ class App(tk.Tk):
                 self.hfdl_map.redraw()
             except Exception:
                 pass
-        iid = self.wide_rows.get(it["key"])
+        iid = rows.get(it["key"])
         if iid and tv.exists(iid):
             tv.item(iid, values=vals, tags=tags)
         else:
-            self.wide_rows[it["key"]] = tv.insert("", 0, values=vals, tags=tags)
+            rows[it["key"]] = tv.insert("", 0, values=vals, tags=tags)
             self._log(f"{it['kind']} {it['freq_khz'] / 1000:.4f} MHz {it['id']}: {it['text'][:90]}")
             kids = tv.get_children()
             if len(kids) > 500:
@@ -2709,7 +2932,7 @@ class App(tk.Tk):
             else:
                 w.pack_forget()
         try:
-            self.nb.tab(self._wide_tab, text="ACARS/VDL2/Packet/RDS")
+            self.nb.tab(self._wide_tab, text="Aeronautical")
         except tk.TclError:
             pass
         self._wide_hint.configure(text=self.WIDE_HINT_SDRC if sdrc else self.WIDE_HINT_HF)
@@ -3311,6 +3534,7 @@ class App(tk.Tk):
                 self._hfdl_bands_update()
                 self.view.update(vsnap, rows if vrows is None else vrows)
                 self._fill_channels(snap)
+                self._hf_update(snap["channels"])
                 self.range_lbl.configure(
                     text=describe_ranges(snap["ranges"] or []) if snap["ranges"] is not None else "tutto")
             if self._tick_n % 5 == 0:

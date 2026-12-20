@@ -8,6 +8,11 @@ import os
 import sys
 
 EN = {
+    "HFDL: scegli il canale con il menu HFDL della barra. Packet HF 300 baud (sintonizza lo slice, es. 14.103 MHz): testo nella scheda HF decoder.": "HFDL: pick the channel with the HFDL menu in the bar. HF Packet 300 baud (tune the slice, e.g. 14.103 MHz): text in the HF decoder tab.",
+    "Pulsanti ACARS, VDL2 e HFDL: portano SDRconnect sulla frequenza e sul modo giusti. Sintonizza il cursore sul canale da decodificare. Packet e RDS: scheda V/UHF decoder.": "ACARS, VDL2 and HFDL buttons: take SDRconnect to the right frequency and mode. Tune the cursor on the channel to decode. Packet and RDS: V/UHF decoder tab.",
+    "I 4 segnali piu' forti decodificati in NAVTEX, DSC, PACTOR, SITOR/AMTOR e Packet HF: un riquadro per segnale.": "The 4 strongest signals decoded in NAVTEX, DSC, PACTOR, SITOR/AMTOR and Packet HF: one box per signal.",
+    "— in attesa di un segnale": "— waiting for a signal",
+    "Packet AX.25 (V/U/SHF) e RDS (Wide FM): usa i pulsanti Packet/RDS della barra (SDRconnect).": "Packet AX.25 (V/U/SHF) and RDS (Wide FM): use the Packet/RDS buttons in the bar (SDRconnect).",
     "Segnale": "Signal", "Nessun segnale": "No signal", "Portante stretta (CW / PSK / tono)": "Narrow carrier (CW / PSK / tone)",
     "Dati a banda stretta (PACTOR / AMTOR / altri)": "Narrow data (PACTOR / AMTOR / other)",
     "Dati a banda media (ALE / altri)": "Medium-band data (ALE / other)", "HFDL (probabile)": "HFDL (probable)",
@@ -19,7 +24,7 @@ EN = {
     "Disconnetti": "Disconnect", "Cerca": "Search", "Radio": "Radio", "Banda": "Band", "Modi": "Modes",
     "Decodifica": "Decoding", "Filtro": "Filter", "Aspetto": "Appearance", "Marittimo": "Maritime",
     "Canali attivi": "Active channels", "Spot DX": "DX spots", "Spot RBN": "RBN spots", "Log": "Log",
-    "PACKET HF": "HF PACKET", "PACKET HF/HFDL": "HF PACKET/HFDL", "ACARS/VDL2/Packet/RDS": "ACARS/VDL2/Packet/RDS", "Scegli canale": "Pick channel", "ACARS/RDS/PACKET/HFDL": "ACARS/RDS/PACKET/HFDL", "Waterfall": "Waterfall", "Panadapter": "Panadapter", "Output": "Output",
+    "PACKET HF": "HF PACKET", "PACKET HF/HFDL": "HF PACKET/HFDL", "ACARS/VDL2/Packet/RDS": "Aeronautical", "Aeronautical": "Aeronautical", "HF decoder": "HF decoder", "V/UHF decoder": "V/UHF decoder", "Scegli canale": "Pick channel", "ACARS/RDS/PACKET/HFDL": "ACARS/RDS/PACKET/HFDL", "Waterfall": "Waterfall", "Panadapter": "Panadapter", "Output": "Output",
     "Non connesso": "Not connected", "Disconnesso": "Disconnected", "Connessione…": "Connecting…",
     "Non connesso: premi Connetti": "Not connected: press Connect",
     "Importa log ADIF…": "Import ADIF log…", "Esporta ADIF": "Export ADIF", "Esporta CSV": "Export CSV",

@@ -21,6 +21,11 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.23
+
+- `flexcw/hfview.py` (`HfStreams`, senza GUI): flussi per (modo, frequenza al decimo di kHz) dai canali dello snapshot (NAVTEX/DSC/PACTOR/AMTOR/SITOR) e dai messaggi `PktHF`; 4 riquadri stabili, scadenza 180 s, Packet HF con punteggio nominale 10. Test `tests/test_hfview.py`.
+- gui.py: `_build_hf_tab`, `_build_vuhf_tab`, `WsprMap` (canvas equirettangolare come `HfdlMap`), WSPR in `PanedWindow`; `_wide_item` smista PktHF -> HF decoder, Packet/RDS -> V/UHF decoder, il resto -> Aeronautical. `_wide_tab` ora si chiama "Aeronautical".
+
 ## 1.22
 
 - `Channel.text` 160 -> 600 caratteri, snapshot 48 -> 600; `_fill_channels` mostra la coda lunga quanto la colonna (larghezza/7 caratteri), colonna "Testo decodificato" 900 px.
