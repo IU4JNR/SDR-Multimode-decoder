@@ -109,7 +109,7 @@ app._wide_mode("ACARS", "mode_acars")
 wait(lambda: app.cfg.wide_band == "V/U/SHF" and app.ctl.props.get("demodulator") == "AM")
 assert greens() == ["mode_acars"], greens()
 app._band("V/U/SHF")
-wait(lambda: app.ctl.props.get("device_vfo_frequency") == "144800000")
+wait(lambda: app.ctl.props.get("device_vfo_frequency") == "144800000" and app.ctl.props.get("device_center_frequency") == "144800000")
 assert app.ctl.props.get("device_vfo_frequency") == "144800000" and app.ctl.props.get("device_center_frequency") == "144800000"
 assert greens() == ["V/U/SHF"], greens()
 app._wide_mode("VDL2", "mode_vdl2")
