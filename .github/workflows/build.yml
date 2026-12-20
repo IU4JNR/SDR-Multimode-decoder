@@ -2,6 +2,7 @@ name: Build SDR Multimode Decoder
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -13,8 +14,38 @@ on:
 permissions:
   contents: write
 
+# una sola esecuzione alla volta: un secondo push con la stessa versione aspetta e poi trova la release gia' pubblicata
+concurrency:
+  group: build-release
+  cancel-in-progress: false
+
 jobs:
+  check:
+    # push su main: la release parte solo se la versione di flexcw/__init__.py non ha ancora una release (tag vX.Y)
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      build: ${{ steps.v.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          VER=$(python3 -c "import re;print(re.search(r'__version__\s*=\s*[\"\']([^\"\']+)', open('flexcw/__init__.py').read()).group(1))")
+          TAG="v$VER"
+          BUILD=true
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_type }}" = "branch" ]; then
+            if gh release view "$TAG" >/dev/null 2>&1; then BUILD=false; fi
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "versione $VER, release $TAG, build=$BUILD"
+
   build:
+    needs: check
+    if: ${{ needs.check.outputs.build == 'true' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,11 +88,11 @@ jobs:
             docs/Manual_SDR_Multimode_Decoder_EN.html
 
       - name: Attach installer to the release
-        if: ${{ inputs.tag != '' || startsWith(github.ref, 'refs/tags/') }}
+        if: ${{ inputs.tag != '' || github.event_name == 'push' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ inputs.tag || github.ref_name }}
+          TAG: ${{ github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/') && github.ref_name || needs.check.outputs.tag) || inputs.tag }}
         run: |
           $f = Get-ChildItem "dist/SDR MM Dec v. 1.18.exe" | Select-Object -First 1
           $env:TAG = ($env:TAG.Trim() -replace "[^A-Za-z0-9._-]+", "-").Trim("-")   # un tag non puo' contenere spazi
