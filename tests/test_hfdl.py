@@ -223,6 +223,29 @@ def test_systable_and_position():
     print("  systable e posizione OK")
 
 
+def test_channelizer():
+    """Front end a FFT condiviso: decodifica a offset grandi (anche negativi) e con I/Q invertiti, come il filtro per canale."""
+    from flexcw.hfdl import HfdlChannel, HfdlChannelizer
+    from scipy.signal import resample_poly
+    rng = np.random.default_rng(3)
+    pdu = S.mpdu_down([S.lpdu_data(S.acars_block(text="CHANNELIZER"))], dst_gs=7)
+    sym = S.frame_symbols(pdu, 2, rng)
+    fs = 250000
+    for off, inv in ((39600.0, False), (-60500.0, False), (39600.0, True), (0.0, False), (95000.0, False)):
+        iq = S.to_iq(sym, 270000.0, off_hz=off, snr_db=18, f_err=20.0, seed=9)
+        y = resample_poly(iq, 25, 27).astype(np.complex64)
+        if inv:
+            y = np.conj(y)
+        got = []
+        ch = HfdlChannel(float(fs), off, got.append, lambda m: None, invert=inv)
+        cz = HfdlChannelizer(fs, [(off, inv)])
+        for i in range(0, len(y), 4096):
+            ch.feed_bb(cz.feed(y[i:i + 4096])[0], cz.cfg[0]["resid"])
+        assert any(d["ok"] for d in got), (off, inv, ch.stats)
+        assert abs(ch.stats["ferr"] - 20.0) < 8.0, ch.stats["ferr"]
+    print("  canalizzatore OK")
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

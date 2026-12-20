@@ -491,6 +491,8 @@ class WideEngine:
     def __init__(self, fs, cfg, tuning, on_item, log=lambda m: None):
         self.fs, self.cfg, self.tuning, self.on_item, self.log = float(fs), cfg, tuning, on_item, log
         self.q = queue.Queue(maxsize=60)
+        self.dropped = 0             # blocchi IQ scartati perche' l'elaborazione era in ritardo
+        self.hfdl_cz, self.hfdl_order = None, []
         self.running = False
         self.thread = None
         self.rds = None
@@ -537,7 +539,7 @@ class WideEngine:
         try:
             self.q.put_nowait(np.asarray(iq, np.complex64))
         except queue.Full:
-            pass                      # in ritardo: scarta (meglio perdere un blocco che bloccare il flusso)
+            self.dropped += 1         # in ritardo: scarta (meglio perdere un blocco che bloccare il flusso)
 
     def _run(self):
         while self.running:
@@ -714,7 +716,7 @@ class WideEngine:
     def _hfdl(self, x, center, vfo):
         """HFDL: dial USB = VFO (frequenza assegnata); la portante sta 1440 Hz sopra, segnale di circa 3 kHz.
         Ogni canale ha un gemello che ascolta con gli I/Q invertiti (spettro speculare): decodifica solo quello giusto."""
-        from .hfdl import HfdlChannel, CARRIER_OFFSET_HZ, parse_chans
+        from .hfdl import HfdlChannel, HfdlChannelizer, CARRIER_OFFSET_HZ, parse_chans
         fs = self.fs
         chans = parse_chans(getattr(self.cfg, "hfdl_chans", ""))
         if chans:                                                   # piu' canali insieme nella stessa banda IQ
@@ -725,19 +727,24 @@ class WideEngine:
             key = (center, fs, tuple(chans))
             if self.hfdl_mkey != key:
                 self.hfdl_mkey = key
-                half = fs / 2 - 1600.0
+                half = fs / 2 - 4500.0                                  # il filtro del canalizzatore occupa +-4,3 kHz
                 self.hfdl_multi, self.hfdl_inv, out = {}, {}, []
+                order = []
                 for k in chans:
                     hz = k * 1000.0
                     if abs(hz + CARRIER_OFFSET_HZ - center) <= half:
                         self.hfdl_multi[k] = HfdlChannel(fs, hz - center, lambda d, f=hz: self._hfdl_msg(f, d), self.log)
                         self.hfdl_inv[k] = HfdlChannel(fs, hz - center, lambda d, f=hz: self._hfdl_msg(f, d, True), self.log, invert=True)
+                        order += [(k, False), (k, True)]
                     else:
                         out.append(k)
+                # front end condiviso: una FFT per blocco per tutti i canali (e per i loro gemelli a I/Q invertiti)
+                self.hfdl_cz = HfdlChannelizer(fs, [(k * 1000.0 - center, inv) for k, inv in order])
+                self.hfdl_order = order
                 self.log(f"HFDL: {len(self.hfdl_multi)} canali in ascolto contemporaneo"
                          + (f"; {len(out)} fuori dalla banda IQ ({', '.join(f'{k:g}' for k in out)} kHz)" if out else ""))
-            for ch in list(self.hfdl_multi.values()) + list(self.hfdl_inv.values()):
-                ch.feed(x)
+            for (k, inv), d, c in zip(self.hfdl_order, self.hfdl_cz.feed(x), self.hfdl_cz.cfg):
+                (self.hfdl_inv if inv else self.hfdl_multi)[k].feed_bb(d, c["resid"])
             self._hfdl_diag(list(self.hfdl_multi.values()) + list(self.hfdl_inv.values()))
             self.stats["hfdl"] = sum(c.stats["good"] for c in list(self.hfdl_multi.values()) + list(self.hfdl_inv.values()))
             self._hfdl_record(x, fs, [(k * 1000.0 - center, k) for k in self.hfdl_multi])
@@ -824,16 +831,32 @@ class WideEngine:
             return
         tot = dict(detect=0, good=0, bad=0)
         peak = 0.0
+        if self.dropped:
+            self.log(f"HFDL: elaborazione in ritardo, scartati {self.dropped} blocchi IQ in 30 s: i frame vengono rovinati "
+                     "(riduci i canali o la banda IQ)")
+            self.dropped = 0
         for c in chans:
             for k in tot:
                 tot[k] += c.stats[k]
             peak = max(peak, c.stats["peak"])
             c.stats["peak"] = 0.0
+        rates = {}
+        for c in chans:
+            for rt, v in c.stats.get("rates", {}).items():
+                a = rates.setdefault(rt, [0, 0, 0.0])
+                a[0] += v[0]; a[1] += v[1]; a[2] += v[2]
+            c.stats["rates"] = {}
+        if rates:
+            self.log("HFDL: frame per velocita' (30 s): " + ", ".join(
+                f"{rt} bit/s: {v[0]} ok / {v[1]} FCS errato" + (f" (SNR medio dei frame errati {v[2] / v[1]:.0f} dB)" if v[1] else "")
+                for rt, v in sorted(rates.items())))
+        fe = [c.stats["ferr"] for c in chans if c.stats.get("ferr")]
+        fe_txt = f", scostamento portante {sum(fe) / len(fe):+.0f} Hz" if fe else ""
         if tot["detect"] == 0:
             self.log(f"HFDL: nessun segnale riconosciuto in {len(chans)} canale/i (correlazione massima {peak:.2f}, soglia 0.50). "
                      "Verifica: USB sulla frequenza assegnata, antenna HF, ora del giorno (di notte meglio le bande basse)")
         else:
-            self.log(f"HFDL: rilevati {tot['detect']}, decodificati {tot['good']}, FCS errato {tot['bad']} (correlazione massima {peak:.2f})")
+            self.log(f"HFDL: rilevati {tot['detect']}, decodificati {tot['good']}, FCS errato {tot['bad']} (correlazione massima {peak:.2f}{fe_txt})")
 
     def _wspr(self, x, center, vfo):
         """WSPR: dial = VFO (USB); i segnali stanno 1400-1600 Hz sopra, centro audio a 1500 Hz."""

@@ -14,7 +14,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.8" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.9" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -274,8 +274,12 @@ assert [t for t in tx if t in ("Impostazioni…", "Registrazione", "Aiuto", "Rep
 print("pulsanti a destra:", tx)
 assert "by IU4JNR" in app.title()
 # 1.7: etichetta del segnale sotto il VFO e oscilloscopio RTTY
-app._sig_t = 0.0
-wait(lambda: app.sig_var.get() != "", 4)
+app.ctl.tune(14030.0, force=True)
+wait(lambda: app.view.vfo_hz is not None and abs(app.view.vfo_hz - 14030000.0) < 1.0, 6)
+def _sig_ready():
+    app._sig_t = 0.0
+    return app.sig_var.get() != ""
+wait(_sig_ready, 8)
 assert app.sig_var.get().startswith("Segnale: "), repr(app.sig_var.get())
 print("segnale:", app.sig_var.get())
 from flexcw.gui import RttyScope

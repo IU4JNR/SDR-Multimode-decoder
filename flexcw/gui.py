@@ -559,7 +559,7 @@ class HfdlMap(tk.Canvas):
     TRAIL = 12
 
     def __init__(self, master, home=None):
-        super().__init__(master, height=220, bg="#0a1624", highlightthickness=0)
+        super().__init__(master, width=420, height=220, bg="#0a1624", highlightthickness=0)
         from .hfdl_systable import SYSTABLE
         self.gs = {i: (v[0], v[1], v[2]) for i, v in SYSTABLE.items()}        # id -> (nome, lat, lon)
         self.heard = {}                                                          # id stazione -> ultimo ascolto
@@ -1769,7 +1769,7 @@ class App(tk.Tk):
         cols = (("utc", "UTC", 56, "center"), ("kind", "Tipo", 56, "center"), ("freq", "kHz", 90, "e"),
                 ("id", "ID / Reg.", 110, "w"), ("text", "Contenuto", 760, "w"))
         # meta' scheda: tabella; meta' scheda: mappa HFDL con stazioni di terra e aeromobili
-        pw = tk.PanedWindow(tab, orient="vertical", sashwidth=6, sashrelief="flat", bg="#2a3340", borderwidth=0)
+        pw = tk.PanedWindow(tab, orient="horizontal", sashwidth=6, sashrelief="flat", bg="#2a3340", borderwidth=0)
         pw.pack(fill="both", expand=True)
         upper = ttk.Frame(pw)
         tv = ttk.Treeview(upper, columns=[c[0] for c in cols], show="headings", height=4)
@@ -1782,10 +1782,10 @@ class App(tk.Tk):
         sb.pack(side="right", fill="y")
         from .geo import grid_to_latlon
         self.hfdl_map = HfdlMap(pw, home=grid_to_latlon(self.cfg.my_grid))
-        pw.add(upper, minsize=60, stretch="always")
-        pw.add(self.hfdl_map, minsize=80, stretch="always")
+        pw.add(upper, minsize=200, stretch="always")
+        pw.add(self.hfdl_map, minsize=200, stretch="always")
         self._wide_pw = pw
-        self.after(400, lambda: self._wide_pw.sash_place(0, 0, max(80, self._wide_pw.winfo_height() // 2)) if self._wide_pw.winfo_height() > 200 else None)
+        self.after(400, lambda: self._wide_pw.sash_place(0, max(200, self._wide_pw.winfo_width() // 2), 0) if self._wide_pw.winfo_width() > 400 else None)
         tv.tag_configure("PktHF", foreground="#e0b0ff")
         tv.tag_configure("HFDL", foreground="#7fd6ff")
         tv.tag_configure("RDS", foreground="#ffd479")

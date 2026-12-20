@@ -524,6 +524,52 @@ class IqRecorder:
         self.f.close()
 
 
+class HfdlChannelizer:
+    """Front end condiviso per molti canali HFDL nella stessa banda IQ: una FFT per blocco (overlap-save) e, per ogni canale,
+    selezione dei suoi bin con filtro a coseno rialzato e IFFT piccola. Costa circa 30 volte meno di un filtro per canale.
+    Ogni canale e' (off_hz, invert): invert = ascolto con spettro speculare (I/Q invertiti)."""
+
+    NC = 1024                                  # campioni per blocco a fs/D
+    OC = 256                                   # campioni di sovrapposizione (scartati)
+
+    def __init__(self, fs, chans):
+        self.fs = float(fs)
+        self.D = max(1, int(self.fs // 16200))
+        self.fa = self.fs / self.D
+        self.N = self.D * self.NC
+        self.hop = self.D * (self.NC - self.OC)
+        self.df = self.fs / self.N
+        self.buf = np.zeros(0, np.complex64)
+        self.n0 = 0                             # indice assoluto del primo campione del blocco corrente
+        j = np.arange(self.NC) - self.NC // 2
+        f = np.abs(j) * self.df
+        f1, f2 = 2300.0, 4300.0                 # banda passante e inizio della banda oscura (segnale di circa +-1,5 kHz)
+        tp = np.where(f <= f1, 1.0, np.where(f >= f2, 0.0, 0.5 * (1 + np.cos(np.pi * (f - f1) / (f2 - f1)))))
+        self.taper = np.fft.ifftshift(tp)       # DC all'indice 0
+        self.j = j
+        self.cfg = []
+        for off, inv in chans:
+            fc = -(off + CARRIER_OFFSET_HZ) if inv else (off + CARRIER_OFFSET_HZ)
+            kc = int(round(fc / self.df))
+            self.cfg.append(dict(kc=kc, resid=(-(fc - kc * self.df) if inv else (fc - kc * self.df)), inv=bool(inv), idx=(kc + j) % self.N))
+
+    def feed(self, x):
+        """Ritorna, per ogni canale, l'array dei campioni a fs/D (continui tra una chiamata e l'altra)."""
+        self.buf = np.concatenate([self.buf, np.asarray(x, np.complex64)])
+        outs = [[] for _ in self.cfg]
+        while len(self.buf) >= self.N:
+            X = np.fft.fft(self.buf[:self.N])
+            for i, c in enumerate(self.cfg):
+                y = np.fft.ifft(np.fft.ifftshift(X[c["idx"]]) * self.taper) / self.D
+                y = y[self.OC:]
+                ph = -2.0 * math.pi * ((c["kc"] * self.n0) % self.N) / self.N
+                y = y * np.exp(1j * ph)
+                outs[i].append(np.conj(y) if c["inv"] else y)
+            self.buf = self.buf[self.hop:]
+            self.n0 += self.hop
+        return [np.concatenate(o) if o else np.zeros(0, np.complex128) for o in outs]
+
+
 class HfdlChannel:
     """Un canale HFDL: off_hz = frequenza assegnata (la dial USB) rispetto al centro del flusso IQ.
     on_msg(dict) viene chiamata per ogni PDU con FCS corretto."""
@@ -552,7 +598,7 @@ class HfdlChannel:
         self.search_from = 0
         self.pending = None
         self.ac_cache = {}
-        self.stats = dict(frames=0, good=0, bad=0, detect=0, spdu=0, mpdu=0, last_snr=0.0, last_rate=0, peak=0.0)
+        self.stats = dict(frames=0, good=0, bad=0, detect=0, spdu=0, mpdu=0, last_snr=0.0, last_rate=0, peak=0.0, ferr=0.0)
         self.t0 = time.time()
 
     # ---- ingresso ----
@@ -564,7 +610,25 @@ class HfdlChannel:
         self.phase = (self.phase + w * n) % (2 * math.pi)
         if self.s1 is not None:
             y = self.s1.feed(y)
-        u = self.rs.feed(y)
+        self._post(self.rs.feed(y))
+
+    def feed_bb(self, d, resid_hz):
+        """Ingresso gia' filtrato e decimato dal canalizzatore (a fs/D, segnale a resid_hz dallo zero)."""
+        n = len(d)
+        if n == 0:
+            return
+        fa = self.fs / self.D
+        w = -2 * math.pi * resid_hz / fa
+        ph = getattr(self, "_ph_bb", 0.0)
+        y = d * np.exp(1j * (ph + w * np.arange(n)))
+        self._ph_bb = (ph + w * n) % (2 * math.pi)
+        self._post(self.rs.feed(y))
+
+    @property
+    def D(self):
+        return max(1, int(self.fs // 16200))
+
+    def _post(self, u):
         if len(u) == 0:
             return
         a = np.concatenate([self.mf_tail, u])
@@ -715,6 +779,7 @@ class HfdlChannel:
         k = np.polyfit(np.arange(2 * A_LEN), ang, 1)
         w += k[0]
         th += k[1]
+        self.stats["ferr"] = float(w) / (2 * math.pi) * SYMBOL_RATE            # scostamento della portante (Hz) misurato sul frame
         amp = np.mean(np.abs(u))
         if amp < 1e-9:
             return None
@@ -817,9 +882,14 @@ class HfdlChannel:
                 break
         else:
             d = None
+        rt = self.stats.setdefault("rates", {})                   # frame per velocita': [buoni, errati, somma SNR dei frame errati]
+        r = rt.setdefault(BIT_RATES[m1 & 3], [0, 0, 0.0])
         if d is None or not d["ok"]:
             self.stats["bad"] += 1
+            r[1] += 1
+            r[2] += float(res["snr"] or 0.0)
             return
+        r[0] += 1
         self.stats["good"] += 1
         self.stats["mpdu" if d["kind"] == "MPDU" else "spdu"] += 1
         self.stats["last_snr"] = res["snr"] or 0.0

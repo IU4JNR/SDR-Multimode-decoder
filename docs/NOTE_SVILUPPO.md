@@ -21,6 +21,9 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.9
+hfdl.HfdlChannelizer (overlap-save, NC=1024/OC=256, taper a coseno rialzato 2,3-4,3 kHz, fase continua per blocco), HfdlChannel.feed_bb/_post, stats ferr e rates; WideEngine: hfdl_cz/hfdl_order, contatore dropped. Mappa in PanedWindow orizzontale. Test: test_channelizer.
+
 ## 1.8
 Spot DX: rimossi dal pannello filtri il combobox Banda e il check Solo nuovi (f_band/f_new restano variabili neutre, salvate come Tutte/False in view_band/view_only_new).
 
