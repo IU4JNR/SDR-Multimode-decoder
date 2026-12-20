@@ -146,6 +146,12 @@ def apply_theme(root):
         st.configure(sb, background="#2b3748", troughcolor=PANEL, bordercolor=PANEL, arrowcolor=FG,
                      lightcolor="#2b3748", darkcolor="#2b3748", gripcount=0)
         st.map(sb, background=[("active", "#3a4a60")])
+    # menu a tendina (anche i sottomenu): sfondo scuro, testo chiaro, voce attiva blu scuro (non bianco)
+    for k, v in (("background", PANEL2), ("foreground", FG), ("activeBackground", "#1f4a7a"), ("activeForeground", "#ffffff"),
+                 ("disabledForeground", MUTED), ("selectColor", ACCENT), ("borderWidth", 1), ("relief", "flat")):
+        root.option_add("*Menu." + k, v)
+    st.map("TMenubutton", background=[("pressed", "#1f4a7a"), ("active", "#2a3a4d")], foreground=[("pressed", "#ffffff"), ("active", "#ffffff")],
+           bordercolor=[("pressed", ACCENT)])
     root.option_add("*TCombobox*Listbox.background", PANEL2)
     root.option_add("*TCombobox*Listbox.foreground", FG)
     root.option_add("*TCombobox*Listbox.selectBackground", "#1f4a7a")
@@ -169,6 +175,7 @@ class SpectrumView(ttk.Frame):
         super().__init__(master)
         self.on_tune, self.on_motion = on_tune, on_motion
         self.rbn_marks = []
+        self.hfdl_bands = []          # HFDL multicanale: (f_basso, f_alto) Hz di ogni canale pubblicato
         self.lut = LUT
         self.pan_col = ACCENT
         self.call_label = None        # callback(canale) -> (nominativo, verde) o None
@@ -406,6 +413,12 @@ class SpectrumView(ttk.Frame):
         """Cursore del VFO di SDRconnect sul waterfall, con la frequenza esatta."""
         wf = self.wf
         wf.delete("vfo")
+        wf.delete("hb")
+        for f1, f2 in self.hfdl_bands:
+            for f in (f1, f2):
+                if lo <= f <= hi and hi > lo:
+                    xx = (f - lo) / (hi - lo) * W
+                    wf.create_line(xx, 0, xx, self.WF_H, fill="#ff3b3b", width=1, tags="hb")
         vf = self.vfo_hz
         if vf is None or not (lo <= vf <= hi) or hi <= lo:
             return
@@ -509,6 +522,11 @@ class SpectrumView(ttk.Frame):
                 lvl = float(cols[k]) + off
                 cv.create_text(x, ty - 11, text=f"{lvl:.0f}", fill=col, font=FONT_S, anchor="s")
             self.wf.delete(f"m{c['id']}")
+        for f1, f2 in self.hfdl_bands:                           # canali HFDL pubblicati: due barre sottili rosse
+            for f in (f1, f2):
+                if lo <= f <= hi:
+                    x = self._x(f)
+                    cv.create_line(x, top - 4, x, bot, fill="#ff3b3b", width=1)
         vf = self.vfo_hz
         if vf is not None and lo <= vf <= hi:
             x = self._x(vf)
@@ -763,6 +781,75 @@ class ClientChoiceDialog(tk.Toplevel):
         self.destroy()
 
 
+class RttyScope(tk.Canvas):
+    """Oscilloscopio di sintonia RTTY: a sinistra la croce XY (mark in orizzontale, space in verticale: due bracci
+    separati a croce quando e' accordato), al centro lo spettro dei due toni con i marcatori, a destra l'indicatore di accordo."""
+
+    def __init__(self, master):
+        super().__init__(master, height=150, bg="#050a0f", highlightthickness=0)
+
+    def draw(self, sc):
+        self.delete("all")
+        W, H = max(self.winfo_width(), 300), max(self.winfo_height(), 100)
+        if not sc:
+            self.create_text(W / 2, H / 2, text="oscilloscopio RTTY: in attesa dei toni", fill="#5d7a96", font=("Consolas", 9))
+            return
+        s = min(H - 10, W // 3)
+        x0, y0 = 6, 5
+        self.create_rectangle(x0, y0, x0 + s, y0 + s, outline="#1d3347")
+        self.create_line(x0, y0 + s, x0 + s, y0, fill="#16293a")
+        m, sp = sc["m"], sc["s"]
+        n = min(len(m), len(sp))
+        if n > 2:
+            m, sp = m[-n:], sp[-n:]
+            a = max(float(m.max()), float(sp.max()), 1e-9)
+            px = x0 + 4 + (m / a) * (s - 8)
+            py = y0 + s - 4 - (sp / a) * (s - 8)
+            for i in range(1, n):
+                col = "#2f6f9f" if i < n - 40 else "#7fe0ff"
+                self.create_line(px[i - 1], py[i - 1], px[i], py[i], fill=col)
+        self.create_text(x0 + s - 3, y0 + s - 3, text="mark", fill="#6fa8c8", font=("Consolas", 8), anchor="se")
+        self.create_text(x0 + 3, y0 + 3, text="space", fill="#6fa8c8", font=("Consolas", 8), anchor="nw")
+        sx0 = x0 + s + 10
+        sx1 = W - 96
+        spec = sc.get("spec")
+        self.create_rectangle(sx0, y0, sx1, y0 + s, outline="#1d3347")
+        if spec is not None and sx1 - sx0 > 40:
+            db = spec["db"]
+            lo = float(np.percentile(db, 20))
+            hi = max(float(db.max()), lo + 12.0)
+            w = sx1 - sx0 - 2
+            idx = np.linspace(0, len(db) - 1, int(w)).astype(int)
+            pts = []
+            for k, i in enumerate(idx):
+                pts += [sx0 + 1 + k, min(y0 + s - 2, max(y0 + 2, y0 + s - 2 - (float(db[i]) - lo) / (hi - lo) * (s - 6)))]
+            if len(pts) >= 4:
+                self.create_line(*pts, fill="#4cc2ff")
+            f0, df, nb = spec["f0"], spec["df"], len(db)
+            for f, col in ((sc["flo"], "#ffd24a"), (sc["fhi"], "#ff7ab6")):
+                xx = sx0 + 1 + (f - f0) / (df * (nb - 1)) * w
+                if sx0 < xx < sx1:
+                    self.create_line(xx, y0, xx, y0 + s, fill=col, dash=(3, 2))
+        self.create_text(sx0 + 3, y0 + 2, text="toni %.0f Hz" % sc["shift"], fill="#6fa8c8", font=("Consolas", 8), anchor="nw")
+        off = sc.get("off")
+        bx0, bx1 = sx1 + 12, W - 8
+        cy = y0 + s * 0.35
+        mid = (bx0 + bx1) / 2
+        self.create_rectangle(bx0, cy - 7, bx1, cy + 7, outline="#1d3347")
+        self.create_line(mid, cy - 9, mid, cy + 9, fill="#3fb950")
+        if off is None:
+            self.create_text(mid, cy + 20, text="senza toni", fill="#e3b341", font=("Consolas", 9))
+        else:
+            xx = mid + max(-1.0, min(1.0, off / 50.0)) * (bx1 - bx0) / 2
+            ok = abs(off) < 8.0
+            self.create_polygon(xx, cy - 7, xx - 5, cy + 7, xx + 5, cy + 7, fill="#3fb950" if ok else "#e3b341", outline="")
+            self.create_text(mid, cy + 20, text=f"{off:+.0f} Hz", fill="#dddddd", font=("Consolas", 9))
+        self.create_text(mid, cy + 40, text=("baud " + str(sc["baud"])) if sc.get("baud") else "baud: ricerca",
+                         fill="#aaaaaa", font=("Consolas", 9))
+        if sc.get("pol") is not None:
+            self.create_text(mid, cy + 56, text="REV" if sc["pol"] else "NOR", fill="#aaaaaa", font=("Consolas", 9))
+
+
 class DecoderWindow(tk.Toplevel):
     """Finestra mobile e ridimensionabile con il testo CW di un canale: sfondo nero, testo bianco,
     nominativo del chiamante in rosso e del corrispondente in verde."""
@@ -808,6 +895,11 @@ class DecoderWindow(tk.Toplevel):
         self.txt.pack(fill="both", expand=True)
         sb.config(command=self.txt.yview)
         self.apply_style()
+        self.scope = None
+        if self.mode0.startswith(("RTTY", "AMTOR", "NAVTEX", "PACTOR", "SITOR")) or ch.get("scope") is not None:   # oscilloscopio di sintonia (croce XY + toni + accordo)
+            self.scope = RttyScope(self)
+            self.scope.pack(side="bottom", fill="x", before=fr)
+            self.geometry(f"460x400+{app.winfo_rootx() + x}+{app.winfo_rooty() + y}")
         leg = tk.Frame(self, bg="#111111")
         leg.pack(fill="x")
         tk.Label(leg, text="■ chiamante", bg="#111111", fg=CALLER, font=("Consolas", 8)).pack(side="left", padx=6)
@@ -894,6 +986,11 @@ class DecoderWindow(tk.Toplevel):
             self.text_all += ch["raw"][-new:] if new <= len(ch["raw"]) else ch["raw"]
             self.last_n = ch["rawn"]
             self._render()
+        if self.scope is not None:
+            try:
+                self.scope.draw(ch.get("scope"))
+            except Exception:
+                pass
         self.title(f"{ch.get('mode', 'CW')} {ch['freq'] / 1000:.2f} kHz" + (f" · {ch['call']}" if ch["call"] else ""))
         self.info.configure(text=f"{ch['freq'] / 1000:.2f} kHz · {ch.get('mode', 'CW')} · {ch['wpm']:.0f} {'WPM' if ch.get('mode', 'CW') == 'CW' else 'Bd'} · "
                                  f"{ch['snr']:.0f} dB · Q {ch['good'] * 100:.0f}%")
@@ -1228,7 +1325,7 @@ class ColumnCustomizer:
         tv.bind("<ButtonPress-1>", self._press, add="+")
         tv.bind("<ButtonRelease-1>", self._release, add="+")
         tv.bind("<Button-3>", self._menu, add="+")
-        self.menu = tk.Menu(tv, tearoff=0, bg=PANEL2, fg=FG)
+        self.menu = tk.Menu(tv, tearoff=0, bg=PANEL2, fg=FG, activebackground="#1f4a7a", activeforeground="#ffffff", disabledforeground=MUTED)
         self._menu_col = None
 
     def apply(self):
@@ -1496,22 +1593,26 @@ class App(tk.Tk):
         self._vfo_shown = None
         ttk.Label(bar2, text="VFO").pack(side="right", padx=(10, 4))
         self.pal_btn = ttk.Menubutton(bar2, text="Palette", width=8)
-        self.pal_menu = tk.Menu(self.pal_btn, tearoff=0, bg=PANEL2, fg=FG)
+        self.pal_menu = tk.Menu(self.pal_btn, tearoff=0, bg=PANEL2, fg=FG, activebackground="#1f4a7a", activeforeground="#ffffff", disabledforeground=MUTED)
         self.pal_btn["menu"] = self.pal_menu
         self.pal_btn.pack(side="right", padx=(0, 6))
+        self.sig_var = tk.StringVar(value="")                # classificazione del segnale sotto il VFO
+        self.sig_lbl = ttk.Label(bar2, textvariable=self.sig_var, style="Muted.TLabel", width=38, anchor="e")
+        self.sig_lbl.pack(side="right", padx=(0, 10))
+        self._sig_t = 0.0
         self.wf_pal_v = tk.StringVar(value=self.cfg.wf_palette)
         self.pan_pal_v = tk.StringVar(value=self.cfg.pan_palette)
-        sub_w = tk.Menu(self.pal_menu, tearoff=0, bg=PANEL2, fg=FG)
+        sub_w = tk.Menu(self.pal_menu, tearoff=0, bg=PANEL2, fg=FG, activebackground="#1f4a7a", activeforeground="#ffffff", disabledforeground=MUTED)
         for n in PALETTES:
             sub_w.add_radiobutton(label=n, value=n, variable=self.wf_pal_v, command=self._palette_changed)
-        sub_p = tk.Menu(self.pal_menu, tearoff=0, bg=PANEL2, fg=FG)
+        sub_p = tk.Menu(self.pal_menu, tearoff=0, bg=PANEL2, fg=FG, activebackground="#1f4a7a", activeforeground="#ffffff", disabledforeground=MUTED)
         for n in PAN_COLORS:
             sub_p.add_radiobutton(label=n, value=n, variable=self.pan_pal_v, command=self._palette_changed)
         self.pal_menu.add_cascade(label="Waterfall", menu=sub_w)
         self.pal_menu.add_cascade(label="Panadapter", menu=sub_p)
         ttk.Label(bar2, text="HFDL").pack(side="left", padx=(14, 4))
         self.hfdl_btn = ttk.Menubutton(bar2, text="Scegli banda", width=14)
-        self.hfdl_menu = tk.Menu(self.hfdl_btn, tearoff=0, bg=PANEL2, fg=FG, postcommand=self._hfdl_menu_fill)
+        self.hfdl_menu = tk.Menu(self.hfdl_btn, tearoff=0, bg=PANEL2, fg=FG, activebackground="#1f4a7a", activeforeground="#ffffff", disabledforeground=MUTED, postcommand=self._hfdl_menu_fill)
         self._hfdl_menu_fill()
         self.hfdl_btn["menu"] = self.hfdl_menu
         self.hfdl_btn.pack(side="left", padx=(0, 1))
@@ -1617,7 +1718,7 @@ class App(tk.Tk):
         self.spot_tv.tag_configure("pick", background="#0b6b3a", foreground="#ffffff", font=FONT_B)   # call scelto sul panadapter
         self.spot_tv.bind("<Double-Button-1>", self._spot_dbl)
         self.spot_tv.bind("<Button-3>", self._spot_menu)
-        self.menu = tk.Menu(self, tearoff=0, bg=PANEL2, fg=FG)
+        self.menu = tk.Menu(self, tearoff=0, bg=PANEL2, fg=FG, activebackground="#1f4a7a", activeforeground="#ffffff", disabledforeground=MUTED)
         self.menu.add_command(label="Sintonizza", command=self._menu_tune)
         self.menu.add_command(label="Finestra di decodifica", command=self._menu_decoder)
         self.menu.add_command(label="Copia nominativo", command=self._menu_copy)
@@ -2057,7 +2158,7 @@ class App(tk.Tk):
 
     def _build_modes_menu(self, bar):
         mb = ttk.Menubutton(bar, text="Modi", width=5)
-        m = tk.Menu(mb, tearoff=0, bg=PANEL2, fg=FG)
+        m = tk.Menu(mb, tearoff=0, bg=PANEL2, fg=FG, activebackground="#1f4a7a", activeforeground="#ffffff", disabledforeground=MUTED)
         mb["menu"] = m
         mb.pack(side="left", padx=(6, 0))
         self.modes_btn = mb
@@ -2177,6 +2278,35 @@ class App(tk.Tk):
         self._log(f"VFO: sintonia su {khz / 1000:.6f} MHz")
         self.focus_set()
         return "break"
+
+    # ---- riconoscimento del modo del segnale sotto il VFO (GEN HF e bande HF)
+    def _sig_update(self, snap):
+        now = time.time()
+        if now - self._sig_t < 0.6:
+            return
+        self._sig_t = now
+        try:
+            from .modeid import classify
+            vfo = self.view.vfo_hz
+            if not vfo or vfo >= 30e6 or not snap:
+                self.sig_var.set("")
+                return
+            lab, det = classify(snap["spec"], snap["df"], snap["center"], vfo, snap.get("channels"))
+            self.sig_var.set(f"{tr('Segnale')}: {tr(lab)}" if lab else "")
+        except Exception:
+            self.sig_var.set("")
+
+    def _hfdl_bands_update(self):
+        """HFDL a piu' canali: segna sul panadapter, con due barre rosse sottili, la banda di ogni canale pubblicato
+        (dalla frequenza assegnata fino a circa 2,9 kHz sopra: il segnale USB sta a +1440 Hz con circa 3 kHz di larghezza)."""
+        try:
+            if self.cfg.mode_hfdl and self.cfg.hfdl_chans:
+                from .hfdl import parse_chans
+                self.view.hfdl_bands = [(k * 1000.0, k * 1000.0 + 2900.0) for k in parse_chans(self.cfg.hfdl_chans)]
+            else:
+                self.view.hfdl_bands = []
+        except Exception:
+            self.view.hfdl_bands = []
 
     # ---- palette
     def _palette_changed(self):
@@ -2340,7 +2470,7 @@ class App(tk.Tk):
         m.delete(0, "end")
         rate = 250000.0 if self.cfg.client == "sdrconnect" else float(self.cfg.rate or 192000.0)
         for band, freqs in HFDL_FREQS.items():
-            sub = tk.Menu(m, tearoff=0, bg=PANEL2, fg=FG)
+            sub = tk.Menu(m, tearoff=0, bg=PANEL2, fg=FG, activebackground="#1f4a7a", activeforeground="#ffffff", disabledforeground=MUTED)
             wins = hfdl_windows(band, rate)
             for c, ch in wins:
                 if len(ch) > 1:
@@ -3125,6 +3255,8 @@ class App(tk.Tk):
                 rows = eng.drain_rows()
                 self.view.dbm_offset = float(getattr(self.cfg, "dbm_offset", 0.0))
                 self._vfo_show()
+                self._sig_update(snap)
+                self._hfdl_bands_update()
                 self.view.update(vsnap, rows if vrows is None else vrows)
                 self._fill_channels(snap)
                 self.range_lbl.configure(

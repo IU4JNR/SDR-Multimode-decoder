@@ -284,6 +284,51 @@ class RttyDecoder:
         self._psd = None
         self._since = 0
         self._win = np.hanning(2048).astype(np.float32)
+        # oscilloscopio (croce XY): inviluppi dei filtri mark e space, ultimi SC_N punti
+        self.SC_N = 480
+        self._sc_m = np.zeros(0, np.float32)
+        self._sc_s = np.zeros(0, np.float32)
+        self._sc_ph = [0.0, 0.0]
+        self._sc_tail = [None, None]
+
+    # ------------------------------------------------------------------ oscilloscopio
+    def _scope_feed(self, bb):
+        """Inviluppo dei filtri adattati ai due toni (mark = X, space = Y) con frequenze e polarita' correnti."""
+        n = len(bb)
+        if n == 0:
+            return
+        rev = self.pol if self.pol is not None else self.reverse
+        fm, fs_ = (self.fhi, self.flo) if rev else (self.flo, self.fhi)
+        L = max(4, int(self.fs / 90.0))                     # circa 11 ms: meno di meta' bit a 45 baud
+        step = max(1, int(self.fs / 800.0))
+        k = np.arange(1, n + 1)
+        outs = []
+        for i, f in enumerate((fm, fs_)):
+            ph = self._sc_ph[i] - 2 * np.pi * f * k / self.fs
+            self._sc_ph[i] = float(ph[-1] % (2 * np.pi))
+            z = bb * np.exp(1j * ph).astype(np.complex64)
+            tail = self._sc_tail[i] if self._sc_tail[i] is not None else np.zeros(L - 1, np.complex64)
+            zz = np.concatenate([tail, z])
+            self._sc_tail[i] = zz[-(L - 1):]
+            c = np.cumsum(np.concatenate([[0], zz]))
+            e = np.abs((c[L:] - c[:-L]) / L)[-n:]
+            outs.append(e[::step].astype(np.float32))
+        m = min(len(outs[0]), len(outs[1]))
+        self._sc_m = np.concatenate([self._sc_m, outs[0][:m]])[-self.SC_N:]
+        self._sc_s = np.concatenate([self._sc_s, outs[1][:m]])[-self.SC_N:]
+
+    def scope(self):
+        """Dati per l'oscilloscopio di sintonia: inviluppi mark/space, toni misurati, scostamento e spettro dei toni."""
+        spec = None
+        if len(self._buf) >= 2048:
+            p = np.abs(np.fft.fftshift(np.fft.fft(self._buf[-2048:] * self._win))) ** 2
+            df = self.fs / 2048.0
+            half = int((1.6 * self.shift + 120.0) / df)
+            sl = p[1024 - half:1024 + half + 1]
+            spec = dict(db=(10 * np.log10(sl + 1e-12)).astype(np.float32), df=df, f0=-half * df)
+        return dict(m=self._sc_m.copy(), s=self._sc_s.copy(), flo=self.flo, fhi=self.fhi, shift=self.shift,
+                    off=self.fine_offset(), tracking=self.tracking, spec=spec,
+                    baud=self.locked, pol=self.pol)
 
     # ------------------------------------------------------------------ AFC fine
     def fine_offset(self):
@@ -391,6 +436,7 @@ class RttyDecoder:
     def feed(self, bb):
         txt = ""
         self._track(bb)
+        self._scope_feed(bb)
         for k, d in self.dec.items():
             t = d.feed(bb, self.index)
             if self.locked is None:
@@ -1129,6 +1175,10 @@ class FskMulti:
     def fine_offset(self):
         d = self.sub.get("RTTY")
         return d.fine_offset() if d is not None else None
+
+    def scope(self):
+        d = self.sub.get("RTTY")
+        return d.scope() if d is not None else None
 
     @property
     def shift(self):

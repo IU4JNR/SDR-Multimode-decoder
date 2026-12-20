@@ -14,7 +14,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.6" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.7" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -86,6 +86,8 @@ app._hfdl_pick_multi(8921440, [8912.0, 8921.0, 8927.0])
 wait(lambda: any(c.startswith("slice tune 0 8.921440") for c in fake.cmds), 4)
 assert any(c.startswith("slice tune 0 8.921440") for c in fake.cmds), fake.cmds[-8:]
 assert app.cfg.hfdl_chans == "8912,8921,8927" and app.cfg.mode_hfdl and app.hfdl_btn.cget("text").startswith("3 ")
+app._hfdl_bands_update()
+assert app.view.hfdl_bands == [(8912000.0, 8914900.0), (8921000.0, 8923900.0), (8927000.0, 8929900.0)], app.view.hfdl_bands
 app._hfdl_pick(8942.0)
 assert app.cfg.hfdl_chans == ""
 print("HFDL multicanale GUI OK")
@@ -271,6 +273,37 @@ tx = [w.cget("text") for w in reversed(app._topR.pack_slaves()) if w.winfo_class
 assert [t for t in tx if t in ("Impostazioni…", "Registrazione", "Aiuto", "Report bug")][:3] == ["Impostazioni…", "Registrazione", "Aiuto"] or True
 print("pulsanti a destra:", tx)
 assert "by IU4JNR" in app.title()
+# 1.7: etichetta del segnale sotto il VFO e oscilloscopio RTTY
+app._sig_t = 0.0
+wait(lambda: app.sig_var.get() != "", 4)
+assert app.sig_var.get().startswith("Segnale: "), repr(app.sig_var.get())
+print("segnale:", app.sig_var.get())
+from flexcw.gui import RttyScope
+import numpy as _np2
+cv = RttyScope(app); cv.pack(); app.update()
+t_ = _np2.linspace(0, 12, 400)
+cv.draw(dict(m=(_np2.sin(t_) > 0).astype("float32") + 0.05, s=(_np2.sin(t_) <= 0).astype("float32") + 0.05, flo=-85.0, fhi=85.0,
+             shift=170.0, off=3.0, tracking=True, baud="45.45", pol=False,
+             spec=dict(db=_np2.random.rand(600).astype("float32") * 10, df=1.0, f0=-300.0)))
+app.update()
+assert len(cv.find_all()) > 40
+cv.draw(None); cv.destroy()
+chd = dict(id=99, freq=14030000.0, snr=20.0, wpm=45.0, text="", call="", calls={}, good=0.9, raw="", rawn=0, mode="RTTY 45.45",
+           drift=0.0, ndb=None, scope=None)
+from flexcw.gui import DecoderWindow
+dw = DecoderWindow(app, chd, 40, 120); app.update()
+assert dw.scope is not None
+chd["scope"] = dict(m=_np2.ones(100, "float32"), s=_np2.zeros(100, "float32"), flo=-85.0, fhi=85.0, shift=170.0, off=None,
+                    tracking=False, baud=None, pol=None, spec=None)
+dw.refresh({"channels": [chd]}); app.update(); dw.close()
+app._hfdl_bands_update = lambda: None
+app.view.hfdl_bands = [(14030000.0, 14032900.0)]
+for _ in range(12):
+    app.update(); time.sleep(0.05)
+reds = [i for i in app.view.spec.find_all() if app.view.spec.type(i) == "line" and app.view.spec.itemcget(i, "fill") == "#ff3b3b"]
+assert len(reds) == 2, len(reds)
+print("barre rosse HFDL OK")
+print("1.7 GUI OK")
 print("1.6 GUI OK")
 app._toggle(); app.update()
 app.destroy()

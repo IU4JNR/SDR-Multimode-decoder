@@ -75,6 +75,10 @@ def test_engine_rtty_reversed_polarity_7mhz():
     got = {s["call"]: s for s in spots}
     assert "IU4JNR" in got and got["IU4JNR"]["mode"] == "RTTY 45.45", spots
     assert abs(got["IU4JNR"]["freq_khz"] - 7035.3) < 0.2, got["IU4JNR"]
+    snap = eng.snapshot()
+    rt = [c for c in snap["channels"] if c["mode"].startswith("RTTY")]
+    assert rt and rt[0]["scope"] is not None and len(rt[0]["scope"]["m"]) > 100, [(c["mode"], c["scope"] is not None) for c in snap["channels"]]
+    assert abs(rt[0]["scope"]["shift"] - 170.0) < 30.0
 
 
 def test_psk_baseband():
@@ -470,6 +474,30 @@ def test_psk31_inside_cw_zone_is_decoded():
         got = {s["call"]: s for s in spots}
         assert "JA1QRS" in got and got["JA1QRS"]["mode"] == "PSK31", (auto, spots, [(c.mode, c.freq) for c in eng.channels.values()])
         assert abs(got["JA1QRS"]["freq_khz"] - 7035.3) < 0.2, got["JA1QRS"]
+
+
+def test_rtty_scope():
+    """L'oscilloscopio: inviluppi mark/space alternati (croce XY), toni a 170 Hz, scostamento piccolo se accordato."""
+    d = RttyDecoder(FS, "45.45")
+    x = rtty_iq(TEXT * 3, 45.45, FS, 0.0)
+    run(d, x)
+    sc = d.scope()
+    assert sc is not None and len(sc["m"]) > 200 and len(sc["m"]) == len(sc["s"])
+    assert abs((sc["fhi"] - sc["flo"]) - 170.0) < 15.0, sc["shift"]
+    m, s = sc["m"] / max(sc["m"].max(), 1e-9), sc["s"] / max(sc["s"].max(), 1e-9)
+    # croce: quando uno dei due e' alto l'altro e' basso (correlazione negativa)
+    assert float(np.corrcoef(m, s)[0, 1]) < -0.5, float(np.corrcoef(m, s)[0, 1])
+    assert sc["off"] is not None and abs(sc["off"]) < 15.0, sc["off"]
+    assert sc["spec"] is not None and len(sc["spec"]["db"]) > 100
+    # con un segnale spostato di 25 Hz l'indicatore lo vede (AFC lo insegue, ma lo scostamento e' misurato)
+    d2 = RttyDecoder(FS, "45.45")
+    run(d2, rtty_iq(TEXT * 3, 45.45, FS, 25.0))
+    assert abs(d2.scope()["flo"] + d2.scope()["fhi"]) / 2 > 10.0
+    # tramite FskMulti (come nei canali del motore)
+    from flexcw.digital import FskMulti
+    f = FskMulti(FS)
+    run(f, x)
+    assert f.scope() is not None
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]

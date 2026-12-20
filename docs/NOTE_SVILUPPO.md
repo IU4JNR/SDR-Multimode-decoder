@@ -21,6 +21,9 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.7
+RttyDecoder.scope()/_scope_feed (inviluppi mark/space, spettro, off), FskMulti.scope, snapshot()['channels'][i]['scope']; gui.RttyScope nel DecoderWindow; flexcw/modeid.classify (euristica: bin di ~47 Hz, regioni occupate a -18 dB e a rumore+7 dB); gui._sig_update; menu: option_add *Menu.*. Test: test_rtty_scope, test_modeid.
+
 ## 1.6
 GUI: HfdlMap (mappa con worldmap.LAND da Natural Earth 1:110m semplificato, stazioni da hfdl_systable.SYSTABLE v52 di dumphfdl), VFO Entry (App.parse_freq_khz, tune(force=True)), PALETTES/PAN_COLORS, scala dBm in SpectrumView._draw_spec, barra di stato in basso, Report bug. HFDL: diagnosi ogni 30 s (_hfdl_diag), gemello con I/Q invertiti, IqRecorder + request_hfdl_rec, find_position, campo gs. Test: test_systable_and_position, test_inverted_iq_and_recording, catena SDRconnect.
 

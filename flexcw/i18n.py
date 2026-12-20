@@ -8,6 +8,12 @@ import os
 import sys
 
 EN = {
+    "Segnale": "Signal", "Nessun segnale": "No signal", "Portante stretta (CW / PSK / tono)": "Narrow carrier (CW / PSK / tone)",
+    "Dati a banda stretta (PACTOR / AMTOR / altri)": "Narrow data (PACTOR / AMTOR / other)",
+    "Dati a banda media (ALE / altri)": "Medium-band data (ALE / other)", "HFDL (probabile)": "HFDL (probable)",
+    "SSB (voce) o dati a larga banda": "SSB (voice) or wideband data", "AM (portante + bande laterali)": "AM (carrier + sidebands)",
+    "Banda larga (AM / broadcast / altro)": "Wide band (AM / broadcast / other)", "Larga banda (altro)": "Very wide band (other)",
+    "oscilloscopio RTTY: in attesa dei toni": "RTTY scope: waiting for tones",
     "Tutti insieme": "All together", "Registra 60 s del segnale HFDL (diagnosi)…": "Record 60 s of the HFDL signal (diagnostics)…", "Collegati alla radio e scegli un canale HFDL prima di registrare.": "Connect to the radio and pick an HFDL channel before recording.", "Ham Band": "Ham Band", "Report bug": "Report bug", "Palette": "Palette", "Solo": "Only", "canali": "channels",
     "Aiuto": "Help", "Impostazioni": "Settings", "Impostazioni…": "Settings…", "Connetti": "Connect",
     "Disconnetti": "Disconnect", "Cerca": "Search", "Radio": "Radio", "Banda": "Band", "Modi": "Modes",
