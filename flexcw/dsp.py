@@ -585,7 +585,7 @@ class SkimmerEngine:
                     self._finish_word(ch, True)
             else:
                 ch.word += c
-        ch.text = ch.text[-160:]
+        ch.text = ch.text[-600:]
 
     def _finish_word(self, ch, in_text=False):
         """Chiude la parola in corso: se e' un'unione di parole note (CQDX, QRZDE...) la separa."""
@@ -897,7 +897,7 @@ class SkimmerEngine:
                 ch.nch += 1
         ch.raw = (ch.raw + txt)[-4000:]
         ch.rawn += len(txt)
-        ch.text = (ch.text + txt)[-160:]
+        ch.text = (ch.text + txt)[-600:]
         for c in txt:
             if c == " ":
                 if ch.word:
@@ -922,7 +922,7 @@ class SkimmerEngine:
             if self.avg is None:
                 return None
             spec = (10 * np.log10(self.avg / self.norm + 1e-20)).astype(np.float32)
-            chans = [dict(id=c.id, freq=c.freq, snr=c.snr, wpm=c.wpm, text=c.text[-48:],
+            chans = [dict(id=c.id, freq=c.freq, snr=c.snr, wpm=c.wpm, text=c.text[-600:],
                           call=c.call, calls=dict(sorted(c.call_hits.items(), key=lambda kv: -kv[1])[:4]), good=c.dec.quality if c.dec else 0.0,
                           raw=c.raw[-1500:], rawn=c.rawn, mode=c.mode_label,
                           drift=c.freq - (c.freq0 if c.freq0 is not None else c.freq),

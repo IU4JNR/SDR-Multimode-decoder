@@ -1731,7 +1731,7 @@ class App(tk.Tk):
         self.ch_tv = ttk.Treeview(tab2, columns=cols, show="headings")
         for c, t, w, a in (("freq", "kHz", 90, "e"), ("call", "Call", 100, "center"), ("mode", "Modo", 80, "center"),
                            ("afc", "AFC Δf Hz", 80, "center"), ("snr", "dB", 50, "center"), ("wpm", "WPM/Bd", 60, "center"), ("q", "Qualità", 70, "center"),
-                           ("text", "Testo decodificato", 520, "w")):
+                           ("text", "Testo decodificato", 900, "w")):
             self.ch_tv.heading(c, text=t)
             self.ch_tv.column(c, width=w, anchor=a, stretch=(c == "text"))
         self.ch_tv.pack(fill="both", expand=True)
@@ -3332,9 +3332,13 @@ class App(tk.Tk):
             return
         tv = self.ch_tv
         tv.delete(*tv.get_children())
+        try:       # testo piu' lungo possibile: gli ultimi caratteri che stanno nella colonna (~7 px per carattere)
+            ncar = max(48, int(tv.column("text", "width")) // 7)
+        except (tk.TclError, ValueError):
+            ncar = 120
         for c in sorted(snap["channels"], key=lambda c: c["freq"]):
             tv.insert("", "end", values=(f"{c['freq'] / 1000:.2f}", c["call"], c.get("mode", "CW"), f"{c.get('drift', 0):+.0f}", f"{c['snr']:.0f}",
-                                         f"{c['wpm']:.0f}", f"{c['good'] * 100:.0f}%", c["text"].strip()))
+                                         f"{c['wpm']:.0f}", f"{c['good'] * 100:.0f}%", c["text"].strip()[-ncar:]))
 
 
 def main(edition="flex"):

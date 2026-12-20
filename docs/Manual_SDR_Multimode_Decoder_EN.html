@@ -284,6 +284,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <h2 id="s14">14. Version history</h2>
 <table>
 <tr><th>Version</th><th>What's new</th></tr>
+<tr><td><b>1.22</b></td><td><b>Active channels: more text</b></td><td>The decoded-text column now shows many more characters (no longer only the last 48): as many as fit the window width.</td></tr>
 <tr><td><b>1.21</b></td><td><b>Tab name</b></td><td>The &ldquo;Decodings&rdquo; tab is now called <b>ACARS/VDL2/Packet/RDS</b>.</td></tr>
 <tr><td><b>1.20</b></td><td><b>NAVTEX / SITOR-B: correct text</b></td><td>The bit order of the 7-bit character was reversed (ITU-R M.476: the first transmitted bit is the least significant): the decoder locked but produced nonsense. Fixed, also for AMTOR ARQ.</td></tr>
 <tr><td><b>1.19</b></td><td><b>NAVTEX: persistent fixed channel</b></td><td>The fixed channel was re-created every ~2 s and never decoded: fixed. The NAVTEX preset now uses dial = assigned frequency &minus; 1.7 kHz (USB), like DSC.</td></tr>

@@ -21,6 +21,10 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.22
+
+- `Channel.text` 160 -> 600 caratteri, snapshot 48 -> 600; `_fill_channels` mostra la coda lunga quanto la colonna (larghezza/7 caratteri), colonna "Testo decodificato" 900 px.
+
 ## 1.21
 
 - Scheda "Decodifiche" rinominata "ACARS/VDL2/Packet/RDS" (gui.py in due punti, i18n.py, test GUI).
