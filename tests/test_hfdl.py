@@ -135,7 +135,7 @@ def test_multichannel():
             got = sorted(k for _, g in w for k in g)
             assert got == sorted(fr), (band, rate)
             for c, g in w:
-                assert (g[-1] - g[0]) * 1000.0 <= 0.8 * rate - 6400.0 + 1e-6
+                assert (g[-1] - g[0]) * 1000.0 <= 0.85 * rate - 6400.0 + 1e-6
     assert parse_chans("8825, 8834,x") == [8825.0, 8834.0] and parse_chans("") == []
     cfg = Config()
     cfg.mode_hfdl = True
@@ -205,6 +205,30 @@ def test_mirror_channels_no_duplicate():
     assert any("INVERTITI" in l for l in logs), logs
 
 
+def test_window_85_percent_192k():
+    """A 192 kS/s la banda 8 MHz sta in una sola finestra da 15 canali (8825-8977 kHz) e il motore li ascolta tutti."""
+    from flexcw.hfdl import hfdl_windows, HFDL_FREQS
+    from flexcw.wide import WideEngine
+    from flexcw.config import Config
+    w = hfdl_windows("8 MHz", 192000)
+    assert len(w) == 1 and len(w[0][1]) == 15 and w[0][1][0] == 8825 and w[0][1][-1] == 8977, w
+    for band in HFDL_FREQS:
+        for rate in (96000, 192000, 250000):
+            for c, ch in hfdl_windows(band, rate):
+                half = max(abs(f * 1000.0 + 1440.0 - c) for f in ch)
+                assert half + 3000.0 <= rate / 2 - 4500.0 + 1.0 or len(ch) == 1, (band, rate, c, ch, half)
+    cfg = Config()
+    cfg.mode_hfdl = True
+    cfg.hfdl_chans = ",".join(str(f) for f in w[0][1])
+    logs = []
+    eng = WideEngine(192000.0, cfg, lambda: (w[0][0], w[0][0]), lambda i: None, logs.append)
+    rng = np.random.default_rng(1)
+    for _ in range(40):
+        eng.process((rng.normal(size=8192) + 1j * rng.normal(size=8192)).astype(np.complex64) * 1e-3)
+    print("  ", [l for l in logs if "canali" in l][:2])
+    assert any("15 canali" in l for l in logs) and not any("fuori" in l for l in logs), logs
+
+
 def test_inverted_iq_and_recording():
     """Spettro speculare (I/Q invertiti): decodifica comunque; registrazione WAV del segnale e sua rilettura."""
     import os, tempfile, wave, struct
@@ -257,7 +281,7 @@ def test_systable_and_position():
     assert sorted(f for v in HFDL_FREQS.values() for f in v) == sorted({f for v in SYSTABLE.values() for f in v[3]})
     for band in HFDL_FREQS:
         for c, ch in hfdl_windows(band, 250000.0):
-            assert (max(ch) - min(ch)) * 1000.0 <= 0.8 * 250000.0 - 6400.0 + 1
+            assert (max(ch) - min(ch)) * 1000.0 <= 0.85 * 250000.0 - 6400.0 + 1
     assert find_position("Performance data N123 45.5,-9.25 x") == ("N123", 45.5, -9.25)
     assert find_position("Frequency data DLH400 45.50,9.25")[1:] == (45.5, 9.25)
     assert find_position("Performance data X 95.0,10.0") is None and find_position("niente") is None

@@ -21,6 +21,9 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.16
+- `hfdl_windows`: span = 0.85*rate - 6400 Hz (era 0.8). A 192 kS/s la banda 8 MHz (8825-8977, 152 kHz) ora e' una sola finestra da 15 canali, centro 8902,44 kHz (carrier 8825/8977 simmetriche: gestite dal dedupe 1.14). Confronto utente su tre ricevitori (stessa antenna, splitter): Flex/TCI 14 canali, SDRconnect 250 kS/s 15; sui canali comuni le differenze sono frame deboli (SNR 2-6 dB). Da verificare con segnale reale: il bordo del filtro IQ di Flex/ExpertSDR3 a +/-79 kHz.
+
 ## 1.15
 - `_check_dig`: canali RTTY entro 0,7 kHz da una frequenza NAVTEX (con `mode_amtor`) trattati come `nav` (prova 120 s, esenti da `_ghost`) anche prima dell'aggancio SITOR-B. Causa: log utente 1.13, "Scartato RTTY a 8416.50 kHz: nessun testo in 12 s". Test `tests/test_navtex.py::late_lock`.
 - Aperto: falsi PSK63/PSK31 su spur fissi (4164, 4179.11, 4229.00, 4260-4263 kHz; 8409-8411, 8464-8466 kHz) nel log SDRconnect/TCI: da trattare se richiesto.

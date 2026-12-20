@@ -49,9 +49,9 @@ HFDL_FREQS = {k: v for k, v in HFDL_FREQS.items() if v}
 
 
 def hfdl_windows(band, rate):
-    """Raggruppa i canali di una banda in finestre che stanno nella banda IQ `rate` (S/s, usabile ~80% meno i bordi).
+    """Raggruppa i canali di una banda in finestre che stanno nella banda IQ `rate` (S/s, usabile ~85% meno i bordi).
     Ritorna [(centro_Hz, [kHz, ...]), ...]; il centro e' quello delle portanti (dial + 1440 Hz)."""
-    span = max(10.0, (0.8 * float(rate) - 6400.0) / 1000.0)           # kHz tra primo e ultimo dial
+    span = max(10.0, (0.85 * float(rate) - 6400.0) / 1000.0)           # kHz tra primo e ultimo dial
     fr = sorted(HFDL_FREQS.get(band, []))
     out, i = [], 0
     while i < len(fr):
