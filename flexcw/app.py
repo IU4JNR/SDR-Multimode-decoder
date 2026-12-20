@@ -532,10 +532,13 @@ class Controller:
         return ok
 
     def preset_navtex(self, khz):
-        """NAVTEX / SITOR-B: GEN HF (nessun limite di bandplan), slice in USB sulla frequenza."""
+        """NAVTEX / SITOR-B: GEN HF (nessun limite di bandplan), slice in USB sul dial = frequenza assegnata - 1,7 kHz
+        (con il centro IQ sulla frequenza assegnata i toni cadrebbero sullo spike centrale)."""
+        from .dsc import DSC_DIAL_OFFSET_KHZ
+        dial = khz - DSC_DIAL_OFFSET_KHZ
         self.cfg.wide_band = "GEN HF"
-        self.last_freq["GEN HF"] = khz
-        return self._preset_hf(int(round(khz * 1000.0)), "USB", f"NAVTEX {khz:g} kHz")
+        self.last_freq["GEN HF"] = dial
+        return self._preset_hf(int(round(dial * 1000.0)), "USB", f"NAVTEX {khz:g} kHz (dial {dial:g} kHz)")
 
     def preset_dsc(self, khz):
         """DSC (GMDSS) MF/HF: GEN HF, USB sul dial = frequenza assegnata - 1,7 kHz (toni a 1615/1785 Hz)."""

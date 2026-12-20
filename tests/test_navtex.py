@@ -87,42 +87,47 @@ def late_lock():
 
 
 def fixed_channel():
-    """Canale fisso (menu Marittimo): si apre da solo sulla frequenza assegnata, decodifica con segnale a circa 7 dB sul
-    rumore e 12 Hz di errore di frequenza e scrive lo stato nel Log."""
-    cfg = Config()
-    cfg.mode_auto = False
-    for k in ("cw", "rtty", "psk31", "psk63", "pactor", "acars", "rds"):
-        setattr(cfg, "mode_" + k, False)
-    cfg.mode_rtty = True
-    cfg.mode_amtor = True
-    cfg.wide_band = "GEN HF"
-    cfg.min_spot_snr = 3.0
-    cfg.fixed_fsk = "NAVTEX:4209.5"
-    fs, center, secs = 125000, 4_209_500, 60
-    info = []
-    eng = SkimmerEngine(fs, center, cfg, SpotManager(cfg, lambda s: None).on_word)
-    eng.on_info = info.append
-    cw, dig, _ = all_ranges(cfg, center, fs)
-    eng.set_center(center, cw, dig)
-    rng = np.random.default_rng(8)
-    n = int(fs * secs)
-    x = (rng.normal(size=n) + 1j * rng.normal(size=n)).astype(np.complex64) * (0.3 / np.sqrt(2))
-    text = ("ZCZC FA01 GALE WARNING NR 12 ADRIATIC SEA SOUTHERLY WIND FORCE 8 NNNN ") * 8
-    y = fsk_bits_iq(amtor_fec_bits(text), 100.0, fs, 12.0, 170.0)[:n]       # 12 Hz di errore di frequenza
-    x[:len(y)] += 0.03 * y.astype(np.complex64)
-    x = (x * 1e-4).astype(np.complex64)
-    raws = ""
-    for i in range(0, len(x), 4800):
-        eng.feed(x[i:i + 4800])
-        eng.process_pending()
-        if (i // 4800) % 20 == 0:
-            snap = eng.snapshot()
-            if snap:
-                raws += " ".join(c.get("raw", "") for c in snap["channels"])
-    print([l for l in info if "fisso" in l][:3])
-    assert any("aperto" in l for l in info), info
-    assert any("Canale fisso NAVTEX 4209.5 kHz: segnale" in l for l in info), info
-    assert "ZCZC" in raws, raws[-200:]
+    """Canale fisso (menu Marittimo): dial = frequenza assegnata - 1,7 kHz (come fa il preset); il canale si apre una sola
+    volta anche se le zone valide vengono ricalcolate di continuo (come fa l'app ogni 2 s), decodifica con segnale a circa
+    7 dB sul rumore e 12 Hz di errore di frequenza e scrive lo stato nel Log. Anche con il centro IQ esattamente sulla
+    frequenza assegnata (toni sullo spike centrale) il canale resta aperto."""
+    for center, tone in ((4_207_800, 1700.0), (4_209_500, 0.0)):
+        cfg = Config()
+        cfg.mode_auto = False
+        for k in ("cw", "rtty", "psk31", "psk63", "pactor", "acars", "rds"):
+            setattr(cfg, "mode_" + k, False)
+        cfg.mode_rtty = True
+        cfg.mode_amtor = True
+        cfg.wide_band = "GEN HF"
+        cfg.min_spot_snr = 3.0
+        cfg.fixed_fsk = "NAVTEX:4209.5"
+        fs, secs = 125000, 60
+        info = []
+        eng = SkimmerEngine(fs, center, cfg, SpotManager(cfg, lambda s: None).on_word)
+        eng.on_info = info.append
+        cw, dig, _ = all_ranges(cfg, center, fs)
+        eng.set_center(center, cw, dig)
+        rng = np.random.default_rng(8)
+        n = int(fs * secs)
+        x = (rng.normal(size=n) + 1j * rng.normal(size=n)).astype(np.complex64) * (0.3 / np.sqrt(2))
+        text = ("ZCZC FA01 GALE WARNING NR 12 ADRIATIC SEA SOUTHERLY WIND FORCE 8 NNNN ") * 8
+        y = fsk_bits_iq(amtor_fec_bits(text), 100.0, fs, tone + 12.0, 170.0)[:n]       # 12 Hz di errore di frequenza
+        x[:len(y)] += 0.03 * y.astype(np.complex64)
+        x = (x * 1e-4).astype(np.complex64)
+        raws = ""
+        for k, i in enumerate(range(0, len(x), 4800)):
+            eng.feed(x[i:i + 4800])
+            eng.process_pending()
+            if k % 20 == 0:
+                eng.set_ranges(cw, dig)                     # l'app ricalcola le zone valide di continuo
+            if k % 20 == 0:
+                snap = eng.snapshot()
+                if snap:
+                    raws += " ".join(c.get("raw", "") for c in snap["channels"])
+        print([l for l in info if "fisso" in l][:3])
+        assert sum(1 for l in info if "aperto" in l) == 1, [l for l in info if "aperto" in l][:5]
+        assert any("Canale fisso NAVTEX 4209.5 kHz: segnale" in l for l in info), info
+        assert "ZCZC" in raws, raws[-200:]
     print("OK fixed_channel")
 
 

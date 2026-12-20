@@ -684,12 +684,15 @@ class SdrConnectController(Controller):
         return True
 
     def preset_navtex(self, khz):
-        """NAVTEX / SITOR-B: VFO e centro sulla frequenza, USB, GEN HF (decodifica senza limiti di bandplan)."""
+        """NAVTEX / SITOR-B: VFO e centro sul dial = frequenza assegnata - 1,7 kHz (USB, come il DSC): con il centro IQ
+        esattamente sulla frequenza assegnata i due toni (+-85 Hz) cadrebbero sullo spike centrale e non sarebbero visti."""
         if not self.connected:
             return False
-        hz = int(round(khz * 1000.0))
+        from .dsc import DSC_DIAL_OFFSET_KHZ
+        dial = khz - DSC_DIAL_OFFSET_KHZ
+        hz = int(round(dial * 1000.0))
         self.cfg.wide_band = "GEN HF"
-        self.last_freq["GEN HF"] = khz
+        self.last_freq["GEN HF"] = dial
         self._set_rate(self.HAM_RATE)
         self._set("device_center_frequency", hz)
         self.props["device_center_frequency"] = str(hz)
@@ -699,7 +702,7 @@ class SdrConnectController(Controller):
         self.props["device_vfo_frequency"] = str(hz)
         self._pan_logged = float(hz)
         self._sync_center()
-        self.log(f"NAVTEX: {khz:g} kHz, SITOR-B 100 baud / 170 Hz, banda IQ {self.HAM_RATE / 1e3:g} kS/s")
+        self.log(f"NAVTEX: {khz:g} kHz (dial {dial:g} kHz, USB), SITOR-B 100 baud / 170 Hz, banda IQ {self.HAM_RATE / 1e3:g} kS/s")
         return True
 
     def preset_dsc(self, khz):

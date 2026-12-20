@@ -21,6 +21,11 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.19
+
+- `SkimmerEngine._rebuild_valid` rimuoveva ogni canale digitale non nelle zone valide, compreso quello fisso (`fixed`): l'app richiama `set_ranges` ogni ~2 s, quindi `_ensure_fixed` lo ricreava continuamente e il decoder AMTOR/DSC ripartiva da zero (nessun aggancio, nessuna riga di stato ogni 15 s). Ora i canali `fixed` sono esclusi. Test `fixed_channel` (NAVTEX) e `test_engine_fixed_channel` (DSC): `set_ranges` durante l'elaborazione e una sola riga «aperto».
+- `preset_navtex` (app.py, sdrconnect.py): dial = frequenza − `DSC_DIAL_OFFSET_KHZ`, USB.
+
 ## 1.18
 - `cfg.fixed_fsk` ("NAVTEX:4209.5" / "DSC:4207.5"): `SkimmerEngine._ensure_fixed` apre un canale RTTY-mode `fixed`/`pinned` (FskMulti con solo AMTOR o solo DSC) a toni f+-85 Hz, senza AFC sui bin; log di stato ogni 15 s (`diag()` in AmtorDecoder e DscDecoder). Azzerato da `_set_modes`. NAVTEX: auto=False (niente PSK).
 - Motivo: log utente 1.17 con NAVTEX 4209.5 e DSC "molto solidi" (KiwiSDR conferma) senza alcun canale FSK nel Log; PSK63 a 4209.42 = tono basso. Causa del mancato rilevamento della coppia NON accertata (candidati: soglie, dip tra i toni, `_confirm`, MAX_DIG=16 affollato da falsi PSK). Struttura DSC verificata su ITU-R M.493-16 (6 DX 125, RX 111..104, formato 2x, EOS 3x DX, ECC).

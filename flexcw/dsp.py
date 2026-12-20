@@ -152,7 +152,7 @@ class SkimmerEngine:
             self.valid_cw, self.valid_dig = vc, vd
             self.valid = vc | vd
             for cid in [i for i, c in self.channels.items()
-                        if not (vd if c.mode != "CW" else vc)[c.bin]]:
+                        if not (vd if c.mode != "CW" else vc)[c.bin] and not getattr(c, "fixed", False)]:
                 self.channels.pop(cid)           # fuori dalle finestre: via
 
     def set_ranges(self, ranges, dig="keep"):

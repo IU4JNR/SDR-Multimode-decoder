@@ -138,9 +138,11 @@ def test_engine_fixed_channel():
         eng.feed(x[i:i + 4800])
         eng.process_pending()
         if k % 10 == 0:
+            eng.set_ranges(cw, dig)                         # l'app ricalcola le zone valide di continuo
             for c in (eng.snapshot() or {"channels": []})["channels"]:
                 raws += " " + c.get("raw", "")
     print([l for l in info if "fisso" in l][:3])
+    assert sum(1 for l in info if "aperto" in l) == 1, info
     assert any("Canale fisso DSC" in l and "simboli validi" in l for l in info), info
     assert "INDIVIDUALE" in raws and "DA 247222222" in raws, raws[:300]
 
