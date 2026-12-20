@@ -565,7 +565,8 @@ class SkimmerEngine:
 
     def _detect_dig(self, a, nf, mx, thr):
         rtty, p31, p63, amtor, pactor = self._dig_modes()
-        fsk = rtty or amtor or pactor
+        dsc = bool(getattr(self.cfg, "mode_dsc", False))
+        fsk = rtty or amtor or pactor or dsc
         if not (fsk or p31 or p63) or not self.valid_dig.any():
             return
         t, N = self.clock, self.N
@@ -659,8 +660,8 @@ class SkimmerEngine:
                 ch.ddc = Ddc(self.fs)
                 baud = "auto" if getattr(self.cfg, "mode_auto", False) else getattr(self.cfg, "rtty_baud", "auto")
                 rev = bool(getattr(self.cfg, "rtty_reverse", False))
-                if (amtor or pactor) and shift == RTTY_SEP_HZ:
-                    ch.dig = FskMulti(self.ddc_rate(ch.ddc), baud, rev, rtty, amtor, pactor)
+                if (amtor or pactor or dsc) and shift == RTTY_SEP_HZ:
+                    ch.dig = FskMulti(self.ddc_rate(ch.ddc), baud, rev, rtty, amtor, pactor, dsc=dsc)
                 else:
                     ch.dig = RttyDecoder(self.ddc_rate(ch.ddc), baud, rev, shift)
                 ch.dec = ch.dig.stats
@@ -758,6 +759,24 @@ class SkimmerEngine:
     def ddc_rate(ddc):
         return ddc.fs2
 
+    @staticmethod
+    def _periodic(txt, n=60):
+        """True se il testo recente e' (quasi) periodico con periodo <= 6 caratteri (RRRR, RYRY...): tipico dei falsi
+        agganci AMTOR/SITOR sulle code di un segnale forte o su un tono fisso; un testo vero ha molti caratteri diversi."""
+        s = txt[-n:]
+        if len(s) < n:
+            return False
+        if len(set(s)) <= 3:
+            return True
+        return any(sum(1 for i in range(p, len(s)) if s[i] == s[i - p]) >= 0.93 * (len(s) - p) for p in range(1, 7))
+
+    def _ghost(self, c):
+        """Canale AMTOR/SITOR/NAVTEX 'fantasma': testo periodico o troppo poche lettere plausibili dopo il tempo di prova."""
+        lab = c.mode_label
+        if not (lab.startswith("AMTOR") or lab == "NAVTEX"):
+            return False
+        return self._periodic(c.raw) or (c.rawn >= 60 and c.pl < 0.7)
+
     def _check_dig(self, t):
         """Scarta i canali digitali che non producono testo plausibile (rumore, portanti, CW)."""
         for cid, c in list(self.channels.items()):
@@ -765,7 +784,14 @@ class SkimmerEngine:
                 continue
             age = t - c.since
             locked = getattr(c.dig, "is_locked", lambda: False)()
-            if c.nch < 4 and age > (60.0 if locked else 12.0):
+            if c.mode_label == "DSC":                       # chiamate rare: il canale vive finche' ci sono i toni
+                continue
+            if self._ghost(c):
+                for k in range(-6, 7):                      # i falsi agganci nascono a grappoli attorno a un segnale forte
+                    self.ignored[c.bin + k] = t + 60.0
+                self.channels.pop(cid)
+                continue
+            if c.nch < 4 and age > (20.0 if locked and c.mode_label.startswith(("AMTOR", "NAVTEX")) else 60.0 if locked else 12.0):
                 self.ignored[c.bin] = t + 30.0
                 self.channels.pop(cid)
             elif c.nch >= 4 and c.rawn >= 12 and c.pl < 0.55:
@@ -790,7 +816,7 @@ class SkimmerEngine:
             if txt:
                 self._text_dig(c, txt)
             lab = c.mode_label
-            if lab != getattr(c, "last_label", None) and lab not in ("RTTY", "PSK"):
+            if lab != getattr(c, "last_label", None) and lab not in ("RTTY", "PSK") and c.nch >= 8 and not self._ghost(c):
                 c.last_label = lab
                 if self.on_info:
                     self.on_info(f"Riconosciuto {lab} a {c.freq / 1000:.2f} kHz")

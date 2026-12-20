@@ -690,6 +690,27 @@ class SdrConnectController(Controller):
         self.log(f"NAVTEX: {khz:g} kHz, SITOR-B 100 baud / 170 Hz, banda IQ {self.HAM_RATE / 1e3:g} kS/s")
         return True
 
+    def preset_dsc(self, khz):
+        """DSC (GMDSS) MF/HF: VFO e centro sul dial = frequenza assegnata - 1,7 kHz, USB, GEN HF."""
+        if not self.connected:
+            return False
+        from .dsc import DSC_DIAL_OFFSET_KHZ
+        dial = khz - DSC_DIAL_OFFSET_KHZ
+        hz = int(round(dial * 1000.0))
+        self.cfg.wide_band = "GEN HF"
+        self.last_freq["GEN HF"] = dial
+        self._set_rate(self.HAM_RATE)
+        self._set("device_center_frequency", hz)
+        self.props["device_center_frequency"] = str(hz)
+        self._set("demodulator", "USB")
+        self.props["demodulator"] = "USB"
+        self._set("device_vfo_frequency", hz)
+        self.props["device_vfo_frequency"] = str(hz)
+        self._pan_logged = float(hz)
+        self._sync_center()
+        self.log(f"DSC: {khz:g} kHz (dial {dial:g} kHz, USB), 100 baud / 170 Hz, banda IQ {self.HAM_RATE / 1e3:g} kS/s")
+        return True
+
     @staticmethod
     def demod_for_spot(mode, hz):
         """Demodulatore SDRconnect adatto al modo di uno spot HF (CW -> CW; RTTY, PSK, PACTOR, packet, FT8... -> USB); sopra 30 MHz non si tocca."""

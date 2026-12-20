@@ -19,7 +19,7 @@ EN = {
     "Disconnetti": "Disconnect", "Cerca": "Search", "Radio": "Radio", "Banda": "Band", "Modi": "Modes",
     "Decodifica": "Decoding", "Filtro": "Filter", "Aspetto": "Appearance", "Marittimo": "Maritime",
     "Canali attivi": "Active channels", "Spot DX": "DX spots", "Spot RBN": "RBN spots", "Log": "Log",
-    "PACKET HF": "HF PACKET", "PACKET HF/HFDL": "HF PACKET/HFDL", "ACARS/RDS/PACKET/HFDL": "ACARS/RDS/PACKET/HFDL", "Waterfall": "Waterfall", "Panadapter": "Panadapter", "Output": "Output",
+    "PACKET HF": "HF PACKET", "PACKET HF/HFDL": "HF PACKET/HFDL", "Decodifiche": "Decodings", "Scegli canale": "Pick channel", "ACARS/RDS/PACKET/HFDL": "ACARS/RDS/PACKET/HFDL", "Waterfall": "Waterfall", "Panadapter": "Panadapter", "Output": "Output",
     "Non connesso": "Not connected", "Disconnesso": "Disconnected", "Connessione…": "Connecting…",
     "Non connesso: premi Connetti": "Not connected: press Connect",
     "Importa log ADIF…": "Import ADIF log…", "Esporta ADIF": "Export ADIF", "Esporta CSV": "Export CSV",

@@ -75,6 +75,7 @@ class Config:
     mode_pactor: bool = True                # PACTOR-I
     mode_acars: bool = True                 # ACARS (VHF aeronautico, AM + MSK 2400): solo con SDRconnect
     mode_packet: bool = True                # Packet AX.25 / APRS 1200 baud (da 30 MHz in su): solo con SDRconnect
+    mode_dsc: bool = False                  # GMDSS / DSC (ITU-R M.493, 100 baud, 170 Hz): solo con il menu DSC o a mano
     mode_hfpacket: bool = True              # Packet HF 300 baud (AFSK 1600/1800 Hz in USB sul VFO)
     ui_lang: str = ""                        # lingua dell'interfaccia (it / en); vuoto = quella scelta nell'installer
     ui_lang_inst: str = ""                   # ultima lingua letta da lang.txt (per rilevare una nuova scelta nell'installer)
@@ -207,7 +208,7 @@ class Config:
         if self.rtty_baud not in ("auto", "45.45", "50", "75", "100"):
             self.rtty_baud = "auto"
         if not (self.mode_cw or self.mode_rtty or self.mode_psk31 or self.mode_psk63 or self.mode_amtor
-                or self.mode_pactor or self.mode_auto or self.mode_acars or self.mode_rds or self.mode_vdl2 or self.mode_packet or self.mode_wspr or self.mode_hfdl or self.mode_hfpacket):
+                or self.mode_pactor or self.mode_auto or self.mode_acars or self.mode_rds or self.mode_vdl2 or self.mode_packet or self.mode_wspr or self.mode_hfdl or self.mode_hfpacket or self.mode_dsc):
             self.mode_cw = True
         from .bands import EXTRA_PLAN
         ok_wide = ("GEN HF", "LF/NDB") + (("V/U/SHF",) if self.client == "sdrconnect" else ())   # V/U/SHF solo con SDRconnect

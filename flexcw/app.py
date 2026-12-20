@@ -537,6 +537,14 @@ class Controller:
         self.last_freq["GEN HF"] = khz
         return self._preset_hf(int(round(khz * 1000.0)), "USB", f"NAVTEX {khz:g} kHz")
 
+    def preset_dsc(self, khz):
+        """DSC (GMDSS) MF/HF: GEN HF, USB sul dial = frequenza assegnata - 1,7 kHz (toni a 1615/1785 Hz)."""
+        from .dsc import DSC_DIAL_OFFSET_KHZ
+        dial = khz - DSC_DIAL_OFFSET_KHZ
+        self.cfg.wide_band = "GEN HF"
+        self.last_freq["GEN HF"] = dial
+        return self._preset_hf(int(round(dial * 1000.0)), "USB", f"DSC {khz:g} kHz")
+
     def _slice_to_band(self, name):
         """Cambiando banda sposta anche lo slice attivo: ultima frequenza usata su quella banda,
         altrimenti l'inizio della banda (+10 kHz, dentro il bandplan)."""

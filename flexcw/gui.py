@@ -1579,6 +1579,13 @@ class App(tk.Tk):
         ttk.Label(bar2, text="Marittimo").pack(side="left", padx=(14, 4))
         self.mar_cb.pack(side="left", padx=(0, 1))
         self.mar_cb.bind("<<ComboboxSelected>>", lambda e: self._navtex_pick(self.mar_var.get()))
+        from .dsc import DSC_KHZ
+        self.dsc_var = tk.StringVar(value="Scegli canale")
+        self.dsc_cb = ttk.Combobox(bar2, textvariable=self.dsc_var, state="readonly", width=16,
+                                   values=[f"DSC {f:g} kHz" for f in DSC_KHZ])
+        ttk.Label(bar2, text="DSC").pack(side="left", padx=(14, 4))
+        self.dsc_cb.pack(side="left", padx=(0, 1))
+        self.dsc_cb.bind("<<ComboboxSelected>>", lambda e: self._dsc_pick(self.dsc_var.get()))
         # a destra della seconda riga: palette e frequenza del VFO (modificabile)
         ttk.Label(bar2, text="MHz", style="Muted.TLabel").pack(side="right", padx=(2, 0))
         self.vfo_var = tk.StringVar(value="")
@@ -1732,6 +1739,9 @@ class App(tk.Tk):
         self.ch_tv.bind("<Button-3>", self._ch_ctx)
 
         self._build_rbn_tab(nb)
+        self.cfg.rbn_enabled = False                  # 1.10: scheda Spot RBN rimossa (RBN sempre spento)
+        self.rbn_on.set(False)
+        nb.hide(self._rbn_tab)
         self._build_wide_tab(nb)
         self._build_wspr_tab(nb)
 
@@ -1759,7 +1769,7 @@ class App(tk.Tk):
 
     def _build_wide_tab(self, nb):
         tab = ttk.Frame(nb)
-        nb.add(tab, text="PACKET HF/HFDL")
+        nb.add(tab, text="Decodifiche")
         self._wide_tab = tab
         bar = ttk.Frame(tab, padding=(6, 4))
         bar.pack(fill="x")
@@ -1783,9 +1793,9 @@ class App(tk.Tk):
         from .geo import grid_to_latlon
         self.hfdl_map = HfdlMap(pw, home=grid_to_latlon(self.cfg.my_grid))
         pw.add(upper, minsize=200, stretch="always")
-        pw.add(self.hfdl_map, minsize=200, stretch="always")
         self._wide_pw = pw
-        self.after(400, lambda: self._wide_pw.sash_place(0, max(200, self._wide_pw.winfo_width() // 2), 0) if self._wide_pw.winfo_width() > 400 else None)
+        self._map_shown = False
+        self._map_sync()
         tv.tag_configure("PktHF", foreground="#e0b0ff")
         tv.tag_configure("HFDL", foreground="#7fd6ff")
         tv.tag_configure("RDS", foreground="#ffd479")
@@ -1795,6 +1805,30 @@ class App(tk.Tk):
         self.wide_tv = tv
         self.wide_rows = {}                      # chiave -> iid
         self.ctl.on_wide = lambda it: self.q.put(("wide", it))
+
+    def _map_sash(self):
+        pw = self._wide_pw
+        try:
+            if self._map_shown and len(pw.panes()) == 2 and pw.winfo_width() > 400:
+                pw.sash_place(0, max(200, pw.winfo_width() // 2), 0)
+        except tk.TclError:
+            pass
+
+    def _map_sync(self):
+        """La mappa HFDL compare solo se il decoder HFDL e' selezionato; altrimenti la tabella usa tutta la scheda."""
+        want = bool(getattr(self.cfg, "mode_hfdl", False))
+        pw = self._wide_pw
+        try:
+            if want and not self._map_shown:
+                pw.add(self.hfdl_map, minsize=200, stretch="always")
+                self._map_shown = True
+                self.after(300, self._map_sash)
+            elif not want and self._map_shown:
+                pw.forget(self.hfdl_map)
+                self._map_shown = False
+        except tk.TclError:
+            pass
+        self.after(700, self._map_sync)
 
     # ------------------------------------------------------------ WSPR
     def _build_wspr_tab(self, nb):
@@ -1888,6 +1922,7 @@ class App(tk.Tk):
 
     def _build_rbn_tab(self, nb):
         tab = ttk.Frame(nb)
+        self._rbn_tab = tab
         nb.add(tab, text="Spot RBN")
         cfg = self.cfg
         bar = ttk.Frame(tab, padding=(6, 4))
@@ -2169,7 +2204,7 @@ class App(tk.Tk):
                           command=self._modes_changed)
         m.add_separator()
         for key, label in (("mode_cw", "CW"), ("mode_rtty", "RTTY"), ("mode_psk31", "PSK31"),
-                           ("mode_psk63", "PSK63"), ("mode_amtor", "AMTOR / SITOR / NAVTEX"), ("mode_pactor", "PACTOR"),
+                           ("mode_psk63", "PSK63"), ("mode_amtor", "AMTOR / SITOR / NAVTEX"), ("mode_pactor", "PACTOR"), ("mode_dsc", "DSC (GMDSS)"),
                            ("mode_hfpacket", "Packet HF 300 baud (USB sul VFO)")):
             v = tk.BooleanVar(value=bool(getattr(self.cfg, key)))
             self.mv[key] = v
@@ -2202,7 +2237,7 @@ class App(tk.Tk):
         for k, v in self.mv.items():
             setattr(c, k, bool(v.get()))
         if not (c.mode_cw or c.mode_rtty or c.mode_psk31 or c.mode_psk63 or c.mode_amtor or c.mode_pactor
-                or c.mode_auto or c.mode_acars or c.mode_rds or c.mode_vdl2 or c.mode_packet or c.mode_wspr or c.mode_hfdl or c.mode_hfpacket):
+                or c.mode_auto or c.mode_acars or c.mode_rds or c.mode_vdl2 or c.mode_packet or c.mode_wspr or c.mode_hfdl or c.mode_hfpacket or c.mode_dsc):
             c.mode_cw = True
             self.mv["mode_cw"].set(True)
         c.rtty_baud, c.rtty_reverse = self.baud_var.get(), bool(self.rev_var.get())
@@ -2367,7 +2402,7 @@ class App(tk.Tk):
         self._update_band_buttons()
 
     HF_MODES = ("mode_cw", "mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63", "mode_hfpacket")
-    ALL_MODES = HF_MODES + VHF_KEYS + ("mode_wspr", "mode_hfdl")
+    ALL_MODES = HF_MODES + VHF_KEYS + ("mode_wspr", "mode_hfdl", "mode_dsc")
 
     def _set_modes(self, on_keys, auto=False):
         """Abilita esattamente i modi indicati (gli altri vengono disattivati) e aggiorna menu Modi e motore.
@@ -2436,9 +2471,29 @@ class App(tk.Tk):
             self.wspr_var.set("Scegli banda")
         if not self.cfg.mode_hfdl and self.hfdl_btn.cget("text") != "Scegli banda":
             self.hfdl_btn.configure(text="Scegli banda")
+        if self.dsc_var.get() != "Scegli canale" and not self.cfg.mode_dsc:
+            self.dsc_var.set("Scegli canale")
         if self.mar_var.get() != "Scegli frequenza" and not (self.cfg.wide_band == "GEN HF" and self.cfg.mode_amtor
                                                       and not self.cfg.mode_cw):
             self.mar_var.set("Scegli frequenza")
+
+    def _dsc_pick(self, label):
+        """Menu DSC (GMDSS): frequenza assegnata MF/HF; solo il decoder DSC, GEN HF, USB sul dial (frequenza - 1,7 kHz)."""
+        try:
+            khz = float(label.split()[1])
+        except (IndexError, ValueError):
+            return
+        self._sel = None
+        self.mar_var.set("Scegli frequenza")
+        self.dsc_var.set(label)
+        self._set_modes(("mode_dsc",), auto=False)
+        self.cfg.wide_band = "GEN HF"
+        self.cfg.save()
+        if self.ctl.connected:
+            threading.Thread(target=self.ctl.preset_dsc, args=(khz,), daemon=True).start()
+        else:
+            self._log(f"DSC {khz:g} kHz selezionato; la sintonia avviene alla connessione")
+        self._update_band_buttons()
 
     def _navtex_pick(self, label):
         """Menu Marittimo: NAVTEX (SITOR-B) sulla frequenza scelta; solo il decoder AMTOR/SITOR, GEN HF, USB."""
@@ -2448,7 +2503,7 @@ class App(tk.Tk):
             return
         self._sel = None
         self.mar_var.set(label)
-        self._set_modes(("mode_amtor",))
+        self._set_modes(("mode_rtty", "mode_amtor"), auto=True)   # RTTY (baud automatico) + AMTOR/NAVTEX + riconoscimento del modo
         self.cfg.wide_band = "GEN HF"
         self.cfg.save()
         if self.ctl.connected:
@@ -2651,7 +2706,7 @@ class App(tk.Tk):
             else:
                 w.pack_forget()
         try:
-            self.nb.tab(self._wide_tab, text="ACARS/RDS/PACKET/HFDL" if sdrc else "PACKET HF/HFDL")
+            self.nb.tab(self._wide_tab, text="Decodifiche")
         except tk.TclError:
             pass
         self._wide_hint.configure(text=self.WIDE_HINT_SDRC if sdrc else self.WIDE_HINT_HF)

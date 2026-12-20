@@ -201,7 +201,7 @@ def mode_on(cfg, name):
 
 
 def digital_on(cfg):
-    return any(mode_on(cfg, k) for k in ("rtty", "psk31", "psk63", "amtor", "pactor"))
+    return any(mode_on(cfg, k) for k in ("rtty", "psk31", "psk63", "amtor", "pactor")) or bool(getattr(cfg, "mode_dsc", False))
 
 
 def all_ranges(cfg, center_hz, fs, slice_freqs_hz=()):

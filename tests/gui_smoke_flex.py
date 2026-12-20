@@ -14,7 +14,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.9" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.10" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -37,7 +37,7 @@ assert "GEN HF" in app.band_btns
 app.update()
 assert not app.band_btns["V/U/SHF"].winfo_ismapped() and not any(b.winfo_ismapped() for b in app.wide_btns.values()), "VHF visibile senza SDRconnect"
 assert not any(k in app.mv for k in ("mode_acars", "mode_vdl2", "mode_rds", "mode_packet"))
-assert app.nb.tab(app._wide_tab, "text") == "PACKET HF/HFDL"
+assert app.nb.tab(app._wide_tab, "text") == "Decodifiche"
 assert "20m" in list(app.band_cb.cget("values"))
 # GEN HF -> USB sullo slice, bande radioamatoriali -> CW
 app._band("GEN HF")
@@ -69,7 +69,7 @@ assert any(c.startswith("slice tune 0 8.942000") for c in fake.cmds), fake.cmds[
 assert any(c.startswith("slice set 0 mode=USB") for c in fake.cmds[-8:]), fake.cmds[-8:]
 assert app.cfg.mode_hfdl and not (app.cfg.mode_cw or app.cfg.mode_rtty or app.cfg.mode_psk31 or app.cfg.mode_amtor or app.cfg.mode_auto)
 assert app.hfdl_btn.cget("text") == "8942 kHz" and app.cfg.wide_band == "GEN HF"
-assert app.nb.tab(app.nb.select(), "text") == "PACKET HF/HFDL"
+assert app.nb.tab(app.nb.select(), "text") == "Decodifiche"
 app._band("20m")
 wait(lambda: not app.cfg.mode_hfdl, 4)
 app.update()
@@ -241,10 +241,22 @@ app._band("40m"); app.update()
 assert app.wspr_var.get() == "Scegli banda" and not app.cfg.mode_wspr
 print("WSPR GUI OK")
 app.mar_var.set("NAVTEX 518 kHz"); app._navtex_pick("NAVTEX 518 kHz"); app.update()
-assert app.cfg.mode_amtor and not app.cfg.mode_cw and app.cfg.wide_band == "GEN HF" and app.mar_var.get() == "NAVTEX 518 kHz"
+assert app.cfg.mode_amtor and app.cfg.mode_rtty and app.cfg.mode_auto and not app.cfg.mode_cw and app.cfg.wide_band == "GEN HF" and app.mar_var.get() == "NAVTEX 518 kHz"
 app._band("20m"); app.update()
 assert app.mar_var.get() == "Scegli frequenza"
 print("NAVTEX GUI OK")
+# --- 1.10: mappa solo con HFDL, Spot RBN nascosto
+app.update(); app._set_modes(("mode_hfdl",)); app._map_sync(); app.update()
+assert app._map_shown and len(app._wide_pw.panes()) == 2
+app._set_modes(("mode_rtty",)); app._map_sync(); app.update()
+assert not app._map_shown and len(app._wide_pw.panes()) == 1
+assert app.nb.tab(app._rbn_tab, "state") == "hidden" and not app.cfg.rbn_enabled
+print("mappa/RBN 1.10 OK")
+app.dsc_var.set("DSC 8414.5 kHz"); app._dsc_pick("DSC 8414.5 kHz"); app.update()
+assert app.cfg.mode_dsc and not app.cfg.mode_rtty and not app.cfg.mode_cw and app.cfg.wide_band == "GEN HF" and app.dsc_var.get() == "DSC 8414.5 kHz"
+app._band("20m"); app.update()
+assert app.dsc_var.get() == "Scegli canale" and not app.cfg.mode_dsc
+print("DSC GUI OK")
 print("tabella Spot DX OK")
 # --- 1.6: VFO modificabile, palette, scala dBm, mappa HFDL, barre
 assert App.parse_freq_khz("14.074") == 14074.0 and App.parse_freq_khz("7050") == 7050.0
@@ -265,6 +277,7 @@ from flexcw import gui as _g
 assert not _np.array_equal(_g.PALETTES["Fuoco"], _g.PALETTES["Classica"])
 app.update(); time.sleep(0.3); app.update()
 assert any("dBm" in str(app.view.spec.itemcget(i, "text")) for i in app.view.spec.find_all() if app.view.spec.type(i) == "text"), "scala dBm"
+app._set_modes(("mode_hfdl",)); app.nb.select(app._wide_tab); app._map_sync(); app.update(); time.sleep(0.4); app.update()
 app.hfdl_map.add_position("TEST1", "TEST1", 45.0, 9.0); app.hfdl_map.heard_gs(1); app.hfdl_map.redraw(); app.update()
 assert any(app.hfdl_map.type(i) == "polygon" for i in app.hfdl_map.find_all()) and len(app.hfdl_map.gs) == 16
 assert float(app.hfdl_map.winfo_height()) > 40

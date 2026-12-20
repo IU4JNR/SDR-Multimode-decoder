@@ -21,6 +21,11 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.10
+- NAVTEX attiva RTTY + AMTOR con riconoscimento automatico; mappa HFDL solo con HFDL; scheda "Decodifiche"; scheda Spot RBN nascosta (rbn_enabled sempre False).
+- Anti-fantasma AMTOR/NAVTEX in `dsp.py` (`_periodic`, `_ghost`): testo periodico o poche lettere plausibili -> canale scartato e ±6 bin ignorati 60 s; l'annuncio "Riconosciuto" solo dopo 8 caratteri.
+- DSC MF/HF (`flexcw/dsc.py`): simbolo 10 bit (7 info LSB first + n. di zeri MSB first), fasatura DX125/RX111..104, diversita' RX = DX+5 posizioni, formato x2, EOS x3, ECC = XOR da formato (una volta) a EOS. Tono basso = Y = 1. Dial USB = frequenza assegnata - 1,7 kHz. Solo segnali sintetici (`encode_call`). `mode_dsc` e' esplicito, non fa parte del riconoscimento automatico.
+
 ## 1.9
 hfdl.HfdlChannelizer (overlap-save, NC=1024/OC=256, taper a coseno rialzato 2,3-4,3 kHz, fase continua per blocco), HfdlChannel.feed_bb/_post, stats ferr e rates; WideEngine: hfdl_cz/hfdl_order, contatore dropped. Mappa in PanedWindow orizzontale. Test: test_channelizer.
 

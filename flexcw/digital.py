@@ -1138,20 +1138,23 @@ class FskMulti:
     """Su una coppia di toni prova RTTY, AMTOR/SITOR e PACTOR insieme e si blocca sul modo che
     produce dati validi (caratteri con framing corretto, 4 mark su 7, pacchetti con CRC)."""
 
-    def __init__(self, fs, rtty_baud="auto", reverse=False, rtty=True, amtor=True, pactor=True, shift=RTTY_SHIFT):
+    def __init__(self, fs, rtty_baud="auto", reverse=False, rtty=True, amtor=True, pactor=True, shift=RTTY_SHIFT, dsc=False):
         self.sub = {}
-        if shift != RTTY_SHIFT:                       # AMTOR e PACTOR usano solo 170 Hz
-            amtor = pactor = False
+        if shift != RTTY_SHIFT:                       # AMTOR, PACTOR e DSC usano solo 170 Hz
+            amtor = pactor = dsc = False
         if rtty:
             self.sub["RTTY"] = RttyDecoder(fs, rtty_baud, reverse, shift)
         if amtor:
             self.sub["AMTOR"] = AmtorDecoder(fs, reverse)
         if pactor:
             self.sub["PACTOR"] = PactorDecoder(fs, reverse)
+        if dsc:
+            from .dsc import DscDecoder
+            self.sub["DSC"] = DscDecoder(fs, reverse)
         self.sel = next(iter(self.sub)) if len(self.sub) == 1 else None
         self.pending = {k: "" for k in self.sub}
         self.stats = DigiStats("FSK", 0)
-        self.ev0 = {"RTTY": 24, "AMTOR": 24, "PACTOR": 24}
+        self.ev0 = {"RTTY": 24, "AMTOR": 24, "PACTOR": 24, "DSC": 20}
         self.n = 0
 
     @staticmethod
@@ -1203,7 +1206,7 @@ class FskMulti:
             ev = {k: self._ev(k, d) for k, d in self.sub.items()}
             # prove strutturali (CRC, 4 mark su 7) battono il solo framing start/stop, che il rumore
             # o un altro modo puo' imitare: RTTY si decide solo dopo qualche secondo
-            strong = [k for k in ("PACTOR", "AMTOR") if k in ev and ev[k] >= self.ev0[k]]
+            strong = [k for k in ("PACTOR", "AMTOR", "DSC") if k in ev and ev[k] >= self.ev0[k]]
             b = None
             if strong:
                 b = max(strong, key=lambda k: ev[k])
