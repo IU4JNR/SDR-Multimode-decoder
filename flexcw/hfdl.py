@@ -48,6 +48,9 @@ for _f in sorted({f for v in SYSTABLE.values() for f in v[3]}):
 HFDL_FREQS = {k: v for k, v in HFDL_FREQS.items() if v}
 
 
+HFDL_CENTER_SHIFT_HZ = 3000.0                            # spostamento del centro IQ verso l'alto nelle finestre multicanale
+
+
 def hfdl_windows(band, rate):
     """Raggruppa i canali di una banda in finestre che stanno nella banda IQ `rate` (S/s, usabile ~85% meno i bordi).
     Ritorna [(centro_Hz, [kHz, ...]), ...]; il centro e' quello delle portanti (dial + 1440 Hz)."""
@@ -59,7 +62,12 @@ def hfdl_windows(band, rate):
         while j + 1 < len(fr) and fr[j + 1] - fr[i] <= span:
             j += 1
         grp = fr[i:j + 1]
-        out.append((int(round((grp[0] + grp[-1]) / 2.0 * 1000.0 + CARRIER_OFFSET_HZ)), grp))
+        mid = (grp[0] + grp[-1]) / 2.0 * 1000.0 + CARRIER_OFFSET_HZ
+        shift = 0.0
+        if len(grp) > 1:                                    # centro un po' piu' in alto: il canale superiore (es. 8977) entra bene
+            half = (grp[-1] - grp[0]) * 500.0
+            shift = min(HFDL_CENTER_SHIFT_HZ, max(0.0, float(rate) / 2.0 - 7500.0 - half))
+        out.append((int(round(mid + shift)), grp))
         i = j + 1
     return out
 

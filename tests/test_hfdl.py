@@ -212,6 +212,7 @@ def test_window_85_percent_192k():
     from flexcw.config import Config
     w = hfdl_windows("8 MHz", 192000)
     assert len(w) == 1 and len(w[0][1]) == 15 and w[0][1][0] == 8825 and w[0][1][-1] == 8977, w
+    assert w[0][0] == 8905440, w                                # centro spostato di 3 kHz verso l'alto: 8977 a +73,0 kHz, 8825 a -79,0 kHz
     for band in HFDL_FREQS:
         for rate in (96000, 192000, 250000):
             for c, ch in hfdl_windows(band, rate):
