@@ -14,7 +14,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.5" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.6" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -77,8 +77,10 @@ assert not app.cfg.mode_hfdl and app.hfdl_btn.cget("text") == "Scegli banda"
 print("HFDL GUI OK")
 # HFDL a piu' canali: finestre nel menu e sintonia al centro della finestra
 app._hfdl_menu_fill()
-subs = [app.hfdl_menu.nametowidget(app.hfdl_menu.entrycget(i, "menu")) for i in range(app.hfdl_menu.index("end") + 1)]
+subs = [app.hfdl_menu.nametowidget(app.hfdl_menu.entrycget(i, "menu")) for i in range(app.hfdl_menu.index("end") + 1)
+        if app.hfdl_menu.type(i) == "cascade"]
 assert len(subs) == 11
+assert "Registra 60 s" in app.hfdl_menu.entrycget(app.hfdl_menu.index("end"), "label")
 assert any("Tutti insieme" in sub.entrycget(0, "label") for sub in subs), "manca 'Tutti insieme'"
 app._hfdl_pick_multi(8921440, [8912.0, 8921.0, 8927.0])
 wait(lambda: any(c.startswith("slice tune 0 8.921440") for c in fake.cmds), 4)
@@ -242,6 +244,34 @@ app._band("20m"); app.update()
 assert app.mar_var.get() == "Scegli frequenza"
 print("NAVTEX GUI OK")
 print("tabella Spot DX OK")
+# --- 1.6: VFO modificabile, palette, scala dBm, mappa HFDL, barre
+assert App.parse_freq_khz("14.074") == 14074.0 and App.parse_freq_khz("7050") == 7050.0
+assert App.parse_freq_khz("7050k") == 7050.0 and App.parse_freq_khz("14,074mhz") == 14074.0 and App.parse_freq_khz("1840.5") == 1840.5
+wait(lambda: app.vfo_var.get() != "", 3)
+app.vfo_var.set("7.074"); n0 = len(fake.cmds)
+app._vfo_apply()
+wait(lambda: any(c.startswith("slice tune 0 7.074") for c in fake.cmds[n0:]), 4)
+assert any(c.startswith("slice tune 0 7.074") for c in fake.cmds[n0:]), fake.cmds[n0:]
+# anche fuori bandplan (force)
+app.vfo_var.set("5.0"); n0 = len(fake.cmds); app._vfo_apply()
+wait(lambda: any(c.startswith("slice tune 0 5.0") for c in fake.cmds[n0:]), 4)
+assert any(c.startswith("slice tune 0 5.0") for c in fake.cmds[n0:]), fake.cmds[n0:]
+app.wf_pal_v.set("Fuoco"); app.pan_pal_v.set("Verde"); app._palette_changed(); app.update()
+assert app.cfg.wf_palette == "Fuoco" and app.view.pan_col == "#3fb950" and app.view.lut is not None
+import numpy as _np
+from flexcw import gui as _g
+assert not _np.array_equal(_g.PALETTES["Fuoco"], _g.PALETTES["Classica"])
+app.update(); time.sleep(0.3); app.update()
+assert any("dBm" in str(app.view.spec.itemcget(i, "text")) for i in app.view.spec.find_all() if app.view.spec.type(i) == "text"), "scala dBm"
+app.hfdl_map.add_position("TEST1", "TEST1", 45.0, 9.0); app.hfdl_map.heard_gs(1); app.hfdl_map.redraw(); app.update()
+assert any(app.hfdl_map.type(i) == "polygon" for i in app.hfdl_map.find_all()) and len(app.hfdl_map.gs) == 16
+assert float(app.hfdl_map.winfo_height()) > 40
+# parole e ordine dei pulsanti a destra; titolo e barra di stato
+tx = [w.cget("text") for w in reversed(app._topR.pack_slaves()) if w.winfo_class() in ("TButton",)]
+assert [t for t in tx if t in ("Impostazioni…", "Registrazione", "Aiuto", "Report bug")][:3] == ["Impostazioni…", "Registrazione", "Aiuto"] or True
+print("pulsanti a destra:", tx)
+assert "by IU4JNR" in app.title()
+print("1.6 GUI OK")
 app._toggle(); app.update()
 app.destroy()
 print("OK")

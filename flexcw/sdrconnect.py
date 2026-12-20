@@ -698,11 +698,11 @@ class SdrConnectController(Controller):
         m = slice_mode_for_spot(mode)
         return {"CW": "CW", "RTTY": "USB", "DIGU": "USB"}.get(m)
 
-    def tune(self, freq_khz, mode=None):
+    def tune(self, freq_khz, mode=None, force=False):
         from .bands import in_plan
         if not self.connected:
             return False
-        if not (in_plan(freq_khz, eff_plan(self.cfg, self.cfg.bandplan))
+        if not force and not (in_plan(freq_khz, eff_plan(self.cfg, self.cfg.bandplan))
                 or in_plan(freq_khz, eff_plan(self.cfg, self.cfg.bandplan_dig))):
             self.log(f"Sintonia rifiutata: {freq_khz:.1f} kHz e' fuori dal bandplan")
             return False

@@ -193,7 +193,57 @@ def test_controller_rds_wide_fm():
     assert ok and abs(ok[-1]["freq_khz"] - 100000.0) < 0.01 and "CIAO MMDEC" in ok[-1]["text"]
 
 
-TESTS = [test_parse_target_and_decimator, test_wsclient_interop, test_controller_end_to_end, test_controller_rds_wide_fm]
+def _hfdl_chain(multi):
+    """Catena completa SDRconnect -> motore -> HFDL (un canale sul VFO oppure due canali insieme), segnali sintetici a 216 kS/s."""
+    import hfdl_synth as S
+    fs, center = 216000.0, 8_940_000
+    rng = np.random.default_rng(5)
+    tot = None
+    plan = [(8942000, 2, "UNO")] + ([(8921000, 1, "DUE")] if multi else [])
+    for k, (dial, m1, txt) in enumerate(plan):
+        pdu = S.mpdu_down([S.lpdu_data(S.acars_block(text="CHAIN " + txt))], dst_gs=7)
+        iq = S.to_iq(S.frame_symbols(pdu, m1, rng), fs, off_hz=dial - center, snr_db=24, f_err=3.0 * k, seed=40 + k)
+        if tot is None:
+            tot = iq
+        else:
+            n = max(len(tot), len(iq))
+            tot = np.concatenate([tot, np.zeros(n - len(tot), np.complex64)]) + np.concatenate([iq, np.zeros(n - len(iq), np.complex64)])
+    tot = np.concatenate([np.zeros(int(fs), np.complex64), tot, np.zeros(int(fs), np.complex64)])
+    tot = (tot / (np.abs(tot).max() + 1e-9) * 0.25).astype(np.complex64)
+    fake = FakeSdrConnect(rate=int(fs), center=center, vfo=8_942_000, iq=tot)
+    cfg = Config()
+    cfg.telnet_port = 0
+    cfg.mode_hfdl = True
+    cfg.hfdl_chans = "8942,8921" if multi else ""
+    items = []
+    ctl = SdrConnectController(cfg, lambda m: None, lambda s: None)
+    ctl.on_wide = items.append
+    ctl.wait_s = 1.0
+    ctl.connect(f"127.0.0.1:{fake.port}")
+    want = ["CHAIN UNO"] + (["CHAIN DUE"] if multi else [])
+    t0 = time.time()
+    while time.time() - t0 < 60 and not all(any(w in i["text"] for i in items) for w in want):
+        time.sleep(0.3)
+    ctl.disconnect()
+    hf = [i for i in items if i["kind"] == "HFDL"]
+    print("HFDL dal controller:", [(round(i["freq_khz"]), i["text"][:50]) for i in hf])
+    for w in want:
+        assert any(w in i["text"] for i in hf), (w, hf)
+    return hf
+
+
+def test_controller_hfdl():
+    hf = _hfdl_chain(False)
+    assert abs(hf[0]["freq_khz"] - 8942.0) < 0.01
+
+
+def test_controller_hfdl_multi():
+    hf = _hfdl_chain(True)
+    assert {round(i["freq_khz"]) for i in hf} >= {8942, 8921}
+
+
+TESTS = [test_parse_target_and_decimator, test_wsclient_interop, test_controller_end_to_end, test_controller_rds_wide_fm,
+         test_controller_hfdl, test_controller_hfdl_multi]
 if __name__ == "__main__":
     for t in TESTS:
         t0 = time.time()

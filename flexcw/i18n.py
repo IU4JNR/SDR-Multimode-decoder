@@ -8,7 +8,7 @@ import os
 import sys
 
 EN = {
-    "Tutti insieme": "All together", "Solo": "Only", "canali": "channels",
+    "Tutti insieme": "All together", "Registra 60 s del segnale HFDL (diagnosi)…": "Record 60 s of the HFDL signal (diagnostics)…", "Collegati alla radio e scegli un canale HFDL prima di registrare.": "Connect to the radio and pick an HFDL channel before recording.", "Ham Band": "Ham Band", "Report bug": "Report bug", "Palette": "Palette", "Solo": "Only", "canali": "channels",
     "Aiuto": "Help", "Impostazioni": "Settings", "Impostazioni…": "Settings…", "Connetti": "Connect",
     "Disconnetti": "Disconnect", "Cerca": "Search", "Radio": "Radio", "Banda": "Band", "Modi": "Modes",
     "Decodifica": "Decoding", "Filtro": "Filter", "Aspetto": "Appearance", "Marittimo": "Maritime",

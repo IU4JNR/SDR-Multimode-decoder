@@ -29,7 +29,7 @@ class Config:
     protocol: str = "smartsdr"   # smartsdr (API SmartSDR + DAX IQ) / tci (WebSocket TCI: AetherSDR, ExpertSDR, ...)
     tci_port: int = 50001
     my_call: str = "N0CALL"
-    my_grid: str = "JN55"                    # il tuo locatore Maidenhead (per la direzione in Spot DX)
+    my_grid: str = "JN64CD"                    # il tuo locatore Maidenhead (per la direzione in Spot DX)
     rate: int = 192000          # sample rate DAX IQ (24000/48000/96000/192000)
     iq_channel: int = 1
     iq_endian: str = "auto"     # auto / be / le: ordine dei byte dei float IQ
@@ -51,6 +51,8 @@ class Config:
     max_channels: int = 120
     channel_timeout: float = 8.0
     confirm_s: float = 0.6      # un picco deve restare presente tanto a lungo prima di diventare un canale decodificato
+    wf_palette: str = "Classica"          # palette del waterfall
+    pan_palette: str = "Ciano"            # colore della traccia del panadapter
     dbm_offset: float = 0.0     # correzione (dB) dal livello in dBFS del panadapter a dBm
     spot_to_radio: bool = True
     spot_lifetime: int = 600

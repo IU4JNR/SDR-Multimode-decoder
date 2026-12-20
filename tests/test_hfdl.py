@@ -164,6 +164,65 @@ def test_multichannel():
     print("  multicanale OK:", sorted(seen))
 
 
+def test_inverted_iq_and_recording():
+    """Spettro speculare (I/Q invertiti): decodifica comunque; registrazione WAV del segnale e sua rilettura."""
+    import os, tempfile, wave, struct
+    from flexcw.wide import WideEngine
+    from flexcw.config import Config
+    from flexcw.hfdl import HfdlChannel, IqRecorder
+    cfg = Config()
+    cfg.mode_hfdl = True
+    fs, center, vfo = 270000.0, 8_940_000.0, 8_942_000.0
+    items, logs = [], []
+    eng = WideEngine(fs, cfg, lambda: (center, vfo), items.append, logs.append)
+    rng = np.random.default_rng(21)
+    pdu = S.mpdu_down([S.lpdu_data(S.acars_block(text="SPECULARE"))], dst_gs=7)
+    iq = S.to_iq(S.frame_symbols(pdu, 1, rng), fs, off_hz=vfo - center, snr_db=22, f_err=4.0, seed=3)
+    iq = np.conj(iq).astype(np.complex64)                      # ricevitore con spettro invertito
+    for i in range(0, len(iq), 8192):
+        eng.process(iq[i:i + 8192])
+    hf = [i for i in items if i["kind"] == "HFDL"]
+    assert hf and "SPECULARE" in hf[0]["text"], (items, logs)
+    assert any("INVERTITI" in l for l in logs), logs
+    # registrazione: dial a 0 Hz, 10800 S/s; il file si decodifica con un canale a fs=10800, off=0
+    iq = S.to_iq(S.frame_symbols(pdu, 1, rng), fs, off_hz=vfo - center, snr_db=24, f_err=4.0, seed=4)
+    path = os.path.join(tempfile.mkdtemp(), "t.wav")
+    rec = IqRecorder(fs, vfo - center, 6.0, path)
+    for i in range(0, len(iq), 8192):
+        rec.feed(iq[i:i + 8192])
+    rec.finish()
+    raw = open(path, "rb").read()
+    assert raw[:4] == b"RIFF" and raw[8:12] == b"WAVE"
+    ch, sr = struct.unpack("<HI", raw[22:28])
+    assert ch == 2 and sr == 10800
+    a = np.frombuffer(raw[44:], "<f4")
+    z = (a[0::2] + 1j * a[1::2]).astype(np.complex64)
+    got = []
+    c = HfdlChannel(10800.0, 0.0, got.append)
+    for i in range(0, len(z), 2048):
+        c.feed(z[i:i + 2048])
+    assert any(d["ok"] and "SPECULARE" in d["text"] for d in got), (c.stats, len(z))
+    print("  I/Q invertiti e registrazione OK:", len(z), "campioni")
+
+
+def test_systable_and_position():
+    from flexcw.hfdl import HFDL_FREQS, GS_NAMES, find_position, hfdl_windows
+    from flexcw.hfdl_systable import SYSTABLE, SYSTABLE_VERSION
+    assert SYSTABLE_VERSION == 52 and len(SYSTABLE) == 16
+    assert GS_NAMES[15].startswith("Al Muharraq") and GS_NAMES[16].startswith("Agana")
+    for i, (name, lat, lon, fr) in SYSTABLE.items():
+        assert -90 <= lat <= 90 and -180 <= lon <= 180 and fr, i
+    assert len(HFDL_FREQS) == 11
+    assert sorted(f for v in HFDL_FREQS.values() for f in v) == sorted({f for v in SYSTABLE.values() for f in v[3]})
+    for band in HFDL_FREQS:
+        for c, ch in hfdl_windows(band, 250000.0):
+            assert (max(ch) - min(ch)) * 1000.0 <= 0.8 * 250000.0 - 6400.0 + 1
+    assert find_position("Performance data N123 45.5,-9.25 x") == ("N123", 45.5, -9.25)
+    assert find_position("Frequency data DLH400 45.50,9.25")[1:] == (45.5, 9.25)
+    assert find_position("Performance data X 95.0,10.0") is None and find_position("niente") is None
+    print("  systable e posizione OK")
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

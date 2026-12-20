@@ -9,6 +9,7 @@ VERIFICA: solo con segnali sintetici costruiti con il trasmettitore di prova (te
 """
 import math
 import time
+import re
 import numpy as np
 
 SYMBOL_RATE = 1800
@@ -36,20 +37,16 @@ T_BITS = np.array([(T_WORD >> (T_LEN - 1 - i)) & 1 for i in range(T_LEN)], np.in
 T_SYM = 1.0 - 2.0 * T_BITS                                                              # bit 0 -> +1, bit 1 -> -1
 A_SYM = 1.0 - 2.0 * A_BITS
 
-# frequenze assegnate (kHz) per banda: elenco di riferimento, da verificare con la tabella di sistema trasmessa dalle stazioni
-HFDL_FREQS = {
-    "3 MHz": [2998, 3007, 3455, 3497],
-    "4 MHz": [4654, 4660, 4681],
-    "5 MHz": [5451, 5502, 5508, 5514, 5529, 5544, 5583, 5589, 5622, 5652, 5655, 5720],
-    "6 MHz": [6529, 6535, 6559, 6565, 6589, 6596],
-    "8 MHz": [8825, 8834, 8843, 8885, 8886, 8894, 8912, 8921, 8927, 8936, 8939, 8942, 8948, 8957, 8977],
-    "10 MHz": [10027, 10030, 10060, 10063, 10066, 10075, 10081, 10084, 10087, 10093],
-    "11 MHz": [11184, 11306, 11312, 11318, 11321, 11327, 11348, 11354, 11384, 11387],
-    "13 MHz": [13264, 13270, 13276, 13303, 13312, 13315, 13321, 13324, 13342, 13351, 13354],
-    "15 MHz": [15025],
-    "17 MHz": [17901, 17912, 17916, 17919, 17922, 17928, 17934, 17958, 17967],
-    "21 MHz": [21928, 21931, 21934, 21937, 21949, 21955, 21982, 21990, 21997],
-}
+# frequenze assegnate (kHz) per banda, dalla tabella di sistema (hfdl_systable.py)
+from .hfdl_systable import SYSTABLE, SYSTABLE_VERSION
+_BAND_LOW = ((0, "3 MHz"), (3500, "4 MHz"), (5000, "5 MHz"), (6000, "6 MHz"), (8000, "8 MHz"), (10000, "10 MHz"),
+             (11000, "11 MHz"), (13000, "13 MHz"), (15000, "15 MHz"), (17000, "17 MHz"), (21000, "21 MHz"))
+HFDL_FREQS = {name: [] for _, name in _BAND_LOW}
+for _f in sorted({f for v in SYSTABLE.values() for f in v[3]}):
+    _n = [name for lo, name in _BAND_LOW if _f >= lo][-1]
+    HFDL_FREQS[_n].append(_f)
+HFDL_FREQS = {k: v for k, v in HFDL_FREQS.items() if v}
+
 
 def hfdl_windows(band, rate):
     """Raggruppa i canali di una banda in finestre che stanno nella banda IQ `rate` (S/s, usabile ~80% meno i bordi).
@@ -285,9 +282,21 @@ def _rev8(b):
     return int(f"{b:08b}"[::-1], 2)
 
 
-GS_NAMES = {1: "San Francisco", 2: "Molokai", 3: "Reykjavik", 4: "Riverhead", 5: "Auckland", 6: "Hat Yai",
-            7: "Shannon", 8: "Johannesburg", 9: "Barrow", 10: "Muan", 11: "Albrook", 13: "Santa Cruz",
-            14: "Krasnoyarsk", 15: "Agana", 16: "Al Muharraq", 17: "Canarias"}
+GS_NAMES = {i: v[0] for i, v in SYSTABLE.items()}
+
+
+_POS_RE = re.compile(r"(?:Performance|Frequency) data (.*?) ?(-?\d+\.\d+),(-?\d+\.\d+)")
+
+
+def find_position(text):
+    """(volo, lat, lon) dai dati prestazionali / di frequenza dell'HFNPDU, se presenti e plausibili; altrimenti None."""
+    m = _POS_RE.search(text or "")
+    if not m:
+        return None
+    lat, lon = float(m.group(2)), float(m.group(3))
+    if abs(lat) > 90.0 or abs(lon) > 180.0 or (lat == 0.0 and lon == 0.0):
+        return None
+    return m.group(1).strip(), lat, lon
 
 
 def gs_name(i):
@@ -382,7 +391,7 @@ def describe_pdu(pdu, freq_khz=0.0, ac_cache=None):
                     parts.append(_lpdu(buf[data:data + sz], ac_cache, freq_khz, False))
                     data += sz
             who = f"GS {gs_name(gs)} -> AC {','.join(who_l)}"
-        return dict(ok=True, kind="MPDU", who=who, text=" | ".join(p for p in parts if p) or "(nessun LPDU)")
+        return dict(ok=True, kind="MPDU", who=who, gs=(dst if down else gs), text=" | ".join(p for p in parts if p) or "(nessun LPDU)")
     # SPDU
     if len(buf) < 66 or not fcs_ok(buf, 64):
         return dict(ok=False, kind="SPDU", who="", text="FCS errato" if len(buf) >= 66 else "troppo corto")
@@ -390,7 +399,7 @@ def describe_pdu(pdu, freq_khz=0.0, ac_cache=None):
     idx = buf[2] | ((buf[3] & 0xF) << 8)
     chg = ("nessuna", "canale giu'", "cambio frequenza imminente", "stazione giu'")[(buf[0] & 0xC0) >> 6]
     st = buf[53] | ((buf[54] & 0xF) << 8)
-    return dict(ok=True, kind="SPDU", who=f"GS {gs_name(gs)}",
+    return dict(ok=True, kind="SPDU", who=f"GS {gs_name(gs)}", gs=gs,
                 text=f"Squitter, frame {idx}, tabella di sistema v{st}, cambio: {chg}")
 
 
@@ -465,6 +474,56 @@ _A_PAIR = A_SYM[1:] * A_SYM[:-1]                                      # 126 prod
 EQ_LEN = 15
 
 
+class IqRecorder:
+    """Registra `seconds` secondi di segnale attorno alla dial (dial a 0 Hz, +-4 kHz, 10800 S/s complessi) in un WAV stereo
+    float32 (I a sinistra, Q a destra): serve per analizzare segnali HFDL reali (si apre anche con altri programmi)."""
+    RATE = 10800
+
+    def __init__(self, fs, off_hz, seconds, path, dial_khz=0.0):
+        from .wide import Decimating, Resampler, kaiser_lp
+        self.fs, self.off, self.path = float(fs), float(off_hz), path
+        self.dial_khz = dial_khz
+        self.need = int(seconds * self.RATE)
+        self.n = 0
+        self.phase = 0.0
+        d1 = max(1, int(self.fs // (2 * self.RATE)))
+        fa = self.fs / d1
+        self.dec = Decimating(kaiser_lp(4500.0, self.fs, int(min(1201, max(63, 4.0 * self.fs / 3000.0))) | 1, 7.0), d1) if d1 > 1 else None
+        self.rs = Resampler(fa, self.RATE)
+        self.f = open(path, "wb")
+        self.f.write(b"\0" * 44)
+        self.done = False
+
+    def feed(self, x):
+        if self.done:
+            return
+        n = len(x)
+        w = -2 * math.pi * self.off / self.fs
+        y = np.asarray(x, np.complex128) * np.exp(1j * (self.phase + w * np.arange(n)))
+        self.phase = (self.phase + w * n) % (2 * math.pi)
+        if self.dec is not None:
+            y = self.dec.feed(y)
+        u = self.rs.feed(y)[: self.need - self.n]
+        if len(u):
+            a = np.empty(2 * len(u), "<f4")
+            a[0::2], a[1::2] = u.real, u.imag
+            self.f.write(a.tobytes())
+            self.n += len(u)
+        if self.n >= self.need:
+            self.finish()
+
+    def finish(self):
+        if self.done:
+            return
+        self.done = True
+        import struct
+        data = self.n * 8
+        self.f.seek(0)
+        self.f.write(b"RIFF" + struct.pack("<I", 36 + data) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 3, 2, self.RATE, self.RATE * 8, 8, 32)
+                     + b"data" + struct.pack("<I", data))
+        self.f.close()
+
+
 class HfdlChannel:
     """Un canale HFDL: off_hz = frequenza assegnata (la dial USB) rispetto al centro del flusso IQ.
     on_msg(dict) viene chiamata per ogni PDU con FCS corretto."""
@@ -475,9 +534,10 @@ class HfdlChannel:
     ALPHA = 0.1                        # anello di fase (Costas)
     BETAK = 0.047
 
-    def __init__(self, fs, off_hz, on_msg, log=None):
+    def __init__(self, fs, off_hz, on_msg, log=None, invert=False):
         from .wide import Decimating, Resampler, kaiser_lp
         self.fs, self.off = float(fs), float(off_hz)
+        self.invert = bool(invert)                                     # flusso I/Q con spettro speculare
         self.on_msg = on_msg
         self.log = log or (lambda m: None)
         d1 = max(1, int(self.fs // 16200))
@@ -492,14 +552,15 @@ class HfdlChannel:
         self.search_from = 0
         self.pending = None
         self.ac_cache = {}
-        self.stats = dict(frames=0, good=0, bad=0, detect=0, spdu=0, mpdu=0, last_snr=0.0, last_rate=0)
+        self.stats = dict(frames=0, good=0, bad=0, detect=0, spdu=0, mpdu=0, last_snr=0.0, last_rate=0, peak=0.0)
         self.t0 = time.time()
 
     # ---- ingresso ----
     def feed(self, x):
         n = len(x)
         w = -2 * math.pi * (self.off + CARRIER_OFFSET_HZ) / self.fs
-        y = np.asarray(x, np.complex128) * np.exp(1j * (self.phase + w * np.arange(n)))
+        y = np.conj(x) if self.invert else x
+        y = np.asarray(y, np.complex128) * np.exp(1j * (self.phase + w * np.arange(n)))
         self.phase = (self.phase + w * n) % (2 * math.pi)
         if self.s1 is not None:
             y = self.s1.feed(y)
@@ -562,6 +623,7 @@ class HfdlChannel:
             return None
         J = np.minimum(R[: len(R) - step2], R[step2:])               # A1 e A2 devono essere entrambe presenti
         jmax = float(J.max())
+        self.stats["peak"] = max(self.stats["peak"], jmax)
         if jmax < self.DETECT:
             return None
         # primo picco locale vicino al massimo (evita i falsi picchi del rumore)

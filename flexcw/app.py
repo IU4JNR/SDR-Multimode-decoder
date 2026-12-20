@@ -547,13 +547,13 @@ class Controller:
         else:
             self.log("Cambio banda: nessuno slice da spostare")
 
-    def tune(self, freq_khz, mode=None):
-        """Sintonizza uno slice sulla frequenza (kHz), solo se dentro il bandplan.
+    def tune(self, freq_khz, mode=None, force=False):
+        """Sintonizza uno slice sulla frequenza (kHz), solo se dentro il bandplan (force=True: sempre, come la frequenza digitata).
         Con mode (modo di uno spot) imposta anche il modo dello slice."""
         from .bands import in_plan
         if not self.connected:
             return False
-        if not (in_plan(freq_khz, eff_plan(self.cfg, self.cfg.bandplan))
+        if not force and not (in_plan(freq_khz, eff_plan(self.cfg, self.cfg.bandplan))
                 or in_plan(freq_khz, eff_plan(self.cfg, self.cfg.bandplan_dig))):
             self.log(f"Sintonia rifiutata: {freq_khz:.1f} kHz e' fuori dal bandplan")
             return False

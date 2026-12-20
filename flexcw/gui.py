@@ -67,6 +67,29 @@ def _make_lut():
 LUT = _make_lut()
 
 
+def _lut_from(stops):
+    xs = np.linspace(0, 1, 256)
+    lut = np.zeros((256, 3), np.uint8)
+    for c in range(3):
+        lut[:, c] = np.interp(xs, [s[0] for s in stops], [s[1][c] for s in stops])
+    return lut
+
+
+# palette del waterfall (scelta nel menu Palette della barra e nelle Impostazioni)
+PALETTES = {
+    "Classica": LUT,
+    "Scala di grigi": _lut_from([(0.0, (0, 0, 0)), (1.0, (255, 255, 255))]),
+    "Fuoco": _lut_from([(0.0, (0, 0, 0)), (0.3, (120, 10, 0)), (0.6, (230, 80, 0)), (0.85, (255, 210, 40)), (1.0, (255, 255, 230))]),
+    "Ghiaccio": _lut_from([(0.0, (0, 4, 16)), (0.4, (0, 60, 160)), (0.75, (60, 190, 255)), (1.0, (240, 252, 255))]),
+    "Fosforo verde": _lut_from([(0.0, (0, 8, 0)), (0.5, (0, 120, 20)), (0.85, (60, 255, 80)), (1.0, (220, 255, 220))]),
+    "Arcobaleno": _lut_from([(0.0, (48, 18, 59)), (0.2, (70, 120, 250)), (0.4, (30, 220, 200)), (0.6, (130, 250, 80)),
+                             (0.8, (250, 190, 40)), (1.0, (200, 30, 10))]),
+}
+# colore della traccia del panadapter
+PAN_COLORS = {"Ciano": "#4cc2ff", "Verde": "#3fb950", "Giallo": "#e3b341", "Arancio": "#ff9f0a", "Rosa": "#ff7ab6",
+              "Bianco": "#e6edf3"}
+
+
 def apply_theme(root):
     root.configure(bg=BG)
     st = ttk.Style(root)
@@ -146,6 +169,8 @@ class SpectrumView(ttk.Frame):
         super().__init__(master)
         self.on_tune, self.on_motion = on_tune, on_motion
         self.rbn_marks = []
+        self.lut = LUT
+        self.pan_col = ACCENT
         self.call_label = None        # callback(canale) -> (nominativo, verde) o None
         self.vfo_band = None          # (f_basso, f_alto) Hz: larghezza di banda del modo selezionato
         self.vfo_hz = None            # frequenza esatta dello slice attivo
@@ -185,6 +210,12 @@ class SpectrumView(ttk.Frame):
         self.msg = "Non connesso"
 
     # ------------------------------------------------------------------ util
+    def set_palettes(self, wf_name, pan_name):
+        """Cambia palette del waterfall e colore della traccia del panadapter; il waterfall si ridisegna dalla cronologia."""
+        self.lut = PALETTES.get(wf_name, LUT)
+        self.pan_col = PAN_COLORS.get(pan_name, ACCENT)
+        self.need_replay = True
+
     def set_visible(self, spec, wf):
         """Mostra/nasconde panadapter e waterfall."""
         for cv, want, cur in ((self.spec, spec, self.show_spec), (self.wf, wf, self.show_wf)):
@@ -347,7 +378,7 @@ class SpectrumView(ttk.Frame):
             for r in old:
                 ix = np.clip((self._cols(r) - self.lo_db) / span, 0.0, 1.0)
                 self.img[1:] = self.img[:-1]
-                self.img[0] = LUT[(ix * 255).astype(np.uint8)]
+                self.img[0] = self.lut[(ix * 255).astype(np.uint8)]
             if old:
                 rows = list(rows) + [None]       # forza il ridisegno anche senza nuove righe
         self.hist.extend(r for r in rows if r is not None)
@@ -356,7 +387,7 @@ class SpectrumView(ttk.Frame):
                 continue
             col = self._cols(r)
             ix = np.clip((col - self.lo_db) / span, 0.0, 1.0)
-            line = LUT[(ix * 255).astype(np.uint8)]
+            line = self.lut[(ix * 255).astype(np.uint8)]
             self.img[1:] = self.img[:-1]
             self.img[0] = line
         if rows and self.show_wf:
@@ -420,13 +451,25 @@ class SpectrumView(ttk.Frame):
             cv.create_line(x, top - 4, x, bot, fill="#1b2330")
             cv.create_text(x, H - 7, text=f"{f:g}", fill=MUTED, font=FONT_S)
             f += step
+        # scala in dBm a sinistra: righe di riferimento e livelli (dBFS del panadapter + correzione livello)
+        off_db = float(getattr(self, "dbm_offset", 0.0))
+        lo_dbm, hi_dbm = self.lo_db + off_db, self.hi_db + off_db
+        db_step = next((s for s in (2, 5, 10, 20, 25, 50) if span / s <= 7), 50)
+        v = np.ceil(lo_dbm / db_step) * db_step
+        while v <= hi_dbm:
+            yy = bot - (v - lo_dbm) / span * (bot - top)
+            if top - 4 <= yy <= bot - 9:
+                cv.create_line(30, yy, W, yy, fill="#161d28")
+                cv.create_text(28, yy, text=f"{v:.0f}", fill=MUTED, font=FONT_S, anchor="e")
+            v += db_step
+        cv.create_text(3, top - 14, text="dBm", fill=MUTED, font=FONT_S, anchor="w")
         # spettro
         y = bot - (cols - self.lo_db) / span * (bot - top)
         y = np.clip(y, top - 4, bot)
         pts = np.empty(len(y) * 2, np.float64)
         pts[0::2] = np.arange(len(y)) + 0.5
         pts[1::2] = y
-        cv.create_line(*pts.tolist(), fill=ACCENT, width=1)
+        cv.create_line(*pts.tolist(), fill=self.pan_col, width=1)
         # marcatori dei canali decodificati: triangolino bianco vuoto sopra il picco e livello in dBm
         # (niente strisce sul panadapter)
         chans = sorted(snap["channels"], key=lambda c: c["freq"])
@@ -487,6 +530,112 @@ class SpectrumView(ttk.Frame):
             fl, fh = self.full
             cv.create_text(W - 6, 6, text=f"Zoom ×{(fh - fl) / (hi - lo):.1f}", fill=WARN,
                            font=FONT_S, anchor="ne")
+
+
+# ============================================================ mappa HFDL
+class HfdlMap(tk.Canvas):
+    """Mappa del mondo sintetica (proiezione equirettangolare): stazioni di terra HFDL (punti blu) e aeromobili di cui si
+    e' decodificata la posizione (nei dati prestazionali / di frequenza degli HFNPDU). Offline: contorni semplificati."""
+
+    KEEP_S = 3600.0                      # un aereo resta sulla mappa 1 ora dopo l'ultima posizione
+    TRAIL = 12
+
+    def __init__(self, master, home=None):
+        super().__init__(master, height=220, bg="#0a1624", highlightthickness=0)
+        from .hfdl_systable import SYSTABLE
+        self.gs = {i: (v[0], v[1], v[2]) for i, v in SYSTABLE.items()}        # id -> (nome, lat, lon)
+        self.heard = {}                                                          # id stazione -> ultimo ascolto
+        self.air = {}                                                            # chiave -> dict(label, trail[(lat, lon, t)])
+        self.home = home
+        self._geo = (0.0, 0.0, 1.0)
+        self.bind("<Configure>", lambda e: self.redraw())
+        self.bind("<Motion>", self._hover)
+        self.bind("<Leave>", lambda e: self.delete("tip"))
+        self.redraw()
+
+    # ---- dati
+    def heard_gs(self, gs, t=None):
+        if gs in self.gs:
+            self.heard[gs] = t or time.time()
+
+    def add_position(self, key, label, lat, lon, t=None):
+        a = self.air.setdefault(key, dict(label=label, trail=[]))
+        a["label"] = label or a["label"]
+        a["trail"].append((lat, lon, t or time.time()))
+        del a["trail"][:-self.TRAIL]
+
+    def clear(self):
+        self.air.clear()
+        self.heard.clear()
+        self.redraw()
+
+    # ---- disegno
+    def _xy(self, lat, lon):
+        x0, y0, k = self._geo
+        return x0 + (lon + 180.0) * k, y0 + (90.0 - lat) * k
+
+    def redraw(self):
+        W, H = max(self.winfo_width(), 120), max(self.winfo_height(), 60)
+        k = min(W / 360.0, H / 180.0)
+        self._geo = ((W - 360.0 * k) / 2.0, (H - 180.0 * k) / 2.0, k)
+        self.delete("all")
+        x0, y0, _ = self._geo
+        self.create_rectangle(x0, y0, x0 + 360 * k, y0 + 180 * k, fill="#0d2238", outline="#26405c")
+        for lon in range(-150, 180, 30):                                          # reticolo ogni 30 gradi
+            self.create_line(*self._xy(90, lon), *self._xy(-90, lon), fill="#14304a")
+        for lat in range(-60, 90, 30):
+            self.create_line(*self._xy(lat, -180), *self._xy(lat, 180), fill="#2a4a6b" if lat == 0 else "#14304a")
+        from .worldmap import LAND
+        for poly in LAND:
+            pts = []
+            for lon, lat in poly:
+                pts.extend(self._xy(lat, lon))
+            if len(pts) >= 6:
+                self.create_polygon(*pts, fill="#2b4a38", outline="#4f7a5e")
+        now = time.time()
+        for i, (name, lat, lon) in self.gs.items():                             # stazioni di terra: punti blu
+            x, y = self._xy(lat, lon)
+            if now - self.heard.get(i, -1e9) < 600.0:
+                self.create_oval(x - 6, y - 6, x + 6, y + 6, outline="#9ad0ff", width=1)
+            self.create_oval(x - 2.5, y - 2.5, x + 2.5, y + 2.5, fill="#2f7bff", outline="#2f7bff")
+        if self.home:                                                            # la propria stazione
+            x, y = self._xy(*self.home)
+            self.create_line(x - 4, y, x + 4, y, fill="#ffffff")
+            self.create_line(x, y - 4, x, y + 4, fill="#ffffff")
+        for key in list(self.air):
+            a = self.air[key]
+            if now - a["trail"][-1][2] > self.KEEP_S:
+                del self.air[key]
+                continue
+            age = (now - a["trail"][-1][2]) / self.KEEP_S
+            col = "#ffd24a" if age < 0.5 else "#b08c2a"
+            pts = [c for p in a["trail"] for c in self._xy(p[0], p[1])]
+            if len(pts) >= 4:
+                self.create_line(*pts, fill="#8a6d1d")
+            x, y = self._xy(a["trail"][-1][0], a["trail"][-1][1])
+            self.create_polygon(x, y - 5, x - 4, y + 4, x + 4, y + 4, fill=col, outline="")
+            self.create_text(x + 6, y - 2, text=a["label"], fill=col, font=FONT_S, anchor="w")
+        self.create_text(4, 3, text="HFDL", fill="#5d7a96", font=FONT_S, anchor="nw")
+
+    def _hover(self, ev):
+        self.delete("tip")
+        best, bd = None, 12.0
+        for i, (name, lat, lon) in self.gs.items():
+            x, y = self._xy(lat, lon)
+            d = ((x - ev.x) ** 2 + (y - ev.y) ** 2) ** 0.5
+            if d < bd:
+                best, bd = f"{name} (GS {i})", d
+        for a in self.air.values():
+            x, y = self._xy(a["trail"][-1][0], a["trail"][-1][1])
+            d = ((x - ev.x) ** 2 + (y - ev.y) ** 2) ** 0.5
+            if d < bd:
+                best, bd = f"{a['label']}  {a['trail'][-1][0]:.2f}, {a['trail'][-1][1]:.2f}  " \
+                           f"{time.strftime('%H:%M', time.gmtime(a['trail'][-1][2]))} UTC", d
+        if best:
+            t = self.create_text(ev.x + 8, ev.y - 8, text=best, fill="#ffffff", font=FONT_S, anchor="sw", tags="tip")
+            bb = self.bbox(t)
+            r = self.create_rectangle(bb[0] - 3, bb[1] - 1, bb[2] + 3, bb[3] + 1, fill="#101c2b", outline="#3a5878", tags="tip")
+            self.tag_lower(r, t)
 
 
 # ============================================== finestra di decodifica flottante
@@ -800,7 +949,7 @@ class SettingsDialog(tk.Toplevel):
         f = ttk.Frame(nb, padding=14)
         nb.add(f, text="Generale")
         self._row(f, 0, "Nominativo (spotter)", "my_call")
-        self._row(f, 15, "Il tuo locatore (Maidenhead)", "my_grid", hint="per la direzione (Dir °) in Spot DX, es. JN55")
+        self._row(f, 15, "Il tuo locatore (Maidenhead)", "my_grid", hint="per la direzione (Dir °) in Spot DX, es. JN64CD")
         if self.cfg.client != "sdrconnect":
             self._row(f, 1, "Sample rate DAX IQ (Hz)", "rate", ["24000", "48000", "96000", "192000"])
             self._row(f, 2, "Canale DAX IQ", "iq_channel", ["1", "2", "3", "4"])
@@ -811,6 +960,20 @@ class SettingsDialog(tk.Toplevel):
             self._row(f, 14, "Tono CW audio Compact (Hz)", "cw_pitch", hint="solo modo Compact in CW")
         self._row(f, 4, "Soglia di rilevamento (dB)", "detect_db", hint="sul rumore")
         self._row(f, 5, "Porta cluster telnet", "telnet_port", hint="0 = disattivato")
+        ttk.Label(f, text="Palette waterfall").grid(row=16, column=0, sticky="w", pady=2)
+        self._pal_w = tk.StringVar(value=self.cfg.wf_palette)
+        cbw = ttk.Combobox(f, textvariable=self._pal_w, values=list(PALETTES), state="readonly", width=18)
+        cbw.grid(row=16, column=1, sticky="w")
+        ttk.Label(f, text="Colore panadapter").grid(row=17, column=0, sticky="w", pady=2)
+        self._pal_p = tk.StringVar(value=self.cfg.pan_palette)
+        cbp = ttk.Combobox(f, textvariable=self._pal_p, values=list(PAN_COLORS), state="readonly", width=18)
+        cbp.grid(row=17, column=1, sticky="w")
+        def _pal_apply(e=None):
+            self.app.wf_pal_v.set(self._pal_w.get())
+            self.app.pan_pal_v.set(self._pal_p.get())
+            self.app._palette_changed()
+        cbw.bind("<<ComboboxSelected>>", _pal_apply)
+        cbp.bind("<<ComboboxSelected>>", _pal_apply)
         self._row(f, 12, "Correzione livello (dB)", "dbm_offset", hint="dBFS del panadapter + correzione = dBm mostrati")
         self._row(f, 6, "Durata massima spot (min, 0 = illimitata)", "spot_max_age",
                   hint="elenco e radio; poi lo spot sparisce")
@@ -1148,9 +1311,9 @@ class App(tk.Tk):
         super().__init__()
         self.edition = edition
         self.brand = (APP_NAME, __version__)
-        self.title(f"{self.brand[0]} {self.brand[1]}")
+        self.title(f"{self.brand[0]} {self.brand[1]} by IU4JNR")
         self.geometry("1280x900")
-        self.minsize(1000, 700)
+        self.minsize(1240, 700)
         apply_theme(self)
         try:
             from .icon_data import ICON_PNG_B64
@@ -1229,42 +1392,53 @@ class App(tk.Tk):
         top = ttk.Frame(self, padding=(10, 8, 10, 2))
         top.pack(fill="x")
         from . import registration as _reg
-        self.btn_reg = ttk.Button(top, text=_reg.texts(self.cfg.ui_lang)["btn"], command=self._open_registration)
-        self.lbl_radio = ttk.Label(top, text="Radio")
+        topL = ttk.Frame(top)                               # sinistra: ricevitore e connessione
+        topL.pack(side="left")
+        topR = ttk.Frame(top)                               # destra: Impostazioni, Registrazione, Aiuto, Report bug, lingua
+        topR.pack(side="right")
+        self._topL, self._topR = topL, topR
+        self.btn_reg = ttk.Button(topR, text=_reg.texts(self.cfg.ui_lang)["btn"], command=self._open_registration)
+        self.lbl_radio = ttk.Label(topL, text="Radio")
         self.lbl_radio.pack(side="left")
         self._shown_client = self.cfg.client
         self.proto_v = tk.StringVar(value=CLIENTS[self.cfg.client])
-        self.proto_cb = ttk.Combobox(top, textvariable=self.proto_v, width=11, state="readonly",
+        self.proto_cb = ttk.Combobox(topL, textvariable=self.proto_v, width=11, state="readonly",
                                      values=list(CLIENTS.values()))
         self.proto_cb.pack(side="left", padx=(6, 0))
         self.proto_cb.bind("<<ComboboxSelected>>", lambda e: self._proto_changed())
         self.ip = tk.StringVar(value=self._host_of(self.cfg.client))
-        self.ip_cb = ttk.Combobox(top, textvariable=self.ip, width=26)
+        self.ip_cb = ttk.Combobox(topL, textvariable=self.ip, width=24)
         self.ip_cb.pack(side="left", padx=(6, 4))
         self.tci_port_v = tk.StringVar(value=str(self.cfg.tci_port))
-        self.tci_port_e = ttk.Entry(top, textvariable=self.tci_port_v, width=6)
-        self.btn_search = ttk.Button(top, text="Cerca", command=self._discover)
+        self.tci_port_e = ttk.Entry(topL, textvariable=self.tci_port_v, width=6)
+        self.btn_search = ttk.Button(topL, text="Cerca", command=self._discover)
         self.btn_search.pack(side="left")
-        self.btn = ttk.Button(top, text="Connetti", style="Accent.TButton", command=self._toggle)
+        self.btn = ttk.Button(topL, text="Connetti", style="Accent.TButton", command=self._toggle)
         self.btn.pack(side="left", padx=8)
-        self.led = tk.Label(top, text="●", fg=MUTED, bg=BG, font=("Segoe UI", 14))
+        self.led = tk.Label(topL, text="●", fg=MUTED, bg=BG, font=("Segoe UI", 14))
         self.led.pack(side="left")
-        self.status = ttk.Label(top, text="", style="Muted.TLabel")
-        self.status.pack(side="left", padx=6)
-        ttk.Button(top, text="Impostazioni…", command=self._settings).pack(side="right")
         self._pp_img = None
         try:
             from .paypal_icon import PAYPAL_PNG_B64
             self._pp_img = tk.PhotoImage(data=PAYPAL_PNG_B64)
         except Exception:
             pass
-        ttk.Button(top, text="Buy me a coffee", image=self._pp_img, compound="left",
-                   command=self._donate).pack(side="right", padx=(0, 6))
-        ttk.Button(top, text="Aiuto", command=self._help).pack(side="right", padx=6)
-        self.btn_reg.pack(side="right")
-        self.btn_update = ttk.Button(top, text="Aggiorna", style="Accent.TButton", command=self._do_update)   # visibile solo con una release piu' recente
+        # ordine a destra (da sinistra): Impostazioni, Registrazione, Aiuto, Report bug, lingua
+        ttk.Button(topR, text=("IT" if self.cfg.ui_lang == "en" else "EN"), width=3, command=self._toggle_lang).pack(side="right", padx=(4, 0))
+        ttk.Button(topR, text="Report bug", command=self._report_bug).pack(side="right", padx=(4, 0))
+        ttk.Button(topR, text="Aiuto", command=self._help).pack(side="right", padx=(4, 0))
+        self.btn_reg.pack(side="right", padx=(4, 0))
+        ttk.Button(topR, text="Impostazioni…", command=self._settings).pack(side="right")
+        # Buy me a coffee: al centro, piccolo
+        st = ttk.Style(self)
+        st.configure("Small.TButton", padding=(5, 1), font=("Segoe UI", 8))
+        pp = self._pp_img.subsample(1, 1) if self._pp_img else None
+        self.btn_coffee = ttk.Button(top, text="Buy me a coffee", image=pp, compound="left", style="Small.TButton",
+                                     command=self._donate)
+        self._pp_small = pp
+        top.bind("<Configure>", lambda e: self._place_coffee())
+        self.btn_update = ttk.Button(topR, text="Aggiorna", style="Accent.TButton", command=self._do_update)   # visibile solo con una release piu' recente
         self._update_info = None
-        ttk.Button(top, text="IT" if self.cfg.ui_lang == "en" else "EN", width=3, command=self._toggle_lang).pack(side="right")
 
         bar = ttk.Frame(self, padding=(10, 6, 10, 2))
         bar.pack(fill="x")
@@ -1273,7 +1447,7 @@ class App(tk.Tk):
         from .bands import EXTRA_PLAN
         self.band_btns = {}
         self._sel = None                 # unico pulsante verde: GEN HF
-        ttk.Label(bar, text="Banda").pack(side="left", padx=(0, 4))
+        ttk.Label(bar, text="Ham Band").pack(side="left", padx=(0, 4))
         self.band_var = tk.StringVar(value="")
         self.band_cb = ttk.Combobox(bar, textvariable=self.band_var, state="readonly", width=6,
                                     values=[n for n in BAND_ORDER if n not in EXTRA_PLAN])
@@ -1308,6 +1482,33 @@ class App(tk.Tk):
         ttk.Label(bar2, text="Marittimo").pack(side="left", padx=(14, 4))
         self.mar_cb.pack(side="left", padx=(0, 1))
         self.mar_cb.bind("<<ComboboxSelected>>", lambda e: self._navtex_pick(self.mar_var.get()))
+        # a destra della seconda riga: palette e frequenza del VFO (modificabile)
+        ttk.Label(bar2, text="MHz", style="Muted.TLabel").pack(side="right", padx=(2, 0))
+        self.vfo_var = tk.StringVar(value="")
+        self.vfo_e = tk.Entry(bar2, textvariable=self.vfo_var, width=11, justify="right", font=("Consolas", 12, "bold"),
+                              bg=PANEL2, fg="#ffffff", insertbackground="#ffffff", relief="flat", highlightthickness=1,
+                              highlightbackground=LINE, highlightcolor=ACCENT, disabledbackground=PANEL2, disabledforeground=MUTED)
+        self.vfo_e.pack(side="right")
+        self.vfo_e.bind("<Return>", self._vfo_apply)
+        self.vfo_e.bind("<KP_Enter>", self._vfo_apply)
+        self.vfo_e.bind("<Escape>", lambda e: (self._vfo_show(force=True), self.focus_set()))
+        self.vfo_e.bind("<FocusOut>", lambda e: self._vfo_show(force=True))
+        self._vfo_shown = None
+        ttk.Label(bar2, text="VFO").pack(side="right", padx=(10, 4))
+        self.pal_btn = ttk.Menubutton(bar2, text="Palette", width=8)
+        self.pal_menu = tk.Menu(self.pal_btn, tearoff=0, bg=PANEL2, fg=FG)
+        self.pal_btn["menu"] = self.pal_menu
+        self.pal_btn.pack(side="right", padx=(0, 6))
+        self.wf_pal_v = tk.StringVar(value=self.cfg.wf_palette)
+        self.pan_pal_v = tk.StringVar(value=self.cfg.pan_palette)
+        sub_w = tk.Menu(self.pal_menu, tearoff=0, bg=PANEL2, fg=FG)
+        for n in PALETTES:
+            sub_w.add_radiobutton(label=n, value=n, variable=self.wf_pal_v, command=self._palette_changed)
+        sub_p = tk.Menu(self.pal_menu, tearoff=0, bg=PANEL2, fg=FG)
+        for n in PAN_COLORS:
+            sub_p.add_radiobutton(label=n, value=n, variable=self.pan_pal_v, command=self._palette_changed)
+        self.pal_menu.add_cascade(label="Waterfall", menu=sub_w)
+        self.pal_menu.add_cascade(label="Panadapter", menu=sub_p)
         ttk.Label(bar2, text="HFDL").pack(side="left", padx=(14, 4))
         self.hfdl_btn = ttk.Menubutton(bar2, text="Scegli banda", width=14)
         self.hfdl_menu = tk.Menu(self.hfdl_btn, tearoff=0, bg=PANEL2, fg=FG, postcommand=self._hfdl_menu_fill)
@@ -1351,6 +1552,7 @@ class App(tk.Tk):
                                       bg="#2a3340", borderwidth=0)
         self.main_pw.pack(fill="both", expand=True, padx=10, pady=(4, 0))
         self.view = SpectrumView(self.main_pw, self._tune, self._motion)
+        self.view.set_palettes(self.cfg.wf_palette, self.cfg.pan_palette)
         self.view.on_context = self.open_decoder_at
         self.view.on_call_click = self._pick_call_on_spots
         self.view.call_label = self._call_label
@@ -1444,8 +1646,15 @@ class App(tk.Tk):
                            relief="flat", font=FONT_MONO, borderwidth=0)
         self.log.pack(fill="both", expand=True)
 
-        self.footer = ttk.Label(self, text="", style="Muted.TLabel", padding=(10, 0, 10, 6))
-        self.footer.pack(fill="x")
+        # barra di stato: stato connessione + log/Paesi a sinistra, nome, versione e autore a destra
+        sbar = ttk.Frame(self)
+        sbar.pack(fill="x", side="bottom", before=self.main_pw)
+        self.status = ttk.Label(sbar, text="", style="Muted.TLabel", padding=(10, 0, 6, 6))
+        self.status.pack(side="left")
+        ttk.Label(sbar, text=f"{self.brand[0]} {self.brand[1]} by IU4JNR", style="Muted.TLabel",
+                  padding=(6, 0, 10, 6)).pack(side="right")
+        self.footer = ttk.Label(sbar, text="", style="Muted.TLabel", padding=(6, 0, 6, 6))
+        self.footer.pack(side="left")
 
     # ------------------------------------------------------------ PACKET HF
     WIDE_HINT_HF = ("Packet AX.25 a 300 baud (AFSK 1600/1800 Hz, USB): sintonizza lo slice sulla frequenza, es. 14.103 MHz. "
@@ -1464,14 +1673,24 @@ class App(tk.Tk):
         ttk.Button(bar, text="Cancella", command=self._wide_clear).pack(side="right")
         cols = (("utc", "UTC", 56, "center"), ("kind", "Tipo", 56, "center"), ("freq", "kHz", 90, "e"),
                 ("id", "ID / Reg.", 110, "w"), ("text", "Contenuto", 760, "w"))
-        tv = ttk.Treeview(tab, columns=[c[0] for c in cols], show="headings", height=6)
+        # meta' scheda: tabella; meta' scheda: mappa HFDL con stazioni di terra e aeromobili
+        pw = tk.PanedWindow(tab, orient="vertical", sashwidth=6, sashrelief="flat", bg="#2a3340", borderwidth=0)
+        pw.pack(fill="both", expand=True)
+        upper = ttk.Frame(pw)
+        tv = ttk.Treeview(upper, columns=[c[0] for c in cols], show="headings", height=4)
         for c, t, w, a in cols:
             tv.heading(c, text=t)
             tv.column(c, width=w, anchor=a, stretch=(c == "text"))
-        sb = ttk.Scrollbar(tab, orient="vertical", command=tv.yview)
+        sb = ttk.Scrollbar(upper, orient="vertical", command=tv.yview)
         tv.configure(yscrollcommand=sb.set)
         tv.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
+        from .geo import grid_to_latlon
+        self.hfdl_map = HfdlMap(pw, home=grid_to_latlon(self.cfg.my_grid))
+        pw.add(upper, minsize=60, stretch="always")
+        pw.add(self.hfdl_map, minsize=80, stretch="always")
+        self._wide_pw = pw
+        self.after(400, lambda: self._wide_pw.sash_place(0, 0, max(80, self._wide_pw.winfo_height() // 2)) if self._wide_pw.winfo_height() > 200 else None)
         tv.tag_configure("PktHF", foreground="#e0b0ff")
         tv.tag_configure("HFDL", foreground="#7fd6ff")
         tv.tag_configure("RDS", foreground="#ffd479")
@@ -1535,6 +1754,7 @@ class App(tk.Tk):
     def _wide_clear(self):
         self.wide_tv.delete(*self.wide_tv.get_children())
         self.wide_rows.clear()
+        self.hfdl_map.clear()
 
     def _wide_item(self, it):
         if it.get("kind") == "WSPR":
@@ -1543,6 +1763,17 @@ class App(tk.Tk):
         vals = (time.strftime("%H:%M:%S", time.gmtime(it["time"])), it["kind"], f"{it['freq_khz']:.3f}", it["id"],
                 it["text"])
         tags = (it["kind"],) if it["ok"] else ("bad",)
+        if it.get("kind") == "HFDL":
+            try:
+                if it.get("gs") is not None:
+                    self.hfdl_map.heard_gs(it["gs"], it["time"])
+                if it.get("lat") is not None:
+                    m = re.search(r"AC (\S+)", it.get("id", ""))
+                    lab = it.get("flight") or (m.group(1) if m else "?")
+                    self.hfdl_map.add_position(lab, lab, it["lat"], it["lon"], it["time"])
+                self.hfdl_map.redraw()
+            except Exception:
+                pass
         iid = self.wide_rows.get(it["key"])
         if iid and tv.exists(iid):
             tv.item(iid, values=vals, tags=tags)
@@ -1897,6 +2128,89 @@ class App(tk.Tk):
         if self.ctl.connected:
             self.ctl.apply_config()
 
+    # ---- VFO modificabile
+    @staticmethod
+    def parse_freq_khz(text):
+        """Testo digitato -> kHz. Interi = kHz; con decimali: < 1000 = MHz, altrimenti kHz; suffissi k/khz/m/mhz/hz."""
+        t = (text or "").strip().lower().replace(",", ".").replace(" ", "")
+        mult = None
+        for suf, m in (("mhz", 1000.0), ("khz", 1.0), ("hz", 0.001), ("m", 1000.0), ("k", 1.0)):
+            if t.endswith(suf):
+                t, mult = t[:-len(suf)], m
+                break
+        v = float(t)
+        if mult is not None:
+            return v * mult
+        if "." in t and v < 1000.0:
+            return v * 1000.0
+        return v
+
+    def _vfo_show(self, force=False):
+        """Aggiorna il campo con la frequenza dello slice (non mentre lo si sta modificando)."""
+        try:
+            if not force and self.focus_get() is self.vfo_e:
+                return
+            if not self.ctl.connected:
+                txt = ""
+                self.vfo_e.configure(state="disabled")
+            else:
+                self.vfo_e.configure(state="normal")
+                v = self.ctl.slice_freqs_hz()
+                txt = f"{v[0] / 1e6:.6f}" if v else ""
+            if txt != self.vfo_var.get():
+                self.vfo_var.set(txt)
+        except Exception:
+            pass
+
+    def _vfo_apply(self, ev=None):
+        if not self.ctl.connected:
+            return "break"
+        try:
+            khz = self.parse_freq_khz(self.vfo_var.get())
+            if not (1.0 <= khz <= 6_000_000.0):
+                raise ValueError
+        except ValueError:
+            self._log("Frequenza non valida (es. 14.074 = MHz, oppure 7050k)")
+            self._vfo_show(force=True)
+            return "break"
+        threading.Thread(target=lambda: self.ctl.tune(khz, force=True), daemon=True).start()
+        self._log(f"VFO: sintonia su {khz / 1000:.6f} MHz")
+        self.focus_set()
+        return "break"
+
+    # ---- palette
+    def _palette_changed(self):
+        self.cfg.wf_palette = self.wf_pal_v.get()
+        self.cfg.pan_palette = self.pan_pal_v.get()
+        self.cfg.save()
+        self.view.set_palettes(self.cfg.wf_palette, self.cfg.pan_palette)
+
+    # ---- Report bug
+    def _report_bug(self):
+        import platform
+        import urllib.parse
+        import webbrowser
+        body = (f"Versione: {self.brand[1]}\nClient: {self.cfg.client}\nSistema: {platform.platform()}\n\n"
+                "Descrizione del problema:\n\n\nPassi per riprodurlo:\n\n")
+        q = urllib.parse.urlencode({"title": f"[{self.brand[1]}] ", "body": body})
+        try:
+            webbrowser.open("https://github.com/IU4JNR/SDR-MultiMode-decoder/issues/new?" + q)
+        except Exception:
+            pass
+
+    # ---- Buy me a coffee al centro della barra
+    def _place_coffee(self):
+        try:
+            top = self.btn_coffee.master
+            W = top.winfo_width()
+            w = self.btn_coffee.winfo_reqwidth()
+            lo = self._topL.winfo_reqwidth() + 14
+            hi = W - self._topR.winfo_reqwidth() - w - 14
+            x = max(lo, min((W - w) // 2, hi))
+            self.btn_coffee.place(x=x, y=(top.winfo_height() - self.btn_coffee.winfo_reqheight()) // 2)
+        except Exception:
+            pass
+
     def _toggle_lang(self):
         """Cambia la lingua di menu e guida (si applica al riavvio del programma)."""
         new = "it" if self.cfg.ui_lang == "en" else "en"
@@ -2036,6 +2350,17 @@ class App(tk.Tk):
             for f in freqs:
                 sub.add_command(label=f"{tr('Solo')} {f / 1000:.3f} MHz", command=lambda k=f: self._hfdl_pick(float(k)))
             m.add_cascade(label=f"{band} ({len(freqs)})", menu=sub)
+        m.add_separator()
+        m.add_command(label=tr("Registra 60 s del segnale HFDL (diagnosi)…"), command=self._hfdl_record)
+
+    def _hfdl_record(self):
+        """Registra 60 s di I/Q del canale HFDL (WAV stereo I/Q) in %APPDATA%: serve per analizzare un segnale reale."""
+        eng = getattr(self.ctl, "engine", None)
+        if not self.ctl.connected or eng is None or not hasattr(eng, "request_hfdl_rec"):
+            messagebox.showinfo(APP_NAME, tr("Collegati alla radio e scegli un canale HFDL prima di registrare."))
+            return
+        eng.request_hfdl_rec(60)
+        self._log("HFDL: registrazione di 60 s richiesta; il file WAV verra' salvato nella cartella di configurazione")
 
     def _hfdl_pick_multi(self, center_hz, chans):
         """HFDL a piu' canali insieme: centro IQ nella finestra, USB, solo il decoder HFDL."""
@@ -2799,6 +3124,7 @@ class App(tk.Tk):
                 vsnap, vrows = self.ctl.view_snapshot(snap) if hasattr(self.ctl, "view_snapshot") else (snap, None)
                 rows = eng.drain_rows()
                 self.view.dbm_offset = float(getattr(self.cfg, "dbm_offset", 0.0))
+                self._vfo_show()
                 self.view.update(vsnap, rows if vrows is None else vrows)
                 self._fill_channels(snap)
                 self.range_lbl.configure(

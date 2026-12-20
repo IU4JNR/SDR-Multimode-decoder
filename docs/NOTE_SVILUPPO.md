@@ -21,6 +21,9 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.6
+GUI: HfdlMap (mappa con worldmap.LAND da Natural Earth 1:110m semplificato, stazioni da hfdl_systable.SYSTABLE v52 di dumphfdl), VFO Entry (App.parse_freq_khz, tune(force=True)), PALETTES/PAN_COLORS, scala dBm in SpectrumView._draw_spec, barra di stato in basso, Report bug. HFDL: diagnosi ogni 30 s (_hfdl_diag), gemello con I/Q invertiti, IqRecorder + request_hfdl_rec, find_position, campo gs. Test: test_systable_and_position, test_inverted_iq_and_recording, catena SDRconnect.
+
 ## 1.5
 HFDL multicanale: cfg.hfdl_chans, hfdl_windows()/parse_chans() in hfdl.py, WideEngine._hfdl con dict di HfdlChannel (uno per canale, stessa banda IQ), preset_hfdl_multi nei controller, menu con postcommand (finestre secondo la banda IQ). Test: test_multichannel.
 

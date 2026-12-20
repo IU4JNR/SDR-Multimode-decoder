@@ -514,6 +514,7 @@ class WideEngine:
         self.hfdl = None
         self.hfdl_key = None
         self.hfdl_multi = {}
+        self.hfdl_inv = {}
         self.hfdl_mkey = None
 
     def start(self):
@@ -582,7 +583,7 @@ class WideEngine:
             self._hfdl(x, center, vfo)
         else:
             self.hfdl = None
-            self.hfdl_multi, self.hfdl_mkey = {}, None
+            self.hfdl_multi, self.hfdl_inv, self.hfdl_mkey = {}, {}, None
         if getattr(self.cfg, "mode_wspr", False):
             self._wspr(x, center, vfo)
         else:
@@ -711,51 +712,128 @@ class WideEngine:
         self.stats["hfpacket"] = self.hfp.stats["good"]
 
     def _hfdl(self, x, center, vfo):
-        """HFDL: dial USB = VFO (frequenza assegnata); la portante sta 1440 Hz sopra, segnale di circa 3 kHz."""
+        """HFDL: dial USB = VFO (frequenza assegnata); la portante sta 1440 Hz sopra, segnale di circa 3 kHz.
+        Ogni canale ha un gemello che ascolta con gli I/Q invertiti (spettro speculare): decodifica solo quello giusto."""
         from .hfdl import HfdlChannel, CARRIER_OFFSET_HZ, parse_chans
         fs = self.fs
         chans = parse_chans(getattr(self.cfg, "hfdl_chans", ""))
         if chans:                                                   # piu' canali insieme nella stessa banda IQ
             self.hfdl = None
             if center is None or fs < 10800.0:
-                self.hfdl_multi = {}
+                self.hfdl_multi, self.hfdl_inv = {}, {}
                 return
             key = (center, fs, tuple(chans))
             if self.hfdl_mkey != key:
                 self.hfdl_mkey = key
                 half = fs / 2 - 1600.0
-                self.hfdl_multi, out = {}, []
+                self.hfdl_multi, self.hfdl_inv, out = {}, {}, []
                 for k in chans:
                     hz = k * 1000.0
                     if abs(hz + CARRIER_OFFSET_HZ - center) <= half:
                         self.hfdl_multi[k] = HfdlChannel(fs, hz - center, lambda d, f=hz: self._hfdl_msg(f, d), self.log)
+                        self.hfdl_inv[k] = HfdlChannel(fs, hz - center, lambda d, f=hz: self._hfdl_msg(f, d, True), self.log, invert=True)
                     else:
                         out.append(k)
                 self.log(f"HFDL: {len(self.hfdl_multi)} canali in ascolto contemporaneo"
                          + (f"; {len(out)} fuori dalla banda IQ ({', '.join(f'{k:g}' for k in out)} kHz)" if out else ""))
-            for ch in self.hfdl_multi.values():
+            for ch in list(self.hfdl_multi.values()) + list(self.hfdl_inv.values()):
                 ch.feed(x)
-            self.stats["hfdl"] = sum(c.stats["good"] for c in self.hfdl_multi.values())
+            self._hfdl_diag(list(self.hfdl_multi.values()) + list(self.hfdl_inv.values()))
+            self.stats["hfdl"] = sum(c.stats["good"] for c in list(self.hfdl_multi.values()) + list(self.hfdl_inv.values()))
+            self._hfdl_record(x, fs, [(k * 1000.0 - center, k) for k in self.hfdl_multi])
             return
-        self.hfdl_multi, self.hfdl_mkey = {}, None
+        if self.hfdl_multi:                                         # si arriva da una scelta a piu' canali
+            self.hfdl_multi, self.hfdl_inv, self.hfdl_mkey, self.hfdl = {}, {}, None, None
         if vfo is None or vfo >= 30e6 or abs(vfo + CARRIER_OFFSET_HZ - center) > fs / 2 - 1600.0 or fs < 10800.0:
-            self.hfdl = None
+            self.hfdl, self.hfdl_inv = None, {}
+            now = time.time()
+            if now - getattr(self, "_hfdl_warn", 0.0) > 30.0:
+                self._hfdl_warn = now
+                why = ("manca la frequenza del VFO" if vfo is None else "il VFO e' sopra 30 MHz" if vfo >= 30e6 else
+                       "banda IQ troppo stretta (servono almeno 10,8 kHz)" if fs < 10800.0 else
+                       f"il segnale (VFO+1440 Hz = {(vfo + CARRIER_OFFSET_HZ) / 1e3:.1f} kHz) e' fuori dalla banda IQ "
+                       f"centrata su {center / 1e3:.1f} kHz di +-{(fs / 2 - 1600.0) / 1e3:.1f} kHz")
+                self.log("HFDL: nessun canale in ascolto: " + why)
             return
         key = (center, round(vfo / 50.0))
         if self.hfdl is None or self.hfdl_key != key:
             self.hfdl_key = key
             self.hfdl = HfdlChannel(fs, vfo - center, lambda d, f=vfo: self._hfdl_msg(f, d), self.log)
+            self.hfdl_inv = {0: HfdlChannel(fs, vfo - center, lambda d, f=vfo: self._hfdl_msg(f, d, True), self.log, invert=True)}
+            self.log(f"HFDL: in ascolto su {vfo / 1e3:.3f} kHz (USB), banda IQ {fs / 1e3:g} kS/s; "
+                     "ogni 30 s il Log riassume i segnali rilevati")
         self.hfdl.feed(x)
-        self.stats["hfdl"] = self.hfdl.stats["good"]
+        for ch in self.hfdl_inv.values():
+            ch.feed(x)
+        self._hfdl_diag([self.hfdl] + list(self.hfdl_inv.values()))
+        self.stats["hfdl"] = self.hfdl.stats["good"] + sum(c.stats["good"] for c in self.hfdl_inv.values())
+        self._hfdl_record(x, fs, [(vfo - center, vfo / 1000.0)])
 
-    def _hfdl_msg(self, f, d):
+    def request_hfdl_rec(self, seconds=60):
+        """Chiede la registrazione di `seconds` secondi di segnale HFDL (per la diagnosi); il file e' in %APPDATA%."""
+        self.hfdl_rec_req = float(seconds)
+
+    def _hfdl_record(self, x, fs, chans):
+        from .hfdl import IqRecorder
+        from .config import config_dir
+        rec = getattr(self, "hfdl_rec", None)
+        if rec is None and getattr(self, "hfdl_rec_req", 0.0) > 0.0 and chans:
+            off, khz = chans[0]
+            if len(chans) > 1:                                         # piu' canali: quello con la correlazione piu' alta
+                allch = {**{k: c for k, c in self.hfdl_multi.items()}}
+                off, khz = max(chans, key=lambda t: allch[t[1]].stats["peak"] if t[1] in allch else 0.0)
+            import os
+            path = os.path.join(config_dir(), time.strftime(f"hfdl_{khz:.0f}kHz_%Y%m%d_%H%M%S.wav"))
+            try:
+                rec = self.hfdl_rec = IqRecorder(fs, off, self.hfdl_rec_req, path, khz)
+                self.log(f"HFDL: registrazione di {self.hfdl_rec_req:g} s su {khz:.0f} kHz in corso: {path}")
+            except OSError as e:
+                self.log(f"HFDL: registrazione non possibile: {e}")
+            self.hfdl_rec_req = 0.0
+        if rec is not None:
+            rec.feed(x)
+            if rec.done:
+                self.log(f"HFDL: registrazione salvata ({rec.n / rec.RATE:.0f} s, {rec.n * 8 / 1e6:.1f} MB): {rec.path}")
+                self.hfdl_rec = None
+
+    def _hfdl_msg(self, f, d, inv=False):
+        if inv and not getattr(self, "_hfdl_inv_noted", False):
+            self._hfdl_inv_noted = True
+            self.log("HFDL: segnale decodificato con I/Q INVERTITI (spettro speculare): il flusso IQ del ricevitore e' invertito")
         key = ("HFDL", f, d["time"], d["who"], d["text"][:40])
         extra = f"  [{d['bps']} bit/s{' 2 slot' if d.get('double') else ''}"
         if d.get("snr") is not None:
             extra += f", SNR {d['snr']:.0f} dB"
         extra += "]"
-        self.on_item(dict(kind="HFDL", key=key, time=d["time"], freq_khz=f / 1000.0, id=d["who"],
-                          text=f"{d['kind']}: {d['text']}{extra}", ok=True))
+        from .hfdl import find_position
+        it = dict(kind="HFDL", key=key, time=d["time"], freq_khz=f / 1000.0, id=d["who"],
+                  text=f"{d['kind']}: {d['text']}{extra}", ok=True, gs=d.get("gs"))
+        pos = find_position(d["text"])
+        if pos:
+            it["flight"], it["lat"], it["lon"] = pos
+        self.on_item(it)
+
+    def _hfdl_diag(self, chans):
+        """Ogni 30 s nel Log: quanti segnali HFDL sono stati rilevati; aiuta a capire se manca il segnale o la decodifica."""
+        now = time.time()
+        if now - getattr(self, "_hfdl_t", 0.0) < 30.0:
+            return
+        first = getattr(self, "_hfdl_t", 0.0) == 0.0
+        self._hfdl_t = now
+        if first:
+            return
+        tot = dict(detect=0, good=0, bad=0)
+        peak = 0.0
+        for c in chans:
+            for k in tot:
+                tot[k] += c.stats[k]
+            peak = max(peak, c.stats["peak"])
+            c.stats["peak"] = 0.0
+        if tot["detect"] == 0:
+            self.log(f"HFDL: nessun segnale riconosciuto in {len(chans)} canale/i (correlazione massima {peak:.2f}, soglia 0.50). "
+                     "Verifica: USB sulla frequenza assegnata, antenna HF, ora del giorno (di notte meglio le bande basse)")
+        else:
+            self.log(f"HFDL: rilevati {tot['detect']}, decodificati {tot['good']}, FCS errato {tot['bad']} (correlazione massima {peak:.2f})")
 
     def _wspr(self, x, center, vfo):
         """WSPR: dial = VFO (USB); i segnali stanno 1400-1600 Hz sopra, centro audio a 1500 Hz."""
