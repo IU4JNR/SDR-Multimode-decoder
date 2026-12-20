@@ -14,7 +14,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.23" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.24" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -257,6 +257,27 @@ app._wide_item(dict(kind="ACARS", key=("ACARS", 1, 1.0), time=1.0, freq_khz=1315
 assert len(app.vuhf_tv.get_children()) == 2 and len(app.wide_tv.get_children()) == 1
 app._hf_clear(); app._vuhf_clear(); app._wspr_clear(); app.update()
 assert not app.wspr_map.st and not app.vuhf_tv.get_children()
+# EiBi: nome della stazione su cursore, VFO, canali attivi, marcatori sul panadapter; impostazione tutte/attive
+from flexcw import eibi as _eb
+_rows = ["6070;0000-2400;;D;Deutsche Welle;G;Eu;;1;;", "6200;0000-0001;;X;Mai in onda;E;Eu;;1;;"]
+_rows += [f"{20000 + i};0000-2400;;X;R{i};E;Eu;;1;;" for i in range(1100)]
+_eb.DB.load_text("kHz;Time(UTC);Days\n" + "\n".join(_rows) + "\n", "t.csv")
+app.cfg.eibi_enabled, app.cfg.eibi_mode = True, "attive"
+app._motion(6070.3)
+assert "Deutsche Welle" in app.cursor_lbl.cget("text"), app.cursor_lbl.cget("text")
+app._motion(6200.0)
+assert "Mai in onda" not in app.cursor_lbl.cget("text")                       # solo attive
+app.cfg.eibi_mode = "tutte"
+app._motion(6200.0)
+assert "Mai in onda" in app.cursor_lbl.cget("text") and "0000-0001" in app.cursor_lbl.cget("text")
+app.cfg.eibi_mode = "attive"
+assert [m[1] for m in app._eibi_marks(6000.0, 6100.0)] == ["Deutsche Welle G > Eu"]
+assert app._eibi_marks(0.0, 30000.0) == []                                     # intervallo troppo largo: nessun marcatore
+app.cfg.eibi_enabled = False
+app._motion(6070.3)
+assert "Deutsche Welle" not in app.cursor_lbl.cget("text") and app._eibi_marks(6000.0, 6100.0) == []
+app.cfg.eibi_enabled = True
+_eb.DB.entries, _eb.DB.keys = [], []
 app._band("40m"); app.update()
 assert app.wspr_var.get() == "Scegli banda" and not app.cfg.mode_wspr
 print("WSPR GUI OK")

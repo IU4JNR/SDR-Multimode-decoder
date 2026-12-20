@@ -175,6 +175,7 @@ class SpectrumView(ttk.Frame):
         super().__init__(master)
         self.on_tune, self.on_motion = on_tune, on_motion
         self.rbn_marks = []
+        self.eibi_fn = None           # callback(lo_khz, hi_khz) -> [(kHz, testo, in_onda)]: emittenti broadcast EiBi
         self.hfdl_bands = []          # HFDL multicanale: (f_basso, f_alto) Hz di ogni canale pubblicato
         self.lut = LUT
         self.pan_col = ACCENT
@@ -544,6 +545,20 @@ class SpectrumView(ttk.Frame):
             if x - last_x >= 56:
                 last_x = x
                 cv.create_text(x + 2, bot - 22, text=call, fill=GOOD, font=FONT_S, anchor="nw")
+        if self.eibi_fn is not None:                              # emittenti broadcast (EiBi): nome sopra il panadapter
+            try:
+                marks = self.eibi_fn(lo / 1000.0, hi / 1000.0)
+            except Exception:
+                marks = []
+            lastx = [-999.0, -999.0]
+            for k, txt, act in marks[:60]:
+                x = self._x(k * 1000.0)
+                row = 0 if x - lastx[0] >= 90 else 1 if x - lastx[1] >= 90 else None
+                col = "#7fb0ff" if act else "#4d6482"
+                cv.create_line(x, top - 8, x, top - 3, fill=col)
+                if row is not None:
+                    lastx[row] = x
+                    cv.create_text(x + 2, 4 + 13 * row, text=txt[:22], fill=col, font=FONT_S, anchor="nw")
         if self.zoom:
             fl, fh = self.full
             cv.create_text(W - 6, 6, text=f"Zoom ×{(fh - fl) / (hi - lo):.1f}", fill=WARN,
@@ -1166,6 +1181,16 @@ class SettingsDialog(tk.Toplevel):
         cbw.bind("<<ComboboxSelected>>", _pal_apply)
         cbp.bind("<<ComboboxSelected>>", _pal_apply)
         self._row(f, 12, "Correzione livello (dB)", "dbm_offset", hint="dBFS del panadapter + correzione = dBm mostrati")
+        self._check(f, 18, "EiBi: mostra le emittenti broadcast (nome sotto VFO e cursore, sul panadapter, nei canali attivi)", "eibi_enabled")
+        self._row(f, 19, "EiBi: emissioni mostrate", "eibi_mode", ["attive", "tutte"],
+                  hint="attive = solo quelle in onda ora (UTC); tutte = anche le altre, con l'orario")
+        self._check(f, 20, "EiBi: scarta le portanti fantasma PSK/RTTY sulle frequenze di emittenti broadcast in onda", "eibi_filter")
+        ttk.Button(f, text="Aggiorna il calendario EiBi ora", command=lambda: self.app._eibi_start(force=True)).grid(
+            row=21, column=0, sticky="w", pady=(6, 0))
+        from . import eibi as _eb
+        ttk.Label(f, text=(f"EiBi caricato: {_eb.DB.source}, {len(_eb.DB)} emissioni" if len(_eb.DB) else
+                           "EiBi non ancora scaricato (download automatico all'avvio, file conservato)"),
+                  style="Muted.TLabel").grid(row=21, column=1, columnspan=2, sticky="w", padx=8, pady=(6, 0))
         self._row(f, 6, "Durata massima spot (min, 0 = illimitata)", "spot_max_age",
                   hint="elenco e radio; poi lo spot sparisce")
         self._check(f, 7, "Inverti I/Q (se i segnali sono specchiati)", "invert_iq")
@@ -1551,6 +1576,8 @@ class App(tk.Tk):
         self._log(f"Paesi: {self.dxcc.source} ({self.dxcc.count} entità)")
         if self.cfg.check_updates and not os.environ.get("FMD_NO_UPDATE_CHECK"):
             self.after(2500, self._check_update_async)
+        self.view.eibi_fn = self._eibi_marks
+        self._eibi_start()
         if self.cfg.ask_client and not os.environ.get("FMD_NO_STARTUP_DIALOG"):
             self.after(400, lambda: ClientChoiceDialog(self))
         self._apply_client_ui()
@@ -1821,11 +1848,11 @@ class App(tk.Tk):
 
         tab2 = ttk.Frame(nb)
         nb.add(tab2, text="Canali attivi")
-        cols = ("freq", "call", "mode", "afc", "snr", "wpm", "q", "text")
+        cols = ("freq", "call", "mode", "afc", "snr", "wpm", "q", "eibi", "text")
         self.ch_tv = ttk.Treeview(tab2, columns=cols, show="headings")
         for c, t, w, a in (("freq", "kHz", 90, "e"), ("call", "Call", 100, "center"), ("mode", "Modo", 80, "center"),
                            ("afc", "AFC Δf Hz", 80, "center"), ("snr", "dB", 50, "center"), ("wpm", "WPM/Bd", 60, "center"), ("q", "Qualità", 70, "center"),
-                           ("text", "Testo decodificato", 900, "w")):
+                           ("eibi", "Stazione (EiBi)", 150, "w"), ("text", "Testo decodificato", 900, "w")):
             self.ch_tv.heading(c, text=t)
             self.ch_tv.column(c, width=w, anchor=a, stretch=(c == "text"))
         self.ch_tv.pack(fill="both", expand=True)
@@ -2540,11 +2567,17 @@ class App(tk.Tk):
         try:
             from .modeid import classify
             vfo = self.view.vfo_hz
+            st = ""
+            try:
+                st = self._eibi_text(vfo / 1000.0, 1.0) if vfo else ""
+            except Exception:
+                pass
             if not vfo or vfo >= 30e6 or not snap:
-                self.sig_var.set("")
+                self.sig_var.set(st)
                 return
             lab, det = classify(snap["spec"], snap["df"], snap["center"], vfo, snap.get("channels"))
-            self.sig_var.set(f"{tr('Segnale')}: {tr(lab)}" if lab else "")
+            txt = f"{tr('Segnale')}: {tr(lab)}" if lab else ""
+            self.sig_var.set(f"{txt}   {st}".strip() if st else txt)
         except Exception:
             self.sig_var.set("")
 
@@ -2850,8 +2883,54 @@ class App(tk.Tk):
         self._log(f"Autotune: {khz:.2f} -> {best[1] / 1000.0:.3f} kHz")
         return best[1] / 1000.0
 
+    # ---- EiBi: emittenti broadcast
+    def _eibi_start(self, force=False):
+        """Carica il calendario EiBi conservato e, se serve, lo scarica in background (e lo conserva)."""
+        from . import eibi
+
+        def work():
+            try:
+                got = eibi.load_best(eibi.DB)
+                if got:
+                    self.q.put(("eibi", f"EiBi: {len(eibi.DB)} emissioni da {os.path.basename(got[1])}"))
+                nodl = os.environ.get("FMD_NO_UPDATE_CHECK") or not self.cfg.eibi_enabled
+                if force or (not nodl and eibi.needs_download()):
+                    r = eibi.download()
+                    if r and eibi.load_best(eibi.DB):
+                        self.q.put(("eibi", f"EiBi: scaricato {os.path.basename(r[1])}, {len(eibi.DB)} emissioni (conservato)"))
+                    elif not r:
+                        self.q.put(("eibi", "EiBi: download non riuscito" + ("; uso il file conservato" if got else "")
+                                    + "; riprovo piu' tardi"))
+            except Exception as e:
+                self.q.put(("eibi", f"EiBi: errore {e}"))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _eibi_hits(self, khz, tol=1.0):
+        from . import eibi
+        if not self.cfg.eibi_enabled or not len(eibi.DB):
+            return []
+        return eibi.DB.lookup(khz, tol=tol, active_only=(self.cfg.eibi_mode != "tutte"))
+
+    def _eibi_text(self, khz, tol=1.0):
+        from . import eibi
+        h = self._eibi_hits(khz, tol)
+        return eibi.describe_hits(h) if h else ""
+
+    def _eibi_marks(self, lo_khz, hi_khz):
+        """Marcatori sul panadapter: [(kHz, testo)] delle emissioni nell'intervallo visibile."""
+        from . import eibi
+        if not self.cfg.eibi_enabled or not len(eibi.DB) or hi_khz - lo_khz > 600.0:
+            return []
+        return [(k, eibi.DB.describe(e, act), act)
+                for k, e, act in eibi.DB.in_range(lo_khz, hi_khz, active_only=(self.cfg.eibi_mode != "tutte"))]
+
     def _motion(self, khz):
-        self.cursor_lbl.configure(text=f"{khz:,.2f} kHz".replace(",", " "))
+        txt = f"{khz:,.2f} kHz".replace(",", " ")
+        try:
+            st = self._eibi_text(khz, 1.5)
+        except Exception:
+            st = ""
+        self.cursor_lbl.configure(text=txt + (f"   {st}" if st else ""))
 
     def _set_status(self):
         if self.ctl.connected:
@@ -3455,6 +3534,8 @@ class App(tk.Tk):
                 elif kind == "upderr":
                     self.btn_update.configure(state="normal", text=self._L(f"Aggiorna a {self._update_info['version']}", f"Update to {self._update_info['version']}"))
                     messagebox.showerror(self._L("Aggiornamento", "Update"), self._L(f"Download non riuscito: {val}", f"Download failed: {val}"))
+                elif kind == "eibi":
+                    self._log(val)
                 elif kind == "wide":
                     self._wide_item(val)
                 elif kind == "rbn":
@@ -3561,8 +3642,12 @@ class App(tk.Tk):
         except (tk.TclError, ValueError):
             ncar = 120
         for c in sorted(snap["channels"], key=lambda c: c["freq"]):
+            try:
+                st = self._eibi_text(c["freq"] / 1000.0, 1.0)
+            except Exception:
+                st = ""
             tv.insert("", "end", values=(f"{c['freq'] / 1000:.2f}", c["call"], c.get("mode", "CW"), f"{c.get('drift', 0):+.0f}", f"{c['snr']:.0f}",
-                                         f"{c['wpm']:.0f}", f"{c['good'] * 100:.0f}%", c["text"].strip()[-ncar:]))
+                                         f"{c['wpm']:.0f}", f"{c['good'] * 100:.0f}%", st, c["text"].strip()[-ncar:]))
 
 
 def main(edition="flex"):

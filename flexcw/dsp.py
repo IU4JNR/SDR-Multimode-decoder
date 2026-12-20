@@ -610,6 +610,16 @@ class SkimmerEngine:
         den = y0 - 2 * y1 + y2
         return b + (0.0 if den == 0 else float(np.clip(0.5 * (y0 - y2) / den, -0.5, 0.5)))
 
+    def _eibi_block(self, f_hz):
+        """True se f_hz cade (entro 1 kHz) su un'emissione broadcast EiBi in onda ora: li' PSK/RTTY sono portanti fantasma."""
+        if not getattr(self.cfg, "eibi_filter", False):
+            return False
+        try:
+            from .eibi import DB
+            return len(DB) > 0 and DB.active_near(f_hz / 1000.0, 1.0)
+        except Exception:
+            return False
+
     def _detect_dig(self, a, nf, mx, thr):
         rtty, p31, p63, amtor, pactor = self._dig_modes()
         dsc = bool(getattr(self.cfg, "mode_dsc", False))
@@ -672,6 +682,8 @@ class SkimmerEngine:
             b = int(b)
             if b in used or any(abs(b - k) <= 2 for k in self.ignored):
                 continue
+            if self._eibi_block(self.center + (b - N // 2) * self.df):
+                continue                               # portante di un'emittente broadcast in onda (EiBi)
             if any(c.mode != "CW" and c.bin - 2 <= b <= (c.bin2 if c.bin2 is not None else c.bin) + 2
                    for c in self.channels.values()):
                 continue

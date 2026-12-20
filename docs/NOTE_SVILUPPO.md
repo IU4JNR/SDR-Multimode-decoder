@@ -21,6 +21,13 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.24
+
+- `flexcw/eibi.py`: `parse` (CSV a `;`, tollerante), `EibiDB` (ricerca per frequenza con bisect, `is_active` con giorni, ore, mezzanotte e date non ambigue), `season_tag`/`prev_season_tag`, `download` (http poi https, verifica >= 1000 righe, scrittura atomica, ritenzione 2 file <= stagione corrente, fallback sulla stagione precedente), `needs_download` (stagione corrente assente o > 14 giorni, mai prima di 6 h dall'ultimo tentativo; stato in `eibi/meta.json`). `DB` condiviso.
+- gui.py: `_eibi_start` (thread; `FMD_NO_UPDATE_CHECK` disattiva il download), `_eibi_text`, `_eibi_marks`, `View.eibi_fn` (marcatori sul panadapter), colonna `eibi` nei Canali attivi, Impostazioni (`eibi_enabled`, `eibi_mode`, `eibi_filter`).
+- dsp.py: `_eibi_block` in `_detect_dig` (candidati entro 1 kHz da un'emissione in onda).
+- Il formato e l'URL (`http://www.eibispace.de/dx/sked-b26.csv`) NON sono stati verificati su un file reale (rete del sandbox limitata): `tests/test_eibi.py` usa dati sintetici nel formato descritto.
+
 ## 1.23
 
 - `flexcw/hfview.py` (`HfStreams`, senza GUI): flussi per (modo, frequenza al decimo di kHz) dai canali dello snapshot (NAVTEX/DSC/PACTOR/AMTOR/SITOR) e dai messaggi `PktHF`; 4 riquadri stabili, scadenza 180 s, Packet HF con punteggio nominale 10. Test `tests/test_hfview.py`.

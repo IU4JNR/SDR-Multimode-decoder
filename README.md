@@ -1,4 +1,4 @@
-# SDR Multimode Decoder (SDR MM Dec v. 1.23)
+# SDR Multimode Decoder (SDR MM Dec v. 1.24)
 
 Decodificatore multimodo e skimmer per radio **FlexRadio serie 6000/8000**, tramite **SmartSDR API** (TCP 4992) e flusso **DAX IQ** (VITA-49 su UDP, fino a 192 kHz). Riceve in HF e 6 m.
 È la versione per Flex di [SDRConnect MM Decoder](https://github.com/IU4JNR/MMSKM).
@@ -54,6 +54,14 @@ Multimode decoder and skimmer for **FlexRadio 6000/8000** radios over the **Smar
 
 ## HFDL (v. 1.4, più canali dalla 1.5)
 **Dalla 1.5** il menu HFDL ha la voce *Tutti insieme* per banda: ascolto simultaneo di tutti i canali che stanno nella banda IQ (finestre di circa 190 kHz con SDRconnect). Decoder **HFDL** (ACARS aeronautico in HF) a un canale per volta: menu **HFDL** nella barra, bande 3–21 MHz, USB sulla frequenza assegnata (portante +1440 Hz); BPSK 300/600, QPSK 1200, 8PSK 1800 bit/s. Verificato solo con segnali sintetici (mai con HFDL reale). Dalla 1.6: elenco frequenze e stazioni dalla tabella ufficiale v52 di dumphfdl (GPL-3), mappa del mondo con stazioni di terra e aerei, diagnosi nel Log ogni 30 s, ascolto anche con I/Q invertiti, registrazione di 60 s del segnale per l'analisi.
+
+## Novità 1.24
+
+- **EiBi (calendario delle emittenti broadcast in onde corte, eibispace.de).** Il file della stagione (`sked-b26.csv`, `sked-a27.csv`, …) si **scarica da solo** all'avvio, si **conserva** in `%APPDATA%\SDRMultimodeDecoder\eibi` e si usa anche offline; si riscarica se manca quello della stagione corrente (se la nuova stagione non è ancora pubblicata usa la precedente) o ha più di 2 settimane, al massimo ogni 6 ore. Restano i 2 file più recenti. Pulsante «Aggiorna il calendario EiBi ora» nelle Impostazioni.
+- Dove compare il nome della stazione (nome, lingua, destinazione): accanto alla **frequenza del cursore** e a **Segnale** (sotto il VFO), sul **panadapter** (etichette azzurre sopra lo spettro, quando la banda visibile è stretta, fino a 600 kHz), nella nuova colonna **Stazione (EiBi)** dei Canali attivi.
+- **Impostazioni → Generale**: mostra EiBi sì/no; **emissioni mostrate «attive» (solo quelle in onda ora, UTC) o «tutte»** (anche le altre, con l'orario); scarto delle portanti fantasma.
+- **Filtro antifalsi**: le portanti PSK/RTTY rilevate entro 1 kHz da un'emissione broadcast in onda non diventano canali. Non tocca i canali fissi NAVTEX/DSC né quelli aperti a mano.
+- Il formato è stato scritto dalla documentazione che conosco del file EiBi (campi separati da `;`, `HHMM-HHMM`, giorni `1245`/`Mo-Fr`): le date di inizio/fine ambigue (es. `0301`) vengono ignorate. Non ho potuto scaricare il file vero da dove lavoro, quindi il primo scaricamento reale va controllato nel Log («EiBi: scaricato …»).
 
 ## Novità 1.23
 
