@@ -21,6 +21,10 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.15
+- `_check_dig`: canali RTTY entro 0,7 kHz da una frequenza NAVTEX (con `mode_amtor`) trattati come `nav` (prova 120 s, esenti da `_ghost`) anche prima dell'aggancio SITOR-B. Causa: log utente 1.13, "Scartato RTTY a 8416.50 kHz: nessun testo in 12 s". Test `tests/test_navtex.py::late_lock`.
+- Aperto: falsi PSK63/PSK31 su spur fissi (4164, 4179.11, 4229.00, 4260-4263 kHz; 8409-8411, 8464-8466 kHz) nel log SDRconnect/TCI: da trattare se richiesto.
+
 ## 1.14
 - HFDL multicanale: `hfdl_mirror` (canali con portanti simmetriche, |o1+o2| < 1,5 kHz) e `_hfdl_pol` in `_hfdl_msg`: i gemelli a I/Q invertiti dei canali ambigui sono scartati salvo polarita' invertita dimostrata da >=2 decodifiche non ambigue e 0 normali. Log utente SDRconnect: Reykjavik su 8825 e 8977 kHz con centro 8902,4 kHz. Avviso "0 canali" dopo 12 s.
 - SDRconnect, sessioni 17:21-17:23 dell'utente: solo audio (Compact) finche' SDRconnect non e' stato riavviato (WinError 10061 -> poi IQ ok): IQ non inviato da SDRconnect, non dal programma.

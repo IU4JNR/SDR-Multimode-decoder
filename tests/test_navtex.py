@@ -45,5 +45,47 @@ def main():
     print("OK")
 
 
+def late_lock():
+    """4209.5 kHz: 25 s di FSK 100 baud senza struttura SITOR-B (fase non agganciata), poi il messaggio:
+    il canale non deve essere scartato come RTTY 'senza testo' prima dell'arrivo del messaggio."""
+    cfg = Config()
+    cfg.mode_auto = False
+    for k in ("cw", "rtty", "psk31", "psk63", "pactor", "acars", "rds"):
+        setattr(cfg, "mode_" + k, False)
+    cfg.mode_rtty = True
+    cfg.mode_amtor = True
+    cfg.wide_band = "GEN HF"
+    cfg.min_spot_snr = 3.0
+    fs, center, secs = 192000, 4_209_500, 70
+    info = []
+    eng = SkimmerEngine(fs, center, cfg, SpotManager(cfg, lambda s: None).on_word)
+    eng.on_info = info.append
+    cw, dig, _ = all_ranges(cfg, center, fs)
+    eng.set_center(center, cw, dig)
+    rng = np.random.default_rng(5)
+    n = int(fs * secs)
+    x = (rng.normal(size=n) + 1j * rng.normal(size=n)).astype(np.complex64) * (0.3 / np.sqrt(2))
+    junk = fsk_bits_iq([int(b) for b in rng.integers(0, 2, 2500)], 100.0, fs, 0.0, 170.0)
+    x[:len(junk)] += junk.astype(np.complex64)
+    text = ("ZCZC FA01 GALE WARNING NR 12 ADRIATIC SEA SOUTHERLY WIND FORCE 8 NNNN ") * 6
+    y = fsk_bits_iq(amtor_fec_bits(text), 100.0, fs, 0.0, 170.0)
+    o = int(fs * 30)
+    m = min(len(y), n - o)
+    x[o:o + m] += y[:m].astype(np.complex64)
+    x = (x * 1e-4).astype(np.complex64)
+    raws = ""
+    for i in range(0, len(x), 4800):
+        eng.feed(x[i:i + 4800])
+        eng.process_pending()
+        if (i // 4800) % 20 == 0:
+            snap = eng.snapshot()
+            if snap:
+                raws += " ".join(c.get("raw", "") for c in snap["channels"])
+    print([l for l in info if "Scartato" in l][:5])
+    assert "ZCZC" in raws, raws[-200:]
+    print("OK late_lock")
+
+
 if __name__ == "__main__":
     main()
+    late_lock()

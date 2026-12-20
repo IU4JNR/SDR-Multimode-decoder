@@ -1,4 +1,4 @@
-# SDR Multimode Decoder (SDR MM Dec v. 1.14)
+# SDR Multimode Decoder (SDR MM Dec v. 1.15)
 
 Decodificatore multimodo e skimmer per radio **FlexRadio serie 6000/8000**, tramite **SmartSDR API** (TCP 4992) e flusso **DAX IQ** (VITA-49 su UDP, fino a 192 kHz). Riceve in HF e 6 m.
 È la versione per Flex di [SDRConnect MM Decoder](https://github.com/IU4JNR/MMSKM).
@@ -54,6 +54,10 @@ Multimode decoder and skimmer for **FlexRadio 6000/8000** radios over the **Smar
 
 ## HFDL (v. 1.4, più canali dalla 1.5)
 **Dalla 1.5** il menu HFDL ha la voce *Tutti insieme* per banda: ascolto simultaneo di tutti i canali che stanno nella banda IQ (finestre di circa 190 kHz con SDRconnect). Decoder **HFDL** (ACARS aeronautico in HF) a un canale per volta: menu **HFDL** nella barra, bande 3–21 MHz, USB sulla frequenza assegnata (portante +1440 Hz); BPSK 300/600, QPSK 1200, 8PSK 1800 bit/s. Verificato solo con segnali sintetici (mai con HFDL reale). Dalla 1.6: elenco frequenze e stazioni dalla tabella ufficiale v52 di dumphfdl (GPL-3), mappa del mondo con stazioni di terra e aerei, diagnosi nel Log ogni 30 s, ascolto anche con I/Q invertiti, registrazione di 60 s del segnale per l'analisi.
+
+## Novità 1.15
+
+- NAVTEX: i canali vicini a una frequenza NAVTEX non vengono più scartati come «RTTY senza testo» prima che si agganci la fase SITOR-B (log utente a 8416.5 kHz).
 
 ## Novità 1.14
 

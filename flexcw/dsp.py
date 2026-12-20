@@ -792,6 +792,10 @@ class SkimmerEngine:
             if c.mode_label == "DSC":                       # chiamate rare: il canale vive finche' ci sono i toni
                 continue
             nav = c.mode_label == "NAVTEX"                  # frequenza NAVTEX scelta dall'utente: piu' tolleranza
+            if not nav and c.mode == "RTTY" and getattr(self.cfg, "mode_amtor", False):
+                from .bands import navtex_of
+                # su una frequenza NAVTEX il canale resta in prova anche prima dell'aggancio di fase SITOR-B
+                nav = navtex_of(c.freq, 0.7) is not None
             if not nav and self._ghost(c):
                 for k in range(-6, 7):                      # i falsi agganci nascono a grappoli attorno a un segnale forte
                     self.ignored[c.bin + k] = t + 60.0
