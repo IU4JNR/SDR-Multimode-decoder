@@ -21,6 +21,9 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.13
+- HFDL `_search`: epsilon relativa (`1e-9*mean(ad)`) al posto di 1e-12 assoluto (energia ~ ampiezza^4: sotto ampiezza ~1e-3 il picco di correlazione crollava). Test `test_amplitude_independent`. Log utente TCI/ExpertSDR3 (SunSDR2DX, porta 40001): IQ float RMS 5e-4.
+
 ## 1.12
 - Registrazione HFDL: `_hfdl_record` usa `ctl.wide` (WideEngine), non `ctl.engine`.
 - TCI: `_ensure_mode` (rinvia il modo fino a 3 volte), log "TCI -> ..." dei comandi vfo/dds/modulation. Test: `test_mode_survives_band_memory_of_server`, `test_tci_hfdl_multichannel` (segnale sintetico a 192 kS/s: il sintetizzatore vuole multipli di 5400, quindi 216 kS/s + resample 8/9). Segnalazione utente non risolta: frequenza errata all'inizio (WSPR 30 m -> 10098 kHz, HFDL 8942 -> 8952 kHz) con TCI: servono i log "TCI -> ".

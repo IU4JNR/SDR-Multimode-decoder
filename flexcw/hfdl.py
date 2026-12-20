@@ -672,6 +672,7 @@ class HfdlChannel:
             return None
         d = zz[SPS:] * np.conj(zz[:-SPS])                              # d[n] <- coppia che finisce a n+SPS
         ad = np.abs(d) ** 2
+        eps = 1e-9 * float(ad.mean()) + 1e-300                       # relativa: i flussi IQ normalizzati (es. TCI, RMS ~5e-4) hanno energia ~ampiezza^4
         R = np.zeros(len(d), np.float64)
         t = _A_PAIR.astype(np.complex128)
         for ph in range(SPS):
@@ -680,7 +681,7 @@ class HfdlChannel:
                 continue
             c = np.abs(np.correlate(s, t, "valid"))
             sa = np.concatenate([[0.0], np.cumsum(ad[ph::SPS])])
-            e = sa[len(t):len(t) + len(c)] - sa[:len(c)] + 1e-12
+            e = sa[len(t):len(t) + len(c)] - sa[:len(c)] + eps
             R[ph + SPS * (np.arange(len(c)) + len(t) - 1)] = c / np.sqrt(len(t) * e)   # norma L2: respinge i bordi del segnale
         step2 = SPS * A_LEN
         if len(R) <= step2 + 2:

@@ -246,6 +246,26 @@ def test_channelizer():
     print("  canalizzatore OK")
 
 
+def test_amplitude_independent():
+    """Flussi IQ normalizzati (TCI: RMS ~5e-4) e flussi interi grandi devono dare lo stesso risultato."""
+    from flexcw.hfdl import HfdlChannel, HfdlChannelizer
+    from scipy.signal import resample_poly
+    rng = np.random.default_rng(3)
+    pdu = S.mpdu_down([S.lpdu_data(S.acars_block(text="AMPLITUDE"))], dst_gs=7)
+    sym = S.frame_symbols(pdu, 2, rng)
+    iq = S.to_iq(sym, 216000.0, off_hz=13440.0, snr_db=18, f_err=5.0, seed=9)
+    y0 = resample_poly(iq, 8, 9).astype(np.complex64)
+    for amp in (3000.0, 0.25, 1e-3, 1e-4):
+        y = (y0 / np.abs(y0).max() * amp).astype(np.complex64)
+        got = []
+        ch = HfdlChannel(192000.0, 13440.0, got.append, lambda m: None)
+        cz = HfdlChannelizer(192000, [(13440.0, False)])
+        for i in range(0, len(y), 2048):
+            ch.feed_bb(cz.feed(y[i:i + 2048])[0], cz.cfg[0]["resid"])
+        assert any(d["ok"] for d in got), (amp, ch.stats)
+    print("  indipendente dall'ampiezza OK")
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):
