@@ -836,6 +836,9 @@ class AmtorDecoder:
     def label(self):
         return "" if self.kind is None else "AMTOR-" + self.kind
 
+    def diag(self):
+        return f"{len(self.bits)} bit, {'agganciato ' + self.kind if self.kind else 'non agganciato'}, caratteri validi {self.nvalid}, rapporto {self.ratio:.2f}"
+
     def evidence(self):
         return self.nvalid if self.kind and self.ratio > 0.6 else 0
 

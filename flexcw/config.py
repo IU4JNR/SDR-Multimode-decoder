@@ -87,6 +87,7 @@ class Config:
     mode_vdl2: bool = True                  # VDL Mode 2 (D8PSK 31.5 kbit/s, 136.975 MHz): solo con SDRconnect
     mode_rds: bool = True                   # RDS sulla Wide FM (87.5-108 MHz): solo con SDRconnect
     mode_auto: bool = True                   # riconoscimento automatico del modo (di default attivo, dalla 1.9)
+    fixed_fsk: str = ""                     # canale FSK fisso scelto dai menu Marittimo / DSC: "NAVTEX:4209.5" o "DSC:4207.5" (kHz)
     rtty_baud: str = "auto"                  # auto / 45.45 / 50 / 75 / 100
     rtty_reverse: bool = False               # scambia mark e space
     bandplan_dig: dict = field(default_factory=default_dig_plan)   # limiti (kHz) per RTTY/PSK

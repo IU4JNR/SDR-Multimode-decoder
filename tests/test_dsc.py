@@ -103,6 +103,48 @@ def test_engine():
     assert "SOCCORSO" in raw and "PIRATERIA" in raw and "ECC OK" in raw, raw[:300]
 
 
+def test_engine_fixed_channel():
+    """Menu DSC: canale fisso sulla frequenza assegnata (2187,5 kHz), chiamata debole (~10 dB), 15 Hz di errore di frequenza,
+    10 s di silenzio prima; il Log riceve lo stato del canale."""
+    from flexcw.config import Config
+    from flexcw.dsp import SkimmerEngine
+    from flexcw.spots import SpotManager
+    from flexcw.bands import all_ranges
+    cfg = Config()
+    cfg.mode_auto = False
+    for k in ("cw", "rtty", "psk31", "psk63", "amtor", "pactor", "acars", "rds", "hfpacket"):
+        setattr(cfg, "mode_" + k, False)
+    cfg.mode_dsc = True
+    cfg.fixed_fsk = "DSC:2187.5"
+    cfg.wide_band = "GEN HF"
+    cfg.spot_to_radio = False
+    fs, center, secs = 125000, 2_185_800, 50
+    info = []
+    eng = SkimmerEngine(fs, center, cfg, SpotManager(cfg, lambda s: None).on_word)
+    eng.on_info = info.append
+    cw, dig, _ = all_ranges(cfg, center, fs)
+    eng.set_center(center, cw, dig)
+    rng = np.random.default_rng(9)
+    n = int(fs * secs)
+    x = (rng.normal(size=n) + 1j * rng.normal(size=n)).astype(np.complex64) * (0.3 / np.sqrt(2))
+    b = encode_call(120, addr="2111111110", cat=100, selfid="2472222220", tc=(118, 126), eos=127)
+    y = fsk_bits_iq(b, 100.0, fs, 1700.0 + 15.0, 170.0)
+    o = int(fs * 10)
+    m = min(len(y), n - o)
+    x[o:o + m] += 0.04 * y[:m].astype(np.complex64)
+    x = (x * 1e-4).astype(np.complex64)
+    raws = ""
+    for k, i in enumerate(range(0, len(x), 4800)):
+        eng.feed(x[i:i + 4800])
+        eng.process_pending()
+        if k % 10 == 0:
+            for c in (eng.snapshot() or {"channels": []})["channels"]:
+                raws += " " + c.get("raw", "")
+    print([l for l in info if "fisso" in l][:3])
+    assert any("Canale fisso DSC" in l and "simboli validi" in l for l in info), info
+    assert "INDIVIDUALE" in raws and "DA 247222222" in raws, raws[:300]
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

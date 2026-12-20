@@ -14,7 +14,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.17" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.18" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -241,9 +241,9 @@ app._band("40m"); app.update()
 assert app.wspr_var.get() == "Scegli banda" and not app.cfg.mode_wspr
 print("WSPR GUI OK")
 app.mar_var.set("NAVTEX 518 kHz"); app._navtex_pick("NAVTEX 518 kHz"); app.update()
-assert app.cfg.mode_amtor and app.cfg.mode_rtty and app.cfg.mode_auto and not app.cfg.mode_cw and app.cfg.wide_band == "GEN HF" and app.mar_var.get() == "NAVTEX 518 kHz"
+assert app.cfg.mode_amtor and app.cfg.mode_rtty and not app.cfg.mode_auto and not app.cfg.mode_psk63 and not app.cfg.mode_cw and app.cfg.wide_band == "GEN HF" and app.mar_var.get() == "NAVTEX 518 kHz" and app.cfg.fixed_fsk == "NAVTEX:518"
 app._band("20m"); app.update()
-assert app.mar_var.get() == "Scegli frequenza"
+assert app.mar_var.get() == "Scegli frequenza" and app.cfg.fixed_fsk == ""
 print("NAVTEX GUI OK")
 # --- 1.10: mappa solo con HFDL, Spot RBN nascosto
 app.update(); app._set_modes(("mode_hfdl",)); app._map_sync(); app.update()
@@ -253,7 +253,7 @@ assert not app._map_shown and len(app._wide_pw.panes()) == 1
 assert app.nb.tab(app._rbn_tab, "state") == "hidden" and not app.cfg.rbn_enabled
 print("mappa/RBN 1.10 OK")
 app.dsc_var.set("DSC 8414.5 kHz"); app._dsc_pick("DSC 8414.5 kHz"); app.update()
-assert app.cfg.mode_dsc and not app.cfg.mode_rtty and not app.cfg.mode_cw and app.cfg.wide_band == "GEN HF" and app.dsc_var.get() == "DSC 8414.5 kHz"
+assert app.cfg.mode_dsc and not app.cfg.mode_rtty and not app.cfg.mode_cw and app.cfg.wide_band == "GEN HF" and app.dsc_var.get() == "DSC 8414.5 kHz" and app.cfg.fixed_fsk == "DSC:8414.5"
 app._band("20m"); app.update()
 assert app.dsc_var.get() == "Scegli canale" and not app.cfg.mode_dsc
 print("DSC GUI OK")

@@ -394,12 +394,59 @@ class SkimmerEngine:
             if self.cfg.afc or ch.afc is None:
                 self._afc_update(ch, a)
             ch.freq = self.center + (ch.afc - N // 2) * self.df
+        self._ensure_fixed(t)
         self._check_dig(t)
         for cid in [i for i, c in self.channels.items()
                     if t - c.last_seen > self.cfg.channel_timeout and not c.pinned]:
             c = self.channels.pop(cid)
             if c.word and self.on_word:
                 self._finish_word(c)
+
+    def _ensure_fixed(self, t):
+        """Canale FSK fisso (menu Marittimo / DSC): la frequenza e i parametri sono noti, quindi il canale esiste sempre,
+        senza dipendere dal rilevamento della coppia di toni, e non viene scartato. Ogni 15 s scrive nel Log lo stato."""
+        spec = str(getattr(self.cfg, "fixed_fsk", "") or "")
+        if ":" not in spec or self.avg is None:
+            return
+        kind, _, kh = spec.partition(":")
+        try:
+            f = float(kh) * 1000.0
+        except ValueError:
+            return
+        N = self.N
+        ab = N // 2 + (f - self.center) / self.df
+        if not (8 <= ab < N - 8):
+            return
+        ch = next((c for c in self.channels.values() if c.mode == "RTTY" and getattr(c, "fixed", False)), None)
+        if ch is not None and abs(ch.freq - f) > 400.0:
+            self.channels.pop(ch.id, None)
+            ch = None
+        if ch is None:
+            half = 85.0 / self.df
+            for cid in [i for i, c in self.channels.items() if c.mode != "CW" and abs(c.freq - f) < 400.0]:
+                self.channels.pop(cid)                  # un eventuale canale trovato dal rilevamento sulla stessa frequenza
+            ch = Channel(int(round(ab - half)), t)
+            ch.mode, ch.bin2 = "RTTY", int(round(ab + half))
+            ch.shift = RTTY_SEP_HZ
+            ch.afc = ab
+            ch.freq = f
+            ch.dfreq = f
+            ch.ddc = Ddc(self.fs)
+            ch.pinned = True
+            ch.fixed = True
+            ch.fixed_diag = t
+            rev = bool(getattr(self.cfg, "rtty_reverse", False))
+            ch.dig = FskMulti(self.ddc_rate(ch.ddc), "auto", rev, rtty=False, amtor=(kind == "NAVTEX"), pactor=False, dsc=(kind == "DSC"))
+            ch.dec = ch.dig.stats
+            self.channels[ch.id] = ch
+            if self.on_info:
+                self.on_info(f"Canale fisso {kind} a {f / 1000:.1f} kHz aperto (toni a {f / 1000 - 0.085:.3f} e {f / 1000 + 0.085:.3f} kHz)")
+        ch.last_seen = t
+        if t - getattr(ch, "fixed_diag", 0.0) >= 15.0:
+            ch.fixed_diag = t
+            sub = ", ".join(f"{k}: {d.diag()}" for k, d in getattr(ch.dig, "sub", {}).items() if hasattr(d, "diag"))
+            if self.on_info:
+                self.on_info(f"Canale fisso {kind} {f / 1000:.1f} kHz: segnale {ch.snr:+.0f} dB sul rumore; {sub}")
 
     def filter_half(self):
         """Semi-larghezza (in bin) del filtro di decodifica CW: larghezza = (2h+1) bin da ~47 Hz."""
@@ -578,6 +625,12 @@ class SkimmerEngine:
         for c in dig:
             lo = c.bin
             hi = c.bin2 if c.bin2 is not None else c.bin
+            if getattr(c, "fixed", False):                 # canale fisso: frequenza nota, niente AFC sui bin
+                c.last_seen = t
+                for b in cand:
+                    if lo - 2 <= b <= hi + 2:
+                        used.add(int(b))
+                continue
             tracked = (c.mode == "RTTY" and self.cfg.afc and getattr(c.dig, "fine_offset", lambda: None)() is not None)
             tol = 3 if (c.mode == "RTTY" and self.cfg.afc) else 1          # RTTY con AFC: il segnale puo' aver saltato di qualche bin
             ok = tracked or any(abs(int(b) - lo) <= tol for b in cand) or any(abs(int(b) - hi) <= tol for b in cand)

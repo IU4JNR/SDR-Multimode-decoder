@@ -2415,6 +2415,7 @@ class App(tk.Tk):
             if k in self.mv:
                 self.mv[k].set(k in on)
         self.cfg.mode_auto = bool(auto)
+        self.cfg.fixed_fsk = ""                          # un canale FSK fisso (NAVTEX/DSC) vale solo finche' si resta sul preset
         self.auto_var.set(bool(auto))
         self.cfg.save()
         self._modes_label()
@@ -2487,6 +2488,7 @@ class App(tk.Tk):
         self.mar_var.set("Scegli frequenza")
         self.dsc_var.set(label)
         self._set_modes(("mode_dsc",), auto=False)
+        self.cfg.fixed_fsk = f"DSC:{khz:g}"
         self.cfg.wide_band = "GEN HF"
         self.cfg.save()
         if self.ctl.connected:
@@ -2503,7 +2505,8 @@ class App(tk.Tk):
             return
         self._sel = None
         self.mar_var.set(label)
-        self._set_modes(("mode_rtty", "mode_amtor"), auto=True)   # RTTY (baud automatico) + AMTOR/NAVTEX + riconoscimento del modo
+        self._set_modes(("mode_rtty", "mode_amtor"), auto=False)  # RTTY (baud automatico) + AMTOR/NAVTEX, senza PSK
+        self.cfg.fixed_fsk = f"NAVTEX:{khz:g}"
         self.cfg.wide_band = "GEN HF"
         self.cfg.save()
         if self.ctl.connected:

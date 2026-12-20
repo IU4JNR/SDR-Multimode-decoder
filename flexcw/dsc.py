@@ -110,6 +110,20 @@ class DscDecoder:
             del self.bits[:len(self.bits) - 5000]
         return out
 
+    def diag(self):
+        """Riga di stato per il Log: quanti bit, quanti simboli a 10 bit sono validi (con rumore ~12%, con un segnale DSC ~100%)."""
+        n = len(self.bits)
+        if n < 100:
+            return f"{n} bit"
+        B = np.array(self.bits[-1500:], np.int8)
+        best = (0.0, False, 0)
+        for inv in (False, True):
+            for a in range(10):
+                S = self._symbols(B, inv, a)
+                if len(S):
+                    best = max(best, (float((S >= 0).mean()), inv, a))
+        return f"{n} bit, simboli validi {best[0] * 100:.0f}% ({'inv' if best[1] else 'dir'}, fase {best[2]}), chiamate {self.calls}"
+
     # ------------------------------------------------------------------ ricerca e decodifica
     @staticmethod
     def _symbols(B, inv, a):
