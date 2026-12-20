@@ -2,7 +2,7 @@
 ; Compilare DOPO aver eseguito PyInstaller: richiede dist\SDRMultimodeDecoder\
 
 #define MyAppName "SDR Multimode Decoder"
-#define MyAppVersion "1.13"
+#define MyAppVersion "1.14"
 #define MyAppExe "SDRMultimodeDecoder.exe"
 
 [Setup]
@@ -14,7 +14,7 @@ DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=..\dist
-OutputBaseFilename=SDR MM Dec v. 1.13
+OutputBaseFilename=SDR MM Dec v. 1.14
 Compression=lzma2/max
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible

@@ -164,6 +164,47 @@ def test_multichannel():
     print("  multicanale OK:", sorted(seen))
 
 
+def test_mirror_channels_no_duplicate():
+    """Canali con portanti simmetriche rispetto al centro (8825 e 8977 con centro 8901): un solo segnale non deve comparire
+    su due frequenze ne' far dire "I/Q invertiti"; con un flusso davvero invertito la frequenza giusta e' quella dei canali non ambigui."""
+    from flexcw.wide import WideEngine
+    from flexcw.config import Config
+    fs, center = 270000.0, 8902400.0                          # portanti 8825+1,44 e 8977+1,44 kHz: -75,96 e +76,04 kHz (simmetriche)
+    def run(invert):
+        cfg = Config()
+        cfg.mode_hfdl = True
+        cfg.hfdl_chans = "8825,8942,8977"
+        items, logs = [], []
+        eng = WideEngine(fs, cfg, lambda: (center, center), items.append, logs.append)
+        rng = np.random.default_rng(12)
+        tot = None
+        for k, (khz, txt) in enumerate(((8942, "MID"), (8942, "MID2"), (8942, "MID3"), (8825, "WEST"), (8825, "WEST2"))):
+            pdu = S.mpdu_down([S.lpdu_data(S.acars_block(text="MIRROR " + txt))], dst_gs=7)
+            iq = S.to_iq(S.frame_symbols(pdu, 0, rng), fs, off_hz=khz * 1000.0 - center, snr_db=24, f_err=3.0 * k, seed=70 + k)
+            iq = np.concatenate([np.zeros(int(fs * 2.5 * k), np.complex64), iq])
+            if tot is None:
+                tot = iq
+            else:
+                n = max(len(tot), len(iq))
+                tot = np.concatenate([tot, np.zeros(n - len(tot), np.complex64)]) + np.concatenate([iq, np.zeros(n - len(iq), np.complex64)])
+        if invert:
+            tot = np.conj(tot)
+        for i in range(0, len(tot), 8192):
+            eng.process(tot[i:i + 8192])
+        return [i for i in items if i["kind"] == "HFDL"], logs
+    hf, logs = run(False)
+    seen = sorted({(round(i["freq_khz"]), i["text"].split("MIRROR ")[1][:5].strip()) for i in hf if "MIRROR " in i["text"]})
+    print("  normale:", seen)
+    assert (8942, "MID") in seen and (8825, "WEST") in seen and (8825, "WEST2") in seen, (seen, logs)
+    assert not any(k == 8977 for k, _ in seen), seen
+    assert not any("INVERTITI" in l for l in logs), logs
+    hf, logs = run(True)
+    seen = sorted({(round(i["freq_khz"]), i["text"].split("MIRROR ")[1][:5].strip()) for i in hf if "MIRROR " in i["text"]})
+    print("  invertito:", seen)
+    assert (8825, "WEST") in seen and (8825, "WEST2") in seen and any(k == 8942 for k, _ in seen) and not any(k == 8977 for k, _ in seen), seen
+    assert any("INVERTITI" in l for l in logs), logs
+
+
 def test_inverted_iq_and_recording():
     """Spettro speculare (I/Q invertiti): decodifica comunque; registrazione WAV del segnale e sua rilettura."""
     import os, tempfile, wave, struct

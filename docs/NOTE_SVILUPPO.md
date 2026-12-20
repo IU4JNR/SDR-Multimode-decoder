@@ -21,6 +21,10 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.14
+- HFDL multicanale: `hfdl_mirror` (canali con portanti simmetriche, |o1+o2| < 1,5 kHz) e `_hfdl_pol` in `_hfdl_msg`: i gemelli a I/Q invertiti dei canali ambigui sono scartati salvo polarita' invertita dimostrata da >=2 decodifiche non ambigue e 0 normali. Log utente SDRconnect: Reykjavik su 8825 e 8977 kHz con centro 8902,4 kHz. Avviso "0 canali" dopo 12 s.
+- SDRconnect, sessioni 17:21-17:23 dell'utente: solo audio (Compact) finche' SDRconnect non e' stato riavviato (WinError 10061 -> poi IQ ok): IQ non inviato da SDRconnect, non dal programma.
+
 ## 1.13
 - HFDL `_search`: epsilon relativa (`1e-9*mean(ad)`) al posto di 1e-12 assoluto (energia ~ ampiezza^4: sotto ampiezza ~1e-3 il picco di correlazione crollava). Test `test_amplitude_independent`. Log utente TCI/ExpertSDR3 (SunSDR2DX, porta 40001): IQ float RMS 5e-4.
 

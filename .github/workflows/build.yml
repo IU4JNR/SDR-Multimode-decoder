@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag della release (es. v1.13): se non esiste viene creata e il Setup.exe viene allegato. Vuoto = solo artefatto."
+        description: "Tag della release (es. v1.14): se non esiste viene creata e il Setup.exe viene allegato. Vuoto = solo artefatto."
         required: false
-        default: "v1.13"
+        default: "v1.14"
 
 permissions:
   contents: write
@@ -50,7 +50,7 @@ jobs:
         with:
           name: SDRMultimodeDecoder-Setup
           path: |
-            dist/SDR MM Dec v. 1.13.exe
+            dist/SDR MM Dec v. 1.14.exe
             docs/Manuale_SDR_Multimode_Decoder.pdf
             docs/Manuale_SDR_Multimode_Decoder.html
             docs/Manual_SDR_Multimode_Decoder_EN.pdf
@@ -63,9 +63,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          $f = Get-ChildItem "dist/SDR MM Dec v. 1.13.exe" | Select-Object -First 1
+          $f = Get-ChildItem "dist/SDR MM Dec v. 1.14.exe" | Select-Object -First 1
           $env:TAG = ($env:TAG.Trim() -replace "[^A-Za-z0-9._-]+", "-").Trim("-")   # un tag non puo' contenere spazi
           gh release view $env:TAG *> $null
-          if ($LASTEXITCODE -ne 0) { gh release create $env:TAG --target $env:GITHUB_SHA --title "SDR MM Dec v. 1.13" --notes "SDR MM Dec v. 1.13 - installer per Windows 10/11 (x64). Per radio FlexRadio 6000/8000 con SmartSDR API (DAX IQ). Allegati: manuale illustrato (PDF e HTML, italiano e inglese)." }
+          if ($LASTEXITCODE -ne 0) { gh release create $env:TAG --target $env:GITHUB_SHA --title "SDR MM Dec v. 1.14" --notes "SDR MM Dec v. 1.14 - installer per Windows 10/11 (x64). Per radio FlexRadio 6000/8000 con SmartSDR API (DAX IQ). Allegati: manuale illustrato (PDF e HTML, italiano e inglese)." }
           gh release upload $env:TAG $f.FullName --clobber
           gh release upload $env:TAG docs/Manuale_SDR_Multimode_Decoder.pdf docs/Manuale_SDR_Multimode_Decoder.html docs/Manual_SDR_Multimode_Decoder_EN.pdf docs/Manual_SDR_Multimode_Decoder_EN.html --clobber

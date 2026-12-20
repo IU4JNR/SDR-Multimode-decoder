@@ -722,7 +722,7 @@ class WideEngine:
         if chans:                                                   # piu' canali insieme nella stessa banda IQ
             self.hfdl = None
             if center is None or fs < 10800.0:
-                self.hfdl_multi, self.hfdl_inv = {}, {}
+                self.hfdl_multi, self.hfdl_inv, self.hfdl_mirror = {}, {}, None
                 return
             key = (center, fs, tuple(chans))
             if self.hfdl_mkey != key:
@@ -742,8 +742,14 @@ class WideEngine:
                 self.hfdl_cz = HfdlChannelizer(fs, [(k * 1000.0 - center, inv) for k, inv in order])
                 self.hfdl_order = order
                 self._hfdl_note = (time.time(), len(self.hfdl_multi), list(out), False)
+                # canali "speculari": due canali con portanti simmetriche rispetto al centro IQ (es. 8825 e 8977 con centro
+                # 8902,4): il gemello a I/Q invertiti dell'uno sente l'immagine dell'altro -> stesso messaggio su due frequenze
+                car = {k: k * 1000.0 + CARRIER_OFFSET_HZ - center for k in self.hfdl_multi}
+                self.hfdl_mirror = {k * 1000.0 for k, o in car.items()
+                                    if any(k2 != k and abs(o + o2) < 1500.0 for k2, o2 in car.items())}
+                self._hfdl_pol = [0, 0]                                 # decodifiche non ambigue: [normali, invertite]
             nt = getattr(self, "_hfdl_note", None)
-            if nt is not None and not nt[3] and (nt[1] > 0 or time.time() - nt[0] > 4.0):
+            if nt is not None and not nt[3] and (nt[1] > 0 or time.time() - nt[0] > 12.0):
                 # 1.11: con 0 canali si aspetta la ricentratura del pan prima di scrivere "fuori banda"
                 self._hfdl_note = (nt[0], nt[1], nt[2], True)
                 self.log(f"HFDL: {nt[1]} canali in ascolto contemporaneo"
@@ -756,6 +762,7 @@ class WideEngine:
             return
         if self.hfdl_multi:                                         # si arriva da una scelta a piu' canali
             self.hfdl_multi, self.hfdl_inv, self.hfdl_mkey, self.hfdl = {}, {}, None, None
+            self.hfdl_mirror = None
         if vfo is None or vfo >= 30e6 or abs(vfo + CARRIER_OFFSET_HZ - center) > fs / 2 - 1600.0 or fs < 10800.0:
             self.hfdl, self.hfdl_inv = None, {}
             now = time.time()
@@ -809,6 +816,21 @@ class WideEngine:
                 self.hfdl_rec = None
 
     def _hfdl_msg(self, f, d, inv=False):
+        mirror = getattr(self, "hfdl_mirror", None)
+        if mirror is not None:
+            pol = self._hfdl_pol
+            if f in mirror:
+                # canale con un "speculare" nella stessa finestra: la polarita' si ricava dai canali non ambigui;
+                # senza prove si accetta la decodifica normale e si scarta quella a I/Q invertiti (duplicato dell'altro canale)
+                if pol[1] >= 2 and pol[0] == 0:
+                    if not inv:
+                        return
+                elif inv:
+                    return
+            else:
+                pol[1 if inv else 0] += 1
+                if inv and not (pol[1] >= 2 and pol[0] == 0):
+                    return                                              # un'isolata a I/Q invertiti: prima si attende la conferma
         if inv and not getattr(self, "_hfdl_inv_noted", False):
             self._hfdl_inv_noted = True
             self.log("HFDL: segnale decodificato con I/Q INVERTITI (spettro speculare): il flusso IQ del ricevitore e' invertito")
