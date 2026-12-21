@@ -97,7 +97,8 @@ def server_test():
     """Sito simulato: modulo di accesso con campo nascosto, cookie di sessione, pagina con il pulsante di download."""
     import threading, http.server, urllib.parse
     csv = make().encode()
-    LOGIN = b'<form action="/login.php" method="post"><input type="hidden" name="tok" value="abc"><input type="text" name="u"><input type="password" name="p"><input type="submit" value="Login"></form>'
+    LOGIN = b'<form action="/fmscan_login.php" method="get"><input type="hidden" name="accountwhere" value="FMLIST"><input type="email" name="lgn"><input type="password" name="pwd"><input type="submit"></form>'
+    state = {"verified": True}
 
     class H(http.server.BaseHTTPRequestHandler):
         def log_message(self, *a): pass
@@ -107,38 +108,40 @@ def server_test():
             self.end_headers(); self.wfile.write(body)
         def ok(self): return "sess=1" in (self.headers.get("Cookie") or "")
         def do_GET(self):
-            if self.path.startswith("/perseus.php"):
+            u = urllib.parse.urlparse(self.path); q = urllib.parse.parse_qs(u.query)
+            if u.path == "/fmscan_login.php" and "lgn" in q:
+                if q.get("accountwhere") == ["MWLIST"] and q.get("lgn") == ["iu4jnr@example.org"] and q.get("pwd") == ["segreta"]:
+                    if not state["verified"]:
+                        return self._send(b"Your login was correct, but your account is currently being verified")
+                    return self._send(b"<p>welcome</p>", cookie="sess=1; Path=/")
+                return self._send(LOGIN)
+            if u.path == "/perseus.php":
                 if not self.ok(): return self._send(LOGIN)
+                if "go" in q: return self._send(csv, "text/csv")
                 return self._send(b'<a href="/index.php">home</a><form action="/perseus.php" method="get"><input type="hidden" name="set" value="lwmw">'
                                   b'<input type="radio" name="sep" value=";" checked><input type="submit" name="go" value="DOWNLOAD userlist1.csv"></form>')
             self._send(LOGIN)
-        def do_POST(self):
-            n = int(self.headers.get("Content-Length", 0)); f = urllib.parse.parse_qs(self.rfile.read(n).decode())
-            if f.get("tok") == ["abc"] and f.get("u") == ["iu4jnr"] and f.get("p") == ["segreta"]:
-                return self._send(b"<p>benvenuto</p>", cookie="sess=1; Path=/")
-            self._send(LOGIN)
-    # il download e' un GET su /perseus.php con go=...: lo serve do_GET con i parametri
-    orig = H.do_GET
-    def do_GET(self):
-        if self.path.startswith("/perseus.php") and "go=" in self.path and self.ok():
-            return self._send(csv, "text/csv")
-        orig(self)
-    H.do_GET = do_GET
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{srv.server_address[1]}"
-    mwlist.LOGIN_URLS = (base + "/",); mwlist.LIST_URL = base + "/perseus.php"
+    mwlist.FMSCAN_LOGIN = base + "/fmscan_login.php"; mwlist.LIST_URL = base + "/perseus.php"
     try:
         db = mwlist.MwDB()
         try:
-            mwlist.download("iu4jnr", "sbagliata", db); raise SystemExit("atteso rifiuto")
+            mwlist.download("iu4jnr@example.org", "sbagliata", db); raise SystemExit("atteso rifiuto")
         except RuntimeError as e:
             assert "rifiutato" in str(e), e
         assert os.path.exists(os.path.join(mwlist.cache_dir(), "debug.html")) and "sbagliata" not in open(os.path.join(mwlist.cache_dir(), "debug.html")).read()
+        state["verified"] = False                                       # account appena creato: ancora in verifica
+        try:
+            mwlist.download("iu4jnr@example.org", "segreta", db); raise SystemExit("atteso errore di verifica")
+        except RuntimeError as e:
+            assert "in verifica" in str(e), e
+        state["verified"] = True
         steps = []
-        assert mwlist.download("iu4jnr", "segreta", db, regions={"AS"}, progress=lambda f, t: steps.append((f, t))) == 1 and len(db) == 1
+        assert mwlist.download("iu4jnr@example.org", "segreta", db, regions={"AS"}, progress=lambda f, t: steps.append((f, t))) == 1 and len(db) == 1
         assert [f for f, _ in steps] == sorted(f for f, _ in steps) and steps[-1][0] == 1.0 and mwlist.saved_path() in steps[-1][1], steps
         assert mwlist.parse_regions("EU, na,xx") == {"EU", "NA"} and mwlist.parse_regions("") == set()
-        assert mwlist.download("iu4jnr", "segreta", db) == 65 and len(db) == 65 and os.path.exists(mwlist.saved_path())
+        assert mwlist.download("iu4jnr@example.org", "segreta", db) == 65 and len(db) == 65 and os.path.exists(mwlist.saved_path())
         assert not mwlist.needs_refresh() and mwlist.needs_refresh(time.time() + 31 * 86400)
         try:
             mwlist.fetch_with_login("", ""); raise SystemExit("atteso errore")

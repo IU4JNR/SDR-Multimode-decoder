@@ -312,12 +312,11 @@ def saved_info():
 
 
 # ------------------------------------------------------------------------------- download con le credenziali dell'utente
-# ATTENZIONE: il modulo di accesso e la pagina di download di fmscan.org non sono stati potuti verificare da chi ha
-# scritto questo codice (sito non raggiungibile dall'ambiente di sviluppo). L'accesso e' quindi «generico»: si cerca un
-# modulo con un campo password, si inviano nome utente e password con i campi nascosti, si controlla che non ci sia piu'
-# il modulo, poi si cerca nella pagina perseus.php il collegamento o il pulsante di download. Se qualcosa non torna si
+# Il modulo di accesso e' stato verificato sul sito reale; la pagina di download (dopo l'accesso) NO, perche' l'account
+# dell'autore era ancora in verifica: si cerca nella pagina perseus.php il collegamento o il pulsante di download. Se qualcosa non torna si
 # salva la pagina (senza la password) in mwlist/debug.html per poter adattare il codice.
-LOGIN_URLS = ("https://www.fmlist.org/", "https://www.fmscan.org/")
+FMSCAN_LOGIN = "https://www.fmscan.org/fmscan_login.php"
+ACCOUNTS = ("MWLIST", "FMLIST")                # il modulo ha due account: si prova prima quello MWLIST
 LIST_URL = "https://www.fmscan.org/perseus.php"
 REFRESH_S = 30 * 86400                      # il file si rinnova al piu' ogni 30 giorni
 
@@ -438,30 +437,28 @@ def fetch_with_login(user, pw, opener=None, timeout=30, debug_dir=None, progress
         if debug_dir:
             try:
                 with open(os.path.join(debug_dir, "debug.html"), "w", encoding="utf-8") as f:
-                    f.write(f"<!-- {last.get('url', '')} -->\n" + last["html"].replace(pw, "***"))
+                    clean = lambda t: t.replace(pw, "***").replace(urllib.parse.quote(pw, safe=""), "***").replace(urllib.parse.quote_plus(pw), "***")
+                    f.write(f"<!-- {clean(re.sub(r'(pwd|lgn)=[^&]*', r'\\1=***', last.get('url', '')))} -->\n" + clean(last["html"]))
             except OSError:
                 pass
 
+    # Accesso verificato sul sito reale (dicembre 2026): fmscan_login.php, metodo GET, campi accountwhere (MWLIST o FMLIST),
+    # lgn (EMAIL dell'account) e pwd. Un account appena creato risponde «being verified» finche' non e' confermato.
     logged = False
-    for url in LOGIN_URLS:
+    for acct in ACCOUNTS:
         try:
-            page = _parse_html(get(url))
-        except (urllib.error.URLError, OSError):
-            continue
-        f = _login_form(page)
-        if f is None:
-            continue
-        act = urllib.parse.urljoin(last.get("url", url), f["action"] or "")
-        try:
-            resp = get(act, _form_data(f, user, pw)) if f["method"] == "post" else \
-                get(act + ("&" if "?" in act else "?") + urllib.parse.urlencode(_form_data(f, user, pw)))
+            resp = get(FMSCAN_LOGIN + "?" + urllib.parse.urlencode({"accountwhere": acct, "lgn": user, "pwd": pw}))
         except (urllib.error.URLError, OSError) as e:
             raise RuntimeError(f"accesso: {e}")
-        if _login_form(_parse_html(resp)) is not None:
-            dump()
-            raise RuntimeError("accesso rifiutato: controlla nome utente e password")
-        logged = True
-        break
+        if "being verified" in resp.lower():
+            raise RuntimeError("l'account e' ancora in verifica da parte di FMLIST/MWLIST (24-48 ore): attendi la conferma "
+                               "via email, poi riprova")
+        if _login_form(_parse_html(resp)) is None:
+            logged = True
+            break
+    if not logged:
+        dump()
+        raise RuntimeError("accesso rifiutato: l'utente e' l'EMAIL dell'account MWLIST (o FMLIST) e la password quella dell'account")
     prog(0.25, "Cerco la pagina dell'elenco…")
     # pagina dell'elenco: potrebbe richiedere l'accesso anche li'
     try:

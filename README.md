@@ -1,4 +1,4 @@
-# SDR Multimode Decoder (SDR MM Dec v. 1.30.6 RC)
+# SDR Multimode Decoder (SDR MM Dec v. 1.30.7 RC)
 
 Decodificatore multimodo e skimmer per radio **FlexRadio serie 6000/8000**, tramite **SmartSDR API** (TCP 4992) e flusso **DAX IQ** (VITA-49 su UDP, fino a 192 kHz). Riceve in HF e 6 m.
 È la versione per Flex di [SDRConnect MM Decoder](https://github.com/IU4JNR/MMSKM).
@@ -54,6 +54,13 @@ Multimode decoder and skimmer for **FlexRadio 6000/8000** radios over the **Smar
 
 ## HFDL (v. 1.4, più canali dalla 1.5)
 **Dalla 1.5** il menu HFDL ha la voce *Tutti insieme* per banda: ascolto simultaneo di tutti i canali che stanno nella banda IQ (finestre di circa 190 kHz con SDRconnect). Decoder **HFDL** (ACARS aeronautico in HF) a un canale per volta: menu **HFDL** nella barra, bande 3–21 MHz, USB sulla frequenza assegnata (portante +1440 Hz); BPSK 300/600, QPSK 1200, 8PSK 1800 bit/s. Verificato solo con segnali sintetici (mai con HFDL reale). Dalla 1.6: elenco frequenze e stazioni dalla tabella ufficiale v52 di dumphfdl (GPL-3), mappa del mondo con stazioni di terra e aerei, diagnosi nel Log ogni 30 s, ascolto anche con I/Q invertiti, registrazione di 60 s del segnale per l'analisi.
+
+## Novità 1.30.7 RC
+
+- **Accesso a MWLIST corretto, verificato sul sito reale.** fmscan.org ha due moduli (account FMLIST e account MWLIST), usa il metodo GET e vuole l'**email** dell'account (non un nome utente); il programma usava il modulo sbagliato. Ora prova prima l'account MWLIST, poi FMLIST. Nelle Impostazioni il campo è «email dell'account».
+- **Causa dell'«accesso rifiutato» sul tuo account**: fmscan.org risponde «La tua login è corretta, ma l'account è in verifica (24-48 ore)». Il programma ora mostra questo messaggio. Finché MWLIST/FMLIST non conferma l'account (email da italia@fmlist.org) il download non può funzionare; l'importazione manuale del file resta disponibile.
+- **Da verificare**: la pagina di download dopo l'accesso non ho potuto vederla (account non ancora verificato): la ricerca del download in `perseus.php` resta provata solo con un sito simulato.
+- **Condizioni d'uso verificate** (www.fmlist.org, informativa legale): i dati sono © UKW/TV-Arbeitskreis e.V., solo uso privato non commerciale, vietati pubblicazione elettronica e scripts di scraping (accesso bloccato). Per questo i dati non sono inclusi nel programma e il download va usato solo per sé e con poca frequenza.
 
 ## Novità 1.30.6 RC
 

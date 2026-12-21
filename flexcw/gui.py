@@ -1414,7 +1414,7 @@ class SettingsDialog(tk.Toplevel):
                            "EiBi non ancora scaricato (download automatico all'avvio, file conservato)"),
                   style="Muted.TLabel").grid(row=21, column=1, columnspan=2, sticky="w", padx=8, pady=(6, 0))
         self._check(f, 22, "MWLIST (onde medie): scarica e rinnova l'elenco da solo ogni 30 giorni con le credenziali qui sotto", "mwlist_auto")
-        self._row(f, 23, "MWLIST: utente (fmlist.org / fmscan.org)", "mwlist_user", width=24)
+        self._row(f, 23, "MWLIST: email dell'account (mwlist.org)", "mwlist_user", width=24)
         ttk.Label(f, text="MWLIST: password").grid(row=24, column=0, sticky="w", pady=4, padx=(0, 12))
         pv = tk.StringVar(value=self.cfg.mwlist_pass)
         ttk.Entry(f, textvariable=pv, width=24, show="*").grid(row=24, column=1, sticky="w")
@@ -1447,7 +1447,8 @@ class SettingsDialog(tk.Toplevel):
                   justify="left").grid(row=27, column=0, columnspan=3, sticky="w", pady=(4, 0))
         ttk.Button(f, text="Apri la cartella", command=lambda: __import__("flexcw.bcgui", fromlist=["x"]).open_folder(_mw.cache_dir())
                    ).grid(row=28, column=0, sticky="w", pady=(2, 0))
-        ttk.Label(f, text="La password e' salvata in chiaro in config.json (cartella del tuo profilo). Accesso non verificato su un sito reale.",
+        ttk.Label(f, text="La password e' salvata in chiaro in config.json. L'account deve essere gia' verificato da MWLIST/FMLIST. Le condizioni di fmscan.org "
+                       "vietano gli script di scraping e consentono i dati solo per uso personale non commerciale: scarica solo per te e con poca frequenza.",
                   style="Muted.TLabel", wraplength=640, justify="left").grid(row=29, column=0, columnspan=3, sticky="w", pady=(2, 0))
         self._mwl_poll()
         self._row(f, 6, "Durata massima spot (min, 0 = illimitata)", "spot_max_age",
