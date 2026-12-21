@@ -1,4 +1,4 @@
-# SDR Multimode Decoder (SDR MM Dec v. 1.29.1 RC)
+# SDR Multimode Decoder (SDR MM Dec v. 1.30 RC)
 
 Decodificatore multimodo e skimmer per radio **FlexRadio serie 6000/8000**, tramite **SmartSDR API** (TCP 4992) e flusso **DAX IQ** (VITA-49 su UDP, fino a 192 kHz). Riceve in HF e 6 m.
 È la versione per Flex di [SDRConnect MM Decoder](https://github.com/IU4JNR/MMSKM).
@@ -55,6 +55,12 @@ Multimode decoder and skimmer for **FlexRadio 6000/8000** radios over the **Smar
 ## HFDL (v. 1.4, più canali dalla 1.5)
 **Dalla 1.5** il menu HFDL ha la voce *Tutti insieme* per banda: ascolto simultaneo di tutti i canali che stanno nella banda IQ (finestre di circa 190 kHz con SDRconnect). Decoder **HFDL** (ACARS aeronautico in HF) a un canale per volta: menu **HFDL** nella barra, bande 3–21 MHz, USB sulla frequenza assegnata (portante +1440 Hz); BPSK 300/600, QPSK 1200, 8PSK 1800 bit/s. Verificato solo con segnali sintetici (mai con HFDL reale). Dalla 1.6: elenco frequenze e stazioni dalla tabella ufficiale v52 di dumphfdl (GPL-3), mappa del mondo con stazioni di terra e aerei, diagnosi nel Log ogni 30 s, ascolto anche con I/Q invertiti, registrazione di 60 s del segnale per l'analisi.
 
+## Novità 1.30 RC
+
+- **Elenco MWLIST per le onde medie** (oltre a EiBi, che per le MW è incompleto): MWLIST (mwlist.org) è il database LW/MW più completo. Non si può scaricare in automatico (serve la registrazione gratuita su fmlist.org e il file è «per uso personale, non per pubblicazione»), quindi lo importi tu: su fmscan.org accedi, imposta la posizione, *Tools → Userlist for Perseus / ELAD / Winradio / SDR Console → LW/MW/SW (0-30 MHz) → CSV → DOWNLOAD userlist1.csv*, poi nella scheda MW premi **Importa MWLIST…**. Una copia resta in `%APPDATA%\SDRMultimodeDecoder\mwlist` e si usa ai riavvii. L'elenco MW unisce MWLIST ed EiBi (colonna *Fonte*: la stessa stazione trovata in entrambi compare una volta sola) e le informazioni mostrano località e potenza del trasmettitore.
+- **Freccetta grigia al posto del tasto Stacca**, in alto a destra della finestra Output: in basso a sinistra stacca, in alto a destra riaggancia.
+- **Da verificare**: il parser è stato provato solo con file sintetici nel formato documentato (khz / paese / lingua / programma / modulazione / località / lat / lon / potenza / … / destinazione / orari / giorni / offset / ID), non con un file reale di fmscan.org; è tollerante, ma se il tuo file non viene riconosciuto mandami le prime righe.
+
 ## Novità 1.29.1 RC
 
 - **Contratto di licenza nell'installer** (italiano e inglese, secondo la lingua scelta): va **accettato per proseguire** l'installazione. Contenuto: licenza d'uso gratuita; il software **può essere copiato e ridistribuito citando l'autore (IU4JNR)**; prodotto **indipendente, senza endorsement né sponsorizzazione** dei marchi citati (FlexRadio, SmartSDR, Maestro, DAX, SDRplay, SDRconnect, AetherSDR, ExpertSDR/TCI, Microsoft/Windows, GitHub, Wikipedia, dati EiBi, cty.dat, dumphfdl, emittenti radio); servizi di terzi; uso conforme alla legge; **disclaimer e warranty**; limitazione di responsabilità. I testi sono in `installer/License_IT.txt` e `License_EN.txt` e vengono copiati anche nella cartella del programma. Durante gli aggiornamenti automatici (installazione silenziosa) la pagina non compare.
@@ -66,7 +72,7 @@ Multimode decoder and skimmer for **FlexRadio 6000/8000** radios over the **Smar
 - **Schede MW e FM** subito dopo HF decoder, divise in due metà. **MW**: a sinistra le stazioni EiBi con scelta della **regione di ascolto** (EU/NA/SA/AF/ME/AS/OC, selezione multipla); a destra **logo** (cercato su Internet, con segnaposto), informazioni, **S-meter**, **S/N** e **SINPO** editabile; **Registra 20 s e invia rapporto**: audio in **MP3** e bozza email (l'MP3 va trascinato nella bozza dalla cartella che si apre). **FM**: stesso schema senza pulsanti di rapporto e con la **decodifica RDS** in basso.
 - **Finestre di decodifica**: **linea di soglia trascinabile** (il traffico con segnale sotto la linea non viene mostrato: toglie i caratteri spuri) e casella **AFC** (CW e RTTY) dentro la finestra.
 - **Autotune eliminato.**
-- **Schede e Output staccabili**: tasto destro sul titolo di una scheda → *Stacca*; il pulsante **Stacca** accanto a Output porta tutta la finestra Output in una finestra a sé.
+- **Schede e Output staccabili**: tasto destro sul titolo di una scheda → *Stacca*; la **freccetta grigia** in alto a destra dell'Output (in basso a sinistra = stacca, in alto a destra = riaggancia) porta tutta la finestra Output in una finestra a sé.
 - Limiti: loghi, bozza email, registrazione e S-meter provati solo con servizi/radio/segnali simulati.
 
 ## Novità 1.26

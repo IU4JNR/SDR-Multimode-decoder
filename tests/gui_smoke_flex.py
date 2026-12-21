@@ -16,7 +16,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.29.1 RC" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.30 RC" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -519,15 +519,33 @@ app._tab_menu(type("E", (), dict(x=x + 4, y=y + 4, x_root=10, y_root=10))())
 tk.Menu.tk_popup = _orig_popup
 assert _pop and "Stacca" in _pop[0], _pop
 # Output staccabile (l'intera finestra Output)
-assert str(app.bottom) in [str(x) for x in app.main_pw.panes()] and app.out_btn.cget("text") == "Stacca"
+assert str(app.bottom) in [str(x) for x in app.main_pw.panes()] and app.out_btn.mode == "detach"
 assert app._detach_output() and app.bottom.winfo_toplevel() == app.bottom and str(app.bottom) not in [str(x) for x in app.main_pw.panes()]
-app.update(); assert app.out_btn.cget("text") == "Aggancia" and app.bottom.winfo_exists()
+app.update(); assert app.out_btn.mode == "attach" and app.bottom.winfo_exists()
 assert app._detach_tab(app._mw_tab) and app._attach_tab(app._mw_tab)                      # le schede si staccano anche dall'Output staccato
 app.v_out.set(False); app._apply_layout(); app.update()
 assert app.tk.call("wm", "state", str(app.bottom)) == "withdrawn"
 app.v_out.set(True); app._apply_layout(); app.update(); assert app.tk.call("wm", "state", str(app.bottom)) == "normal"
-assert app._attach_output() and str(app.bottom) in [str(x) for x in app.main_pw.panes()] and app.out_btn.cget("text") == "Stacca"
+assert app._attach_output() and str(app.bottom) in [str(x) for x in app.main_pw.panes()] and app.out_btn.mode == "detach"
 assert app.pane_out and not app.out_detached
+# ---- 1.30: MWLIST importato, unito a EiBi
+import tempfile as _tf3
+from flexcw import mwlist as _mwl
+_mrows = ["1008;Italy;Italian;Radio Uno Italia;AM;Napoli;40.8;14.2;10;10;0;500;90;-20;Eu;0000-2400;1234567;0;;1"]
+_mrows += [f"{600 + i};Spain;Spanish;Riempimento MW {i};AM;Madrid;40.4;-3.7;1;1;0;500;90;-20;Eu;0000-2400;1234567;0;;1" for i in range(40)]
+_mp3 = os.path.join(_tf3.mkdtemp(), "userlist1.csv"); open(_mp3, "w", encoding="utf-8").write("\n".join(_mrows) + "\n")
+_boxes = []
+bcgui.info_box = lambda t, m: _boxes.append(m)
+assert mp.load_mwlist_file(_mp3) and len(_mwl.DB) == 41 and "importate 41" in _boxes[-1].lower().replace("importate", "importate")
+mp._regions_all(); mp.update(snap_t, 1_008_000.0, 0.0)
+srcs = {s["station"]: s["src"] for s in mp.rows.values()}
+assert srcs["Radio Uno Italia"] == "EiBi+MWLIST" and srcs["Radio Cina"] == "EiBi" and "41 stazioni" in mp.mwl_lbl.cget("text"), srcs
+mp._last_upd = 0; mp.cur = None; mp.update(snap_t, 1_008_000.0, 0.0)
+_txt = mp.info.get("1.0", "end")
+assert mp.cur and mp.cur["src"] == "EiBi+MWLIST" and "Napoli" in _txt and "Fonte: EiBi+MWLIST" in _txt, (mp.cur, _txt)
+open(_mp3, "w").write("rotto\n"); assert not mp.load_mwlist_file(_mp3) and len(_mwl.DB) == 41      # file non valido: elenco invariato
+_mwl.remove_saved(); mp.refresh_list(force=True); assert "non importato" in mp.mwl_lbl.cget("text")
+print("MWLIST OK")
 print("MW, FM, schede staccabili OK")
 app._toggle(); app.update()
 app.destroy()

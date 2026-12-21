@@ -79,6 +79,53 @@ def stations(db, lo_khz, hi_khz, now=None, regions=None, active_only=True):
     return out
 
 
+def _norm(n):
+    return re.sub(r"[^a-z0-9]+", "", (n or "").lower())
+
+
+def _same_station(a, b):
+    a, b = _norm(a), _norm(b)
+    return bool(a and b and (a == b or (len(min(a, b, key=len)) >= 4 and (a in b or b in a))))
+
+
+def stations_all(eibi_db, mw_db, lo_khz, hi_khz, now=None, regions=None, active_only=True, use_eibi=True):
+    """Come stations(), ma unisce l'elenco MWLIST (importato dall'utente) a EiBi. Chiave 'src': EiBi, MWLIST o EiBi+MWLIST.
+    Due voci sono la stessa stazione se hanno la stessa frequenza (entro 0,5 kHz) e nomi compatibili; allora si tiene la
+    voce MWLIST (localita', potenza) e si aggiungono le note di EiBi."""
+    now = time.time() if now is None else now
+    ei = stations(eibi_db, lo_khz, hi_khz, now, regions, active_only) if use_eibi else []
+    for d in ei:
+        d["src"] = "EiBi"
+    if mw_db is None or not len(mw_db):
+        return ei
+    from . import mwlist
+    want = set(regions or ())
+    out, used = [], set()
+    seen = set()
+    for e in mw_db.in_range(lo_khz, hi_khz):
+        act = mw_db.is_active(e, now)
+        if active_only and not act:
+            continue
+        reg = mwlist.region_of(e)
+        if want and reg not in want:
+            continue
+        key = (e.khz, e.station, e.loc)
+        if key in seen:
+            continue
+        seen.add(key)
+        d = dict(khz=e.khz, station=e.station, lng=e.lng, target=e.target, region=reg, t1=e.t1, t2=e.t2, active=act,
+                 remarks="", src="MWLIST", loc=e.loc, power=e.power, country=e.country, offset=e.offset)
+        for i, x in enumerate(ei):
+            if i not in used and abs(x["khz"] - e.khz) <= 0.5 and _same_station(x["station"], e.station):
+                used.add(i)
+                d["src"], d["remarks"] = "EiBi+MWLIST", x.get("remarks", "")
+                break
+        out.append(d)
+    out += [x for i, x in enumerate(ei) if i not in used]
+    out.sort(key=lambda d: (d["khz"], d["station"]))
+    return out
+
+
 # ----------------------------------------------------------------------------------------------- misure
 def s_units(dbm):
     """Livello in dBm -> (S, dB sopra S9): S9 = -73 dBm, 6 dB per unita' (convenzione HF)."""

@@ -1,0 +1,212 @@
+"""MWLIST (mwlist.org): elenco delle stazioni in onde medie e lunghe di tutto il mondo, in aggiunta a EiBi.
+
+Il file si ottiene dall'utente (non si puo' scaricare in automatico: fmscan.org lo da' solo agli utenti registrati, per la
+posizione di chi lo scarica, e il file e' «per uso personale, non per pubblicazione»): registrazione gratuita su fmlist.org,
+accesso a fmscan.org, posizione, Tools -> Userlist for Perseus/ELAD/Winradio/SDR Console -> LW/MW/SW (0-30 MHz) -> CSV ->
+«DOWNLOAD userlist1.csv». Qui si importa quel file; una copia resta in %APPDATA%/SDRMultimodeDecoder/mwlist e si usa
+ai riavvii. Il file non viene mai incluso nel programma ne' ridistribuito.
+
+Colonne documentate (SDR-Radio.com): kHz / paese / lingua / programma / modulazione / localita' / latitudine / longitudine /
+potenza verso il ricevitore / potenza massima ERP / direzione / distanza / azimut / dB / area di destinazione / orari /
+giorni / offset in Hz / dati del radiofaro / ID. Non avendo un file reale da provare, il parser e' tollerante: tiene per
+posizione le prime otto colonne e cerca orari, destinazione, giorni e offset attorno al campo degli orari (HHMM-HHMM)."""
+import datetime
+import os
+import re
+import time
+from collections import namedtuple
+
+from .config import config_dir
+
+Entry = namedtuple("Entry", "khz country lng station mod loc lat lon power target t1 t2 days offset id")
+
+KEEP_LO, KEEP_HI = 100.0, 1800.0            # si tengono onde lunghe e medie (il resto serve a EiBi)
+MIN_ENTRIES = 20                            # un file con meno stazioni non e' un elenco MWLIST
+
+_TIME = re.compile(r"^(\d{2})(\d{2})\s*-\s*(\d{2})(\d{2})$")
+_DAYS = re.compile(r"^[1-7]{1,7}$")
+
+
+def _num(s):
+    try:
+        return float(str(s).strip().replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _separator(lines):
+    best, bn = ";", 0
+    for sep in (";", "\t", ","):
+        n = sum(1 for ln in lines[:200] if ln.count(sep) >= 6 and _num(ln.split(sep)[0].strip().strip('"')) is not None)
+        if n > bn:
+            best, bn = sep, n
+    return best
+
+
+def parse(text):
+    """[Entry] dalle righe di dati; intestazione, banner e righe incomplete vengono ignorati."""
+    lines = [ln.rstrip("\r\n") for ln in text.splitlines()]
+    sep = _separator(lines)
+    out = []
+    for ln in lines:
+        f = [x.strip().strip('"').strip() for x in ln.split(sep)]
+        if len(f) < 6:
+            continue
+        khz = _num(f[0])
+        if khz is None or not (KEEP_LO <= khz <= KEEP_HI):
+            continue
+        g = lambda i: f[i] if i < len(f) else ""
+        t1, t2, ti = 0, 1440, None
+        for i in range(8, len(f)):
+            m = _TIME.match(f[i])
+            if m:
+                a, b = int(m.group(1)) * 60 + int(m.group(2)), int(m.group(3)) * 60 + int(m.group(4))
+                if 0 <= a <= 1440 and 0 <= b <= 1440:
+                    t1, t2, ti = a, b, i
+                    break
+        target = days = ""
+        offset = None
+        if ti is not None:
+            target = g(ti - 1) if ti - 1 >= 8 else ""
+            d = g(ti + 1)
+            days = d if _DAYS.match(d) else ""
+            o = _num(g(ti + 2)) if days else None
+            offset = o if o is not None and abs(o) < 100000 else None
+        power = _num(g(9))
+        if power is None:
+            power = _num(g(8))
+        out.append(Entry(khz=khz, country=g(1), lng=g(2), station=g(3), mod=g(4), loc=g(5), lat=_num(g(6)), lon=_num(g(7)),
+                         power=power, target=target, t1=t1, t2=t2, days=days, offset=offset, id=f[-1] if len(f) > 18 else ""))
+    return out
+
+
+# regione di ascolto dal punto di trasmissione, se la destinazione manca o non e' riconosciuta (approssimata)
+def region_from_latlon(lat, lon):
+    if lat is None or lon is None:
+        return None
+    if 12 <= lat <= 42 and 34 <= lon <= 63:
+        return "ME"
+    if -170 <= lon <= -50 and lat >= 7:
+        return "NA"
+    if -92 <= lon <= -30 and lat < 13:
+        return "SA"
+    if -26 <= lon <= 45 and lat >= 35:
+        return "EU"
+    if -20 <= lon <= 52 and -36 <= lat < 35:
+        return "AF"
+    if lat < 0 and lon >= 110:
+        return "OC"
+    if lon >= 45 and lat > -12:
+        return "AS"
+    if lon >= 150 and lat < 0:
+        return "OC"
+    return None
+
+
+def region_of(e):
+    from .bcview import region_of as by_target
+    return by_target(e.target) or region_from_latlon(e.lat, e.lon)
+
+
+class MwDB:
+    def __init__(self):
+        self.entries, self.keys, self.source = [], [], ""
+
+    def __len__(self):
+        return len(self.entries)
+
+    def load_text(self, text, source=""):
+        ents = parse(text)
+        if len(ents) < MIN_ENTRIES:
+            raise ValueError(f"file MWLIST non valido: {len(ents)} stazioni riconosciute (servono almeno {MIN_ENTRIES})")
+        ents.sort(key=lambda e: (e.khz, e.station))
+        self.entries, self.keys, self.source = ents, [e.khz for e in ents], source
+        return len(ents)
+
+    def clear(self):
+        self.entries, self.keys, self.source = [], [], ""
+
+    @staticmethod
+    def is_active(e, now):
+        """In onda secondo l'orario UTC (i giorni non si usano: il significato delle cifre non e' stato verificato)."""
+        if e.t1 == 0 and e.t2 >= 1440:
+            return True
+        d = datetime.datetime.fromtimestamp(now, datetime.timezone.utc)
+        m = d.hour * 60 + d.minute
+        return e.t1 <= m < e.t2 if e.t1 <= e.t2 else (m >= e.t1 or m < e.t2)
+
+    def in_range(self, lo, hi):
+        import bisect
+        return self.entries[bisect.bisect_left(self.keys, lo):bisect.bisect_right(self.keys, hi)]
+
+    def near(self, khz, tol=1.0):
+        return self.in_range(khz - tol, khz + tol)
+
+
+DB = MwDB()
+
+
+# ----------------------------------------------------------------------------------------------- file conservato
+def cache_dir():
+    d = os.path.join(config_dir(), "mwlist")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def saved_path():
+    return os.path.join(cache_dir(), "userlist.csv")
+
+
+def _read(path):
+    raw = open(path, "rb").read()
+    for enc in ("utf-8-sig", "cp1252", "latin-1"):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("latin-1", "replace")
+
+
+def import_file(path, db=None):
+    """Importa il file scaricato da fmscan.org: lo controlla, ne conserva una copia e lo carica. Ritorna il numero di stazioni."""
+    db = DB if db is None else db
+    text = _read(path)
+    n = db.load_text(text, os.path.basename(path))
+    tmp = saved_path() + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    os.replace(tmp, saved_path())
+    with open(os.path.join(cache_dir(), "meta.txt"), "w", encoding="utf-8") as f:
+        f.write(f"{os.path.basename(path)}\n{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} UTC\n{n}\n")
+    return n
+
+
+def load_saved(db=None):
+    """Carica la copia conservata, se c'e'. Ritorna il numero di stazioni o 0."""
+    db = DB if db is None else db
+    p = saved_path()
+    if not os.path.exists(p):
+        return 0
+    try:
+        return db.load_text(_read(p), "userlist.csv")
+    except Exception:
+        return 0
+
+
+def remove_saved(db=None):
+    db = DB if db is None else db
+    for n in ("userlist.csv", "meta.txt"):
+        try:
+            os.remove(os.path.join(cache_dir(), n))
+        except OSError:
+            pass
+    db.clear()
+
+
+def saved_info():
+    """Testo breve sull'elenco conservato (nome file, data, numero di stazioni) o ''."""
+    try:
+        a = open(os.path.join(cache_dir(), "meta.txt"), encoding="utf-8").read().split("\n")
+        return f"{a[0]}  ·  {a[1]}  ·  {a[2]} stazioni"
+    except OSError:
+        return ""

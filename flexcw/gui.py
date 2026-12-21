@@ -1070,6 +1070,40 @@ class RttyScope(tk.Canvas):
             self.create_text(mid, cy + 56, text="REV" if sc["pol"] else "NOR", fill="#aaaaaa", font=("Consolas", 9))
 
 
+class ArrowButton(tk.Canvas):
+    """Freccetta grigia stilizzata: in basso a sinistra = stacca la finestra, in alto a destra = riaggancia."""
+    GREY, HOT = "#8a8f98", "#c9ced6"
+
+    def __init__(self, master, command):
+        super().__init__(master, width=22, height=22, bg=PANEL, highlightthickness=0, cursor="hand2")
+        self.command, self.mode, self._hot = command, "detach", False
+        self.bind("<Button-1>", lambda e: self.command())
+        self.bind("<Enter>", lambda e: self._set_hot(True))
+        self.bind("<Leave>", lambda e: self._set_hot(False))
+        self.draw()
+
+    def _set_hot(self, v):
+        self._hot = v
+        self.draw()
+
+    def set_mode(self, m):
+        self.mode = m
+        self.draw()
+
+    def cget(self, key):
+        return self.mode if key == "text" else super().cget(key)
+
+    def draw(self):
+        self.delete("all")
+        c = self.HOT if self._hot else self.GREY
+        if self.mode == "detach":                         # verso il basso a sinistra
+            a, b, h = (17, 5), (5, 17), ((5, 10), (5, 17), (12, 17))
+        else:                                             # verso l'alto a destra
+            a, b, h = (5, 17), (17, 5), ((10, 5), (17, 5), (17, 12))
+        self.create_line(*a, *b, fill=c, width=2, capstyle="round")
+        self.create_line(*h[0], *h[1], *h[2], fill=c, width=2, capstyle="round", joinstyle="round")
+
+
 class LevelStrip(tk.Canvas):
     """Andamento del livello del segnale (SNR in dB, ultimi ~2 minuti) con la linea della soglia di decodifica:
     si trascina con il mouse; il traffico sotto la linea non viene mostrato."""
@@ -1954,7 +1988,7 @@ class App(tk.Tk):
         self.v_spec = tk.BooleanVar(value=self.cfg.show_spec)
         self.v_wf = tk.BooleanVar(value=self.cfg.show_wf)
         self.v_out = tk.BooleanVar(value=self.cfg.show_bottom)
-        self.out_btn = ttk.Button(bar, text="Stacca", width=6, command=self._toggle_output_detach)   # Output staccabile in una finestra
+        self.out_btn = ArrowButton(bar, self._toggle_output_detach)       # freccia grigia: stacca (giu'-sx) / riaggancia (su-dx)
         self.out_btn.pack(side="right", padx=(2, 6))
         for txt, var in (("Output", self.v_out), ("Waterfall", self.v_wf), ("Panadapter", self.v_spec)):
             ttk.Checkbutton(bar, text=txt, variable=var, command=self._apply_layout).pack(side="right", padx=4)
@@ -2152,7 +2186,7 @@ class App(tk.Tk):
         self.tk.call("wm", "protocol", str(self.bottom), "WM_DELETE_WINDOW", self.register(self._attach_output))
         self.out_detached = True
         self.v_out.set(True)
-        self.out_btn.configure(text="Aggancia")
+        self.out_btn.set_mode("attach")
         self._apply_layout()
         return True
 
@@ -2163,7 +2197,7 @@ class App(tk.Tk):
         self.out_detached = False
         self.pane_out = False
         self.v_out.set(True)
-        self.out_btn.configure(text="Stacca")
+        self.out_btn.set_mode("detach")
         self._apply_layout()
         self._restore_sashes()
         return True
@@ -3225,6 +3259,13 @@ class App(tk.Tk):
         from . import eibi
 
         def work():
+            try:
+                from . import mwlist
+                nm = mwlist.load_saved()
+                if nm:
+                    self.q.put(("eibi", f"MWLIST: {nm} stazioni LW/MW dal file importato"))
+            except Exception:
+                pass
             try:
                 got = eibi.load_best(eibi.DB)
                 if got:

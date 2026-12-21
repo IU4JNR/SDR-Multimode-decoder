@@ -21,6 +21,14 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.30 RC
+
+- `flexcw/mwlist.py`: parser tollerante del CSV userlist di fmscan.org (separatore `;`, tab o `,`; banner ignorato; righe tra 100 e 1800 kHz), `MwDB`, `region_of` (destinazione, altrimenti lat/lon), `import_file` (copia in `mwlist/userlist.csv`), `load_saved`, `remove_saved`. Nessun download automatico: il file richiede registrazione ed e' per uso personale, non e' mai incluso ne' ridistribuito.
+- `bcview.stations_all`: unisce EiBi e MWLIST (stessa frequenza entro 0,5 kHz e nomi compatibili = stessa stazione; si tiene MWLIST con le note EiBi). Chiave `src`.
+- `bcgui`: pulsante «Importa MWLIST…», colonna Fonte, riga di stato, info con localita'/potenza.
+- `gui.ArrowButton`: freccetta grigia per staccare/riagganciare l'Output (sostituisce il pulsante Stacca/Aggancia).
+- Test: `tests/test_mwlist.py` (nuovo), sezione MWLIST in `gui_smoke_flex.py`. Colonne reali del file non verificate.
+
 ## 1.29.1 RC
 
 - Installer: `LicenseFile` per lingua (`License_IT.txt` / `License_EN.txt`, UTF-8 con BOM): la pagina di Inno Setup richiede l'accettazione per proseguire; con `/SILENT` (aggiornamento automatico) non compare. I file vengono installati anche in `{app}`.

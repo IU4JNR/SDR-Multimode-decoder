@@ -123,13 +123,17 @@ class BroadcastPanel(ttk.Frame):
                 ttk.Checkbutton(top, text=r, variable=v, command=self._regions_changed).pack(side="left", padx=2)
                 self.reg_vars[r] = v
             ttk.Button(top, text="Tutte", width=6, command=self._regions_all).pack(side="left", padx=(6, 0))
+            ttk.Button(top, text="Importa MWLIST…", command=self.import_mwlist).pack(side="right")
             cols = (("khz", "kHz", 62, "e"), ("st", "Stazione", 190, "w"), ("lng", "Lng", 40, "center"),
-                    ("reg", "Dest.", 54, "center"), ("utc", "UTC", 84, "center"))
+                    ("reg", "Dest.", 54, "center"), ("utc", "UTC", 84, "center"), ("src", "Fonte", 70, "center"))
         else:
             ttk.Label(top, text="Stazioni FM con RDS decodificato").pack(side="left")
             ttk.Button(top, text="Pulisci", width=8, command=self.clear).pack(side="right")
             cols = (("khz", "MHz", 70, "e"), ("st", "Nome (PS)", 120, "w"), ("lng", "PI", 50, "center"),
                     ("reg", "Tipo", 150, "w"), ("utc", "UTC", 60, "center"))
+        if self.mw:
+            self.mwl_lbl = ttk.Label(left, text="", style="Muted.TLabel", padding=(6, 0))
+            self.mwl_lbl.pack(fill="x")
         tv = ttk.Treeview(left, columns=[c[0] for c in cols], show="headings", height=4)
         for c, t, w, a in cols:
             tv.heading(c, text=t)
@@ -213,15 +217,18 @@ class BroadcastPanel(ttk.Frame):
         if not force and t - self._last_list < 20.0:
             return
         self._last_list = t
-        from . import eibi
-        st = []
-        if self.app.cfg.eibi_enabled and len(eibi.DB):
-            st = bc.stations(eibi.DB, bc.MW_LO, bc.MW_HI, t, self.regions(), self.app.cfg.eibi_mode != "tutte")
+        from . import eibi, mwlist
+        use = bool(self.app.cfg.eibi_enabled and len(eibi.DB))
+        st = bc.stations_all(eibi.DB if use else None, mwlist.DB, bc.MW_LO, bc.MW_HI, t, self.regions(),
+                             self.app.cfg.eibi_mode != "tutte", use_eibi=use)
+        info = f"MWLIST: {len(mwlist.DB)} stazioni  ·  {mwlist.saved_info()}" if len(mwlist.DB) else \
+            "MWLIST non importato: elenco solo da EiBi (pulsante «Importa MWLIST…»)"
+        self.mwl_lbl.configure(text=info)
         self.tv.delete(*self.tv.get_children())
         self.rows.clear()
         for s in st:
             utc = "" if s["t1"] == 0 and s["t2"] == 1440 else f"{s['t1'] // 60:02d}{s['t1'] % 60:02d}-{s['t2'] // 60:02d}{s['t2'] % 60:02d}"
-            iid = self.tv.insert("", "end", values=(f"{s['khz']:g}", s["station"], s["lng"], s["region"] or s["target"], utc),
+            iid = self.tv.insert("", "end", values=(f"{s['khz']:g}", s["station"], s["lng"], s["region"] or s["target"], utc, s.get("src", "")),
                                  tags=() if s["active"] else ("off",))
             self.rows[iid] = s
         self._mark_current()
@@ -253,6 +260,27 @@ class BroadcastPanel(ttk.Frame):
         if k is None:
             return
         (self.app._mw_tune if self.mw else self.app._fm_tune)(k)
+
+    def import_mwlist(self):
+        """Sceglie il file userlist1.csv scaricato da fmscan.org e lo importa (copia conservata)."""
+        from tkinter import filedialog
+        from . import mwlist
+        p = filedialog.askopenfilename(title="File MWLIST (userlist1.csv da fmscan.org)",
+                                       filetypes=[("CSV / testo", "*.csv *.txt"), ("Tutti i file", "*.*")])
+        if p:
+            self.load_mwlist_file(p)
+
+    def load_mwlist_file(self, p):
+        from . import mwlist
+        try:
+            n = mwlist.import_file(p)
+        except Exception as e:
+            info_box("MWLIST", f"Importazione non riuscita:\n{e}")
+            return False
+        self.refresh_list(force=True)
+        info_box("MWLIST", f"Importate {n} stazioni LW/MW. Una copia e' conservata e si usa ai prossimi avvii.\n"
+                           "Il file e' per uso personale: non e' incluso nel programma ne' ridistribuito.")
+        return True
 
     def clear(self):
         self.fm.clear()
@@ -311,6 +339,21 @@ class BroadcastPanel(ttk.Frame):
     def station_at(self, khz):
         """Stazione sotto il VFO: MW da EiBi, FM da RDS (nome PS)."""
         if self.mw:
+            from . import mwlist
+            if khz and len(mwlist.DB):
+                near = [e for e in mwlist.DB.near(khz, 1.0) if abs(e.khz - khz) <= 1.0]
+                if near:
+                    now = time.time()
+                    e = sorted(near, key=lambda x: (not mwlist.DB.is_active(x, now), abs(x.khz - khz)))[0]
+                    d = dict(khz=e.khz, station=e.station, lng=e.lng, target=e.target, region=mwlist.region_of(e),
+                             t1=e.t1, t2=e.t2, active=mwlist.DB.is_active(e, now), remarks="", src="MWLIST",
+                             loc=e.loc, power=e.power, country=e.country, itu="")
+                    hits0 = self.app._eibi_hits(khz, tol=1.0)
+                    for x, _a in hits0:
+                        if bc._same_station(x.station, e.station):
+                            d["remarks"], d["itu"], d["src"] = x.remarks, x.itu, "EiBi+MWLIST"
+                            break
+                    return d
             hits = self.app._eibi_hits(khz, tol=1.0) if khz else []
             if not hits:
                 return None
@@ -376,8 +419,13 @@ class BroadcastPanel(ttk.Frame):
             utc = "tutto il giorno" if st["t1"] == 0 and st["t2"] == 1440 else \
                 f"{st['t1'] // 60:02d}{st['t1'] % 60:02d}-{st['t2'] // 60:02d}{st['t2'] % 60:02d} UTC"
             t.insert("end", f"Paese (ITU): {st.get('itu', '')}  ·  {utc}  ·  {'in onda' if st['active'] else 'non in onda ora'}\n")
+            if st.get("loc") or st.get("power"):
+                pw = f"  ·  {st['power']:g} kW" if st.get("power") else ""
+                t.insert("end", f"Trasmettitore: {st.get('loc', '')} ({st.get('country', '')}){pw}\n")
             if st.get("remarks"):
                 t.insert("end", f"Note: {st['remarks']}\n", "m")
+            if st.get("src"):
+                t.insert("end", f"Fonte: {st['src']}\n", "m")
         else:
             t.insert("end", f"{st['station'] or '—'}   {st['khz']:.2f} MHz\n", "h")
             t.insert("end", f"PI {st['pi']}  ·  {st['pty']}\n")
