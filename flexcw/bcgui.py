@@ -227,7 +227,8 @@ class BroadcastPanel(ttk.Frame):
         self.tv.delete(*self.tv.get_children())
         self.rows.clear()
         for s in st:
-            utc = "" if s["t1"] == 0 and s["t2"] == 1440 else f"{s['t1'] // 60:02d}{s['t1'] % 60:02d}-{s['t2'] // 60:02d}{s['t2'] % 60:02d}"
+            utc = s["utc"] if "utc" in s else ("" if s["t1"] == 0 and s["t2"] == 1440 else
+                                               f"{s['t1'] // 60:02d}{s['t1'] % 60:02d}-{s['t2'] // 60:02d}{s['t2'] % 60:02d}")
             iid = self.tv.insert("", "end", values=(f"{s['khz']:g}", s["station"], s["lng"], s["region"] or s["target"], utc, s.get("src", "")),
                                  tags=() if s["active"] else ("off",))
             self.rows[iid] = s
@@ -346,12 +347,13 @@ class BroadcastPanel(ttk.Frame):
                     now = time.time()
                     e = sorted(near, key=lambda x: (not mwlist.DB.is_active(x, now), abs(x.khz - khz)))[0]
                     d = dict(khz=e.khz, station=e.station, lng=e.lng, target=e.target, region=mwlist.region_of(e),
-                             t1=e.t1, t2=e.t2, active=mwlist.DB.is_active(e, now), remarks="", src="MWLIST",
-                             loc=e.loc, power=e.power, country=e.country, itu="")
+                             t1=e.t1, t2=e.t2, active=mwlist.DB.is_active(e, now), remarks=e.note, src="MWLIST",
+                             loc=e.loc, power=e.power, country=e.country, itu="", utc=bc._utc_text(e),
+                             dist=e.dist, az=e.az)
                     hits0 = self.app._eibi_hits(khz, tol=1.0)
                     for x, _a in hits0:
                         if bc._same_station(x.station, e.station):
-                            d["remarks"], d["itu"], d["src"] = x.remarks, x.itu, "EiBi+MWLIST"
+                            d["remarks"], d["itu"], d["src"] = "; ".join(t for t in (e.note, x.remarks) if t), x.itu, "EiBi+MWLIST"
                             break
                     return d
             hits = self.app._eibi_hits(khz, tol=1.0) if khz else []
@@ -416,9 +418,12 @@ class BroadcastPanel(ttk.Frame):
         elif self.mw:
             t.insert("end", f"{st['station']}\n", "h")
             t.insert("end", f"{st['khz']:g} kHz  ·  {st['lng']}  ·  {bc.REGION_NAMES.get(st['region'], st['target'])}\n")
-            utc = "tutto il giorno" if st["t1"] == 0 and st["t2"] == 1440 else \
-                f"{st['t1'] // 60:02d}{st['t1'] % 60:02d}-{st['t2'] // 60:02d}{st['t2'] % 60:02d} UTC"
+            utc = (st["utc"] + " UTC" if st.get("utc") else "tutto il giorno") if "utc" in st else \
+                ("tutto il giorno" if st["t1"] == 0 and st["t2"] == 1440 else
+                 f"{st['t1'] // 60:02d}{st['t1'] % 60:02d}-{st['t2'] // 60:02d}{st['t2'] % 60:02d} UTC")
             t.insert("end", f"Paese (ITU): {st.get('itu', '')}  ·  {utc}  ·  {'in onda' if st['active'] else 'non in onda ora'}\n")
+            if st.get("dist") is not None:
+                t.insert("end", f"Distanza {st['dist']:g} km  ·  azimut {st.get('az') or 0:g}°\n")
             if st.get("loc") or st.get("power"):
                 pw = f"  ·  {st['power']:g} kW" if st.get("power") else ""
                 t.insert("end", f"Trasmettitore: {st.get('loc', '')} ({st.get('country', '')}){pw}\n")

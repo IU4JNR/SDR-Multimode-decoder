@@ -88,6 +88,13 @@ def _same_station(a, b):
     return bool(a and b and (a == b or (len(min(a, b, key=len)) >= 4 and (a in b or b in a))))
 
 
+def _utc_text(e):
+    iv = e.times or ((e.t1, e.t2),)
+    if iv == ((0, 1440),) or all(a == 0 and b >= 1440 for a, b in iv):
+        return ""
+    return ", ".join(f"{a // 60:02d}{a % 60:02d}-{b // 60:02d}{b % 60:02d}" for a, b in iv)
+
+
 def stations_all(eibi_db, mw_db, lo_khz, hi_khz, now=None, regions=None, active_only=True, use_eibi=True):
     """Come stations(), ma unisce l'elenco MWLIST (importato dall'utente) a EiBi. Chiave 'src': EiBi, MWLIST o EiBi+MWLIST.
     Due voci sono la stessa stazione se hanno la stessa frequenza (entro 0,5 kHz) e nomi compatibili; allora si tiene la
@@ -114,11 +121,13 @@ def stations_all(eibi_db, mw_db, lo_khz, hi_khz, now=None, regions=None, active_
             continue
         seen.add(key)
         d = dict(khz=e.khz, station=e.station, lng=e.lng, target=e.target, region=reg, t1=e.t1, t2=e.t2, active=act,
-                 remarks="", src="MWLIST", loc=e.loc, power=e.power, country=e.country, offset=e.offset)
+                 remarks=e.note, src="MWLIST", loc=e.loc, power=e.power, country=e.country, offset=e.offset,
+                 utc=_utc_text(e), dist=e.dist, az=e.az)
         for i, x in enumerate(ei):
             if i not in used and abs(x["khz"] - e.khz) <= 0.5 and _same_station(x["station"], e.station):
                 used.add(i)
-                d["src"], d["remarks"] = "EiBi+MWLIST", x.get("remarks", "")
+                d["src"] = "EiBi+MWLIST"
+                d["remarks"] = "; ".join(t for t in (e.note, x.get("remarks", "")) if t)
                 break
         out.append(d)
     out += [x for i, x in enumerate(ei) if i not in used]
