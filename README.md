@@ -1,4 +1,4 @@
-# SDR Multimode Decoder (SDR MM Dec v. 1.30.8 RC)
+# SDR Multimode Decoder (SDR MM Dec v. 1.30.9 RC)
 
 Decodificatore multimodo e skimmer per radio **FlexRadio serie 6000/8000**, tramite **SmartSDR API** (TCP 4992) e flusso **DAX IQ** (VITA-49 su UDP, fino a 192 kHz). Riceve in HF e 6 m.
 È la versione per Flex di [SDRConnect MM Decoder](https://github.com/IU4JNR/MMSKM).
@@ -55,9 +55,15 @@ Multimode decoder and skimmer for **FlexRadio 6000/8000** radios over the **Smar
 ## HFDL (v. 1.4, più canali dalla 1.5)
 **Dalla 1.5** il menu HFDL ha la voce *Tutti insieme* per banda: ascolto simultaneo di tutti i canali che stanno nella banda IQ (finestre di circa 190 kHz con SDRconnect). Decoder **HFDL** (ACARS aeronautico in HF) a un canale per volta: menu **HFDL** nella barra, bande 3–21 MHz, USB sulla frequenza assegnata (portante +1440 Hz); BPSK 300/600, QPSK 1200, 8PSK 1800 bit/s. Verificato solo con segnali sintetici (mai con HFDL reale). Dalla 1.6: elenco frequenze e stazioni dalla tabella ufficiale v52 di dumphfdl (GPL-3), mappa del mondo con stazioni di terra e aerei, diagnosi nel Log ogni 30 s, ascolto anche con I/Q invertiti, registrazione di 60 s del segnale per l'analisi.
 
+## Novità 1.30.9 RC
+
+- **Nominativi in banda radioamatoriale (correzione)**: se restava memorizzato un preset a banda larga (MW, LF/NDB o V/U/SHF) ma il ricevitore era stato spostato altrove (per esempio dalla radio o con il VFO), il programma non decodificava più nulla, nemmeno su 20 m. Ora un preset non più valido, perché il centro del panadapter è fuori dal suo intervallo, viene ignorato e deselezionato (messaggio nel Log).
+- **Scheda «HF decoder» rinominata «Maritime decoder».**
+- **Finestra Impostazioni per monitor piccoli**: Salva e Annulla sono sempre visibili in basso, la finestra non supera lo schermo e le schede scorrono con la rotella o la barra.
+
 ## Novità 1.30.8 RC
 
-- **L'Output segue i pulsanti**: le bande Ham, GEN HF e LF/NDB portano l'Output su **Canali attivi**; **MW** sulla scheda MW; **FM** sulla scheda FM; **V/U/SHF** su **V/UHF decoder**; **ACARS, VDL2 e HFDL** su **Aeronautical**; le bande **WSPR** su **WSPR**; **DSC e Marittimo** su **HF decoder**. Se la scheda è staccata si porta in primo piano la sua finestra.
+- **L'Output segue i pulsanti**: le bande Ham, GEN HF e LF/NDB portano l'Output su **Canali attivi**; **MW** sulla scheda MW; **FM** sulla scheda FM; **V/U/SHF** su **V/UHF decoder**; **ACARS, VDL2 e HFDL** su **Aeronautical**; le bande **WSPR** su **WSPR**; **DSC e Marittimo** su **Maritime decoder**. Se la scheda è staccata si porta in primo piano la sua finestra.
 - **Con SmartSDR, AetherSDR e TCI la scheda V/UHF decoder è nascosta** (come la scheda FM): compare solo con SDRconnect.
 
 ## Novità 1.30.7 RC

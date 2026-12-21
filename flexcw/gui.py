@@ -1336,23 +1336,70 @@ class SettingsDialog(tk.Toplevel):
         self.transient(app)
         self.resizable(True, True)                  # dimensioni modificabili
         self.minsize(520, 360)
+        bar = ttk.Frame(self)                       # Salva / Annulla in basso, impacchettati per primi: restano sempre visibili
+        bar.pack(side="bottom", fill="x", padx=10, pady=(4, 10))
+        ttk.Button(bar, text="Annulla", command=self.destroy).pack(side="right", padx=(6, 0))
+        ttk.Button(bar, text="Salva", style="Accent.TButton", command=self.save).pack(side="right")
         nb = ttk.Notebook(self)
-        nb.pack(fill="both", expand=True, padx=10, pady=(10, 4))
+        nb.pack(side="top", fill="both", expand=True, padx=10, pady=(10, 4))
         self.v = {}
         self._tab_general(nb)
         self._tab_bandplan(nb)
         self._tab_digital(nb)
         self._tab_filters(nb)
         self._tab_dxcc(nb)
-        bar = ttk.Frame(self)
-        bar.pack(fill="x", padx=10, pady=(4, 10))
-        ttk.Button(bar, text="Annulla", command=self.destroy).pack(side="right", padx=(6, 0))
-        ttk.Button(bar, text="Salva", style="Accent.TButton", command=self.save).pack(side="right")
+        for t in nb.winfo_children():
+            for c in t.winfo_children():
+                if isinstance(c, ttk.Frame) and hasattr(c, "_wheel"):
+                    self._wheel_all(c, c._wheel)
         self.update_idletasks()
-        x = app.winfo_rootx() + max(0, (app.winfo_width() - self.winfo_reqwidth()) // 2)
-        y = app.winfo_rooty() + 40
-        self.geometry(f"+{x}+{y}")
+        # dimensione: quella richiesta dal contenuto, ma mai oltre lo schermo (monitor piccoli); le schede scorrono
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        w = min(self.winfo_reqwidth() + 24, sw - 40)
+        h = min(self.winfo_reqheight() + 24, sh - 110)
+        x = max(0, min(app.winfo_rootx() + max(0, (app.winfo_width() - w) // 2), sw - w - 10))
+        y = max(0, min(app.winfo_rooty() + 40, sh - h - 70))
+        self.geometry(f"{w}x{h}+{x}+{y}")
+        self.minsize(min(520, w), min(320, h))
         self.grab_set()
+
+    def _tab(self, nb, text):
+        """Scheda scorrevole in verticale (rotella e barra): se lo schermo e' piccolo i comandi restano raggiungibili."""
+        outer = ttk.Frame(nb)
+        cv = tk.Canvas(outer, bg=BG, highlightthickness=0, borderwidth=0)
+        sb = ttk.Scrollbar(outer, orient="vertical", command=cv.yview)
+        cv.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        cv.pack(side="left", fill="both", expand=True)
+        inner = ttk.Frame(cv, padding=14)
+        win = cv.create_window(0, 0, window=inner, anchor="nw")
+        maxh = max(200, self.winfo_screenheight() - 260)
+
+        def fit(_e=None):
+            cv.configure(scrollregion=cv.bbox("all"), width=inner.winfo_reqwidth(), height=min(inner.winfo_reqheight(), maxh))
+        inner.bind("<Configure>", fit)
+        cv.bind("<Configure>", lambda e: cv.itemconfigure(win, width=e.width))
+
+        def wheel(e):
+            if cv.winfo_exists() and inner.winfo_height() > cv.winfo_height():
+                cv.yview_scroll(-1 if (getattr(e, "delta", 0) > 0 or getattr(e, "num", 0) == 4) else 1, "units")
+        for w_ in (cv, inner):
+            w_.bind("<MouseWheel>", wheel)
+            w_.bind("<Button-4>", wheel)
+            w_.bind("<Button-5>", wheel)
+        nb.add(outer, text=text)
+        inner._wheel = wheel
+        return inner
+
+    @staticmethod
+    def _wheel_all(w, fn):
+        """Rotella del mouse attiva su tutti i comandi della scheda (non solo sullo sfondo)."""
+        for c in w.winfo_children():
+            if not isinstance(c, (ttk.Combobox, tk.Listbox, ttk.Treeview, tk.Text)):
+                c.bind("<MouseWheel>", fn, add="+")
+                c.bind("<Button-4>", fn, add="+")
+                c.bind("<Button-5>", fn, add="+")
+            SettingsDialog._wheel_all(c, fn)
 
     # ---------------------------------------------------------------- schede
     def _row(self, parent, r, label, key, values=None, width=14, hint=None):
@@ -1374,8 +1421,7 @@ class SettingsDialog(tk.Toplevel):
         self.v[key] = (v, bool)
 
     def _tab_general(self, nb):
-        f = ttk.Frame(nb, padding=14)
-        nb.add(f, text="Generale")
+        f = self._tab(nb, "Generale")
         self._row(f, 0, "Nominativo (spotter)", "my_call")
         self._row(f, 15, "Il tuo locatore (Maidenhead)", "my_grid", hint="per la direzione (Dir °) in Spot DX, es. JN64CD")
         if self.cfg.client != "sdrconnect":
@@ -1485,8 +1531,7 @@ class SettingsDialog(tk.Toplevel):
         self.app._mwlist_start(force=True)
 
     def _tab_bandplan(self, nb):
-        f = ttk.Frame(nb, padding=14)
-        nb.add(f, text="Bandplan e decodifica")
+        f = self._tab(nb, "Bandplan e decodifica")
         ttk.Label(f, text="Cosa decodificare", font=FONT_B).grid(row=0, column=0, columnspan=6, sticky="w")
         self.mode = tk.StringVar(value=self.cfg.decode_mode)
         desc = {
@@ -1527,8 +1572,7 @@ class SettingsDialog(tk.Toplevel):
             row=7 + len(BAND_ORDER), column=0, columnspan=4, sticky="w", pady=(4, 0))
 
     def _tab_digital(self, nb):
-        f = ttk.Frame(nb, padding=14)
-        nb.add(f, text="RTTY / PSK")
+        f = self._tab(nb, "RTTY / PSK")
         ttk.Label(f, text="Modi digitali", font=FONT_B).grid(row=0, column=0, columnspan=4, sticky="w")
         self._check(f, 1, "CW", "mode_cw")
         self._check(f, 2, "RTTY", "mode_rtty")
@@ -1573,8 +1617,7 @@ class SettingsDialog(tk.Toplevel):
             self.plan_v[band][1].set(f"{hi:g}")
 
     def _tab_filters(self, nb):
-        f = ttk.Frame(nb, padding=14)
-        nb.add(f, text="Filtri spot")
+        f = self._tab(nb, "Filtri spot")
         self._row(f, 0, "SNR minimo (dB)", "min_spot_snr")
         self._row(f, 1, "Qualita' minima decodifica (0-1)", "min_quality", hint="keying+lettere valide; piu' alto = meno rumore")
         self._row(f, 2, "Conferme del nominativo", "min_votes", hint="quante volte va decodificato")
@@ -1584,8 +1627,7 @@ class SettingsDialog(tk.Toplevel):
         self._check(f, 6, "Scarta nominativi con prefisso sconosciuto (con cty.dat completo)", "strict_prefix")
 
     def _tab_dxcc(self, nb):
-        f = ttk.Frame(nb, padding=14)
-        nb.add(f, text="DXCC e log")
+        f = self._tab(nb, "DXCC e log")
         self.dx_info = tk.StringVar()
         ttk.Label(f, textvariable=self.dx_info, justify="left").grid(row=0, column=0, columnspan=2,
                                                                       sticky="w", pady=(0, 10))
@@ -2210,6 +2252,7 @@ class App(tk.Tk):
         if not self.ctl.connected or self.cfg.client != "sdrconnect":
             return
         if self.cfg.wide_band != "V/U/SHF" or not self.cfg.mode_rds:
+            self._wb_set_t = time.time()
             self._sel = "RDS"
             self._set_modes(("mode_rds",))
             self.cfg.wide_band = "V/U/SHF"
@@ -2291,16 +2334,16 @@ class App(tk.Tk):
 
     # ------------------------------------------------------------ PACKET HF
     WIDE_HINT_HF = ("HFDL: scegli il canale con il menu HFDL della barra. "
-                    "Packet HF 300 baud (sintonizza lo slice, es. 14.103 MHz): testo nella scheda HF decoder.")
+                    "Packet HF 300 baud (sintonizza lo slice, es. 14.103 MHz): testo nella scheda Maritime decoder.")
     WIDE_HINT_SDRC = ("Pulsanti ACARS, VDL2 e HFDL: portano SDRconnect sulla frequenza e sul modo giusti. "
-                      "Sintonizza il cursore sul canale da decodificare. Packet e RDS: scheda V/UHF decoder.")
+                      "Sintonizza il cursore sul canale da decodificare. Packet e RDS: scheda V/UMaritime decoder.")
 
-    # ------------------------------------------------------------ HF decoder
+    # ------------------------------------------------------------ Maritime decoder
     def _build_hf_tab(self, nb):
         """Quattro riquadri con i testi dei 4 segnali piu' forti in NAVTEX, DSC, PACTOR, SITOR/AMTOR e Packet HF."""
         from .hfview import HfStreams, N_SLOTS
         tab = tk.Frame(nb, bg=BG)
-        nb.add(tab, text="HF decoder")
+        nb.add(tab, text="Maritime decoder")
         self._hf_tab = tab
         self.hf_streams = HfStreams()
         self._last_chans = []
@@ -2368,10 +2411,10 @@ class App(tk.Tk):
             t.see("end")
             t.configure(state="disabled")
 
-    # ------------------------------------------------------------ V/UHF decoder
+    # ------------------------------------------------------------ V/UMaritime decoder
     def _build_vuhf_tab(self, nb):
         tab = tk.Frame(nb, bg=BG)
-        nb.add(tab, text="V/UHF decoder")
+        nb.add(tab, text="V/UMaritime decoder")
         self._vuhf_tab = tab
         bar = ttk.Frame(tab, padding=(6, 4))
         bar.pack(fill="x")
@@ -2545,7 +2588,7 @@ class App(tk.Tk):
     def _wide_item(self, it):
         if it.get("kind") == "WSPR":
             return self._wspr_item(it)
-        if it.get("kind") == "PktHF":                       # Packet HF: riquadri della scheda "HF decoder"
+        if it.get("kind") == "PktHF":                       # Packet HF: riquadri della scheda "Maritime decoder"
             try:
                 self.hf_streams.add_packet(it, time.time())
                 self._hf_render()
@@ -2558,7 +2601,7 @@ class App(tk.Tk):
                 self.fm_panel.rds_item(it)
             except Exception:
                 pass
-        vu = it.get("kind") in ("Packet", "RDS")           # V/UHF: scheda "V/UHF decoder"; il resto in "Aeronautical"
+        vu = it.get("kind") in ("Packet", "RDS")           # V/UHF: scheda "V/UMaritime decoder"; il resto in "Aeronautical"
         tv = self.vuhf_tv if vu else self.wide_tv
         rows = self.vuhf_rows if vu else self.wide_rows
         vals = (time.strftime("%H:%M:%S", time.gmtime(it["time"])), it["kind"], f"{it['freq_khz']:.3f}", it["id"],
@@ -3166,6 +3209,13 @@ class App(tk.Tk):
     def _update_band_buttons(self):
         from .bands import EXTRA_PLAN, band_of
         wb = self.cfg.wide_band
+        from .bands import wide_stale
+        eng = self.ctl.engine
+        if wb and eng is not None and wide_stale(wb, getattr(eng, "center", 0.0)) and time.time() - getattr(self, "_mw_off_t", 0.0) > 8.0 \
+                and time.time() - getattr(self, "_wb_set_t", 0.0) > 8.0:
+            self._log(f"Il ricevitore ha lasciato «{wb}»: preset deselezionato, decodifica di nuovo attiva")
+            self.cfg.wide_band = wb = ""
+            self.cfg.save()
         if getattr(self, "_modes_off_for_mw", False) and wb != "MW" and time.time() - self._mw_off_t > 8.0:      # si e' lasciata la MW (anche dalla radio): modi HF di nuovo attivi
             self._modes_off_for_mw = False
             if not any(getattr(self.cfg, k) for k in self.ALL_MODES):
@@ -3205,7 +3255,7 @@ class App(tk.Tk):
         except (IndexError, ValueError):
             return
         self._sel = None
-        self._goto_tab(self._hf_tab)                          # DSC -> scheda HF decoder
+        self._goto_tab(self._hf_tab)                          # DSC -> scheda Maritime decoder
         self.mar_var.set("Scegli frequenza")
         self.dsc_var.set(label)
         self._set_modes(("mode_dsc",), auto=False)
@@ -3225,7 +3275,7 @@ class App(tk.Tk):
         except (IndexError, ValueError):
             return
         self._sel = None
-        self._goto_tab(self._hf_tab)                          # Marittimo (NAVTEX) -> scheda HF decoder
+        self._goto_tab(self._hf_tab)                          # Marittimo (NAVTEX) -> scheda Maritime decoder
         self.mar_var.set(label)
         self._set_modes(("mode_rtty", "mode_amtor"), auto=False)  # RTTY (baud automatico) + AMTOR/NAVTEX, senza PSK
         self.cfg.fixed_fsk = f"NAVTEX:{khz:g}"
@@ -3479,6 +3529,7 @@ class App(tk.Tk):
 
     def _goto_tab(self, tab):
         """Porta in primo piano la scheda dell'Output (se e' staccata si porta in primo piano la sua finestra)."""
+        self._wb_set_t = time.time()                          # un preset e' appena stato scelto: il centro puo' non essere ancora aggiornato
         try:
             if tab in self._detached:
                 self.tk.call("raise", str(tab))
@@ -3519,7 +3570,7 @@ class App(tk.Tk):
                 self._attach_tab(self._fm_tab)
                 self._attach_tab(self._vuhf_tab)
             self.nb.tab(self._fm_tab, state="normal" if sdrc else "hidden")          # scheda FM solo con SDRconnect
-            self.nb.tab(self._vuhf_tab, state="normal" if sdrc else "hidden")        # V/UHF decoder: solo con SDRconnect
+            self.nb.tab(self._vuhf_tab, state="normal" if sdrc else "hidden")        # V/UMaritime decoder: solo con SDRconnect
         except tk.TclError:
             pass
         try:
@@ -3795,7 +3846,7 @@ class App(tk.Tk):
 
     def _ch_ctx(self, ev):
         """Tasto destro su un canale attivo: menu con la finestra di decodifica e, per i segnali HF (< 30 MHz),
-        l'invio a uno dei 4 riquadri della scheda HF decoder."""
+        l'invio a uno dei 4 riquadri della scheda Maritime decoder."""
         iid = self.ch_tv.identify_row(ev.y)
         if not iid:
             return
@@ -3814,7 +3865,7 @@ class App(tk.Tk):
                 st = sel[i][1]
                 what = f"{st['label']} {st['freq']:.2f} kHz" if st else tr("libero")
                 sub.add_command(label=f"{tr('Riquadro')} {i + 1}  ({what})", command=lambda i=i: self._hf_send(i, cid))
-            m.add_cascade(label=tr("Invia a HF decoder"), menu=sub)
+            m.add_cascade(label=tr("Invia a Maritime decoder"), menu=sub)
         try:
             m.tk_popup(ev.x_root, ev.y_root)
         finally:
@@ -3823,11 +3874,11 @@ class App(tk.Tk):
     def _hf_send(self, slot, cid):
         ch = next((c for c in self._last_chans if c.get("id") == cid), None)
         if ch is None:
-            self._log("HF decoder: il canale non e' piu' attivo")
+            self._log("Maritime decoder: il canale non e' piu' attivo")
             return
         self.hf_streams.send(slot, ch, time.time())
         self._hf_render(force=True)
-        self._log(f"HF decoder: {ch.get('mode', '')} {ch['freq'] / 1000:.2f} kHz inviato al riquadro {slot + 1}")
+        self._log(f"Maritime decoder: {ch.get('mode', '')} {ch['freq'] / 1000:.2f} kHz inviato al riquadro {slot + 1}")
         try:
             self.nb.select(self._hf_tab)
         except tk.TclError:

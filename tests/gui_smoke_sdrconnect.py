@@ -297,7 +297,7 @@ print("tabella Spot DX OK")
 import tkinter as tk
 from tkinter import ttk
 tabs = [app.nb.tab(t, "text") for t in app.nb.tabs()]
-assert tabs[:5] == ["Spot DX", "Canali attivi", "HF decoder", "MW", "FM"], tabs
+assert tabs[:5] == ["Spot DX", "Canali attivi", "Maritime decoder", "MW", "FM"], tabs
 assert str(app.nb.tab(app._fm_tab, "state")) == "normal"                                   # con SDRconnect la scheda FM si vede
 assert app.fm_btn.cget("text") == "FM" and "RDS" not in [b.cget("text") for b in app.wide_btns.values()]
 sl = [w.cget("text") for w in app._vhf_bar.pack_slaves() if isinstance(w, ttk.Button)]
@@ -328,13 +328,13 @@ spec = _np4.full(2048, -100.0, _np4.float32); spec[1024 + 3:1024 + 7] = -60.0
 fp._last_upd = 0; fp.update(dict(spec=spec, df=10000.0, center=100_000_000.0), 100_000_000.0 + 50000.0, 0.0)
 assert fp.cur and fp.cur["station"] == "RADIO UNO" and fp.snr > 30, (fp.cur, fp.snr)
 assert "Ora in onda" in fp.info.get("1.0", "end") and bcview_ok if False else True
-# ---- 1.30.8: con SDRconnect la scheda V/UHF decoder e' visibile e i pulsanti portano l'Output sulla scheda giusta
+# ---- 1.30.8: con SDRconnect la scheda V/UMaritime decoder e' visibile e i pulsanti portano l'Output sulla scheda giusta
 assert app.nb.tab(app._vuhf_tab, "state") == "normal" and app.nb.tab(app._fm_tab, "state") == "normal"
 def _cur2(): return app.nb.select()
 app.nb.select(app.spot_tab); app._wide_mode("ACARS", "mode_acars"); app.update(); assert _cur2() == str(app._wide_tab), "ACARS -> Aeronautical"
 app.nb.select(app.spot_tab); app._wide_mode("VDL2", "mode_vdl2"); app.update(); assert _cur2() == str(app._wide_tab), "VDL2 -> Aeronautical"
 app.nb.select(app.spot_tab); app._wide_mode("RDS", "mode_rds"); app.update(); assert _cur2() == str(app._fm_tab), "FM -> scheda FM"
-app.nb.select(app.spot_tab); app._band("V/U/SHF"); app.update(); assert _cur2() == str(app._vuhf_tab), "V/U/SHF -> V/UHF decoder"
+app.nb.select(app.spot_tab); app._band("V/U/SHF"); app.update(); assert _cur2() == str(app._vuhf_tab), "V/U/SHF -> V/UMaritime decoder"
 app.nb.select(app.spot_tab); app._band("MW"); app.update(); assert _cur2() == str(app._mw_tab), "MW -> scheda MW"
 app.nb.select(app.spot_tab); app._band("20m"); app.update(); assert _cur2() == str(app.ch_tab), "ham -> Canali attivi"
 # con un altro ricevitore la scheda V/UHF sparisce

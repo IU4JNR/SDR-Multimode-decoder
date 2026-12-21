@@ -21,6 +21,12 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.30.9 RC
+
+- `bands.wide_stale(wb, center_hz)`: MW se centro > 2,5 MHz, LF/NDB > 1 MHz, V/U/SHF < 30 MHz; `all_ranges` ignora il preset scaduto e `_update_band_buttons` lo azzera (dopo 8 s da una scelta, per la corsa col controller: `_wb_set_t`, `_mw_off_t`). Test: `tests/test_widestale.py`.
+- Tab `HF decoder` -> `Maritime decoder` (stringhe, EN, test, manuali; le righe storiche delle versioni restano).
+- `SettingsDialog`: barra Salva/Annulla impacchettata per prima (`side="bottom"`), `_tab()` crea schede con `Canvas` scorrevole (altezza <= schermo - 260), geometria limitata allo schermo, rotella su tutti i comandi.
+
 ## 1.30.8 RC
 
 - `App._goto_tab(tab)`: seleziona la scheda dell'Output (o porta in primo piano la finestra se staccata; ignora le schede nascoste). Chiamata da `_band` (MW, V/U/SHF, altrimenti Canali attivi), `_wide_mode` (RDS -> FM, ACARS/VDL2 -> Aeronautical), `_hfdl_pick(_multi)`, `_wspr_pick`, `_dsc_pick`/`_navtex_pick` (HF decoder). `_apply_client_ui` nasconde `_vuhf_tab` se il ricevitore non e' SDRconnect (riaggancia prima se staccata).

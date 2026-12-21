@@ -1,4 +1,4 @@
-"""Scheda HF decoder: scelta dei 4 flussi piu' forti, riquadri stabili, Packet HF, scadenza."""
+"""Scheda Maritime decoder: scelta dei 4 flussi piu' forti, riquadri stabili, Packet HF, scadenza."""
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from flexcw.hfview import HfStreams, hf_label

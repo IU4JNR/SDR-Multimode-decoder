@@ -1,4 +1,4 @@
-"""Scheda "HF decoder": i testi dei 4 segnali piu' forti decodificati in NAVTEX, DSC, PACTOR, SITOR/AMTOR e Packet HF.
+"""Scheda "Maritime decoder": i testi dei 4 segnali piu' forti decodificati in NAVTEX, DSC, PACTOR, SITOR/AMTOR e Packet HF.
 
 Logica senza interfaccia grafica (testabile da sola): HfStreams riceve i canali del motore (uno snapshot al secondo) e
 i messaggi Packet HF, e decide quali 4 flussi mostrare nei 4 riquadri."""

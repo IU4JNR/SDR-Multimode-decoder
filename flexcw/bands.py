@@ -205,17 +205,35 @@ def digital_on(cfg):
     return any(mode_on(cfg, k) for k in ("rtty", "psk31", "psk63", "amtor", "pactor")) or bool(getattr(cfg, "mode_dsc", False))
 
 
+def wide_stale(wb, center_hz):
+    """True se la banda larga memorizzata (MW, LF/NDB, V/U/SHF) non corrisponde piu' al centro del panadapter: l'utente
+    ha spostato il ricevitore (dalla radio o dal VFO) senza deselezionare il preset. In tal caso va ignorata: altrimenti
+    resterebbe spenta ogni decodifica (nessun nominativo in banda radioamatoriale)."""
+    if not wb or not center_hz:
+        return False
+    if wb == "MW":
+        return center_hz > 2.5e6
+    if wb == "LF/NDB":
+        return center_hz > 1.0e6
+    if wb == "V/U/SHF":
+        return center_hz < 30e6
+    return False
+
+
 def all_ranges(cfg, center_hz, fs, slice_freqs_hz=()):
     """(finestre CW, finestre digitali, nota). Ogni modo resta dentro il proprio bandplan.
 
     In V/U/SHF (e con ACARS / VDL2 / RDS) la decodifica CW/RTTY/PSK del bandplan non e' operativa: lavorano solo i
     decoder a larga banda. Il bandplan vale quando si selezionano le bande radioamatoriali (160-10 m) o GEN HF."""
-    if getattr(cfg, "wide_band", "") == "V/U/SHF" or (not getattr(cfg, "wide_band", "") and center_hz >= 30e6):
+    wb = getattr(cfg, "wide_band", "")
+    if wide_stale(wb, center_hz):
+        wb = ""                                            # preset non piu' valido (ricevitore spostato altrove)
+    if wb == "V/U/SHF" or (not wb and center_hz >= 30e6):
         return [], [], ""
-    if getattr(cfg, "wide_band", "") == "MW":              # onde medie: solo ascolto, nessuna decodifica
+    if wb == "MW":                                         # onde medie: solo ascolto, nessuna decodifica
         return [], [], ""
     cw, note = [], ""
-    lf = getattr(cfg, "wide_band", "") == "LF/NDB"
+    lf = wb == "LF/NDB"
     if mode_on(cfg, "cw"):
         cw, note = decode_ranges(cfg, center_hz, fs, slice_freqs_hz)
     dig = []

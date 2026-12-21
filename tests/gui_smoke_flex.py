@@ -16,7 +16,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.30.8 RC" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.30.9 RC" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -270,9 +270,9 @@ assert wm.zoom == 1.0 and wm.vc == (0.0, 0.0) and wm.reset_btn.winfo_ismapped()
 for _ in range(3):
     wm._zoom_at(ex, ey, 0.8)
 assert wm.zoom == 1.0
-# schede nuove: HF decoder (4 riquadri), Aeronautical, V/UHF decoder
+# schede nuove: Maritime decoder (4 riquadri), Aeronautical, V/UMaritime decoder
 tabs = [app.nb.tab(t, "text") for t in app.nb.tabs()]
-assert "HF decoder" in tabs and "Aeronautical" in tabs and "V/UHF decoder" in tabs and "WSPR" in tabs, tabs
+assert "Maritime decoder" in tabs and "Aeronautical" in tabs and "V/UMaritime decoder" in tabs and "WSPR" in tabs, tabs
 assert len(app.hf_txt) == 4
 app._hf_update([dict(mode="NAVTEX", freq=4209500.0, snr=30.0, raw="ZCZC FA01 GALE WARNING"),
                 dict(mode="DSC", freq=8414500.0, snr=12.0, raw="DISTRESS 123")]); app.update()
@@ -284,7 +284,7 @@ app._wide_item(dict(kind="Packet", key=("Packet", 1, 1.0), time=1.0, freq_khz=14
 app._wide_item(dict(kind="RDS", key=("RDS", 1, 1.0), time=1.0, freq_khz=100000.0, id="PI", text="RDS", ok=True))
 app._wide_item(dict(kind="ACARS", key=("ACARS", 1, 1.0), time=1.0, freq_khz=131550.0, id="N123", text="ACARS", ok=True)); app.update()
 assert len(app.vuhf_tv.get_children()) == 2 and len(app.wide_tv.get_children()) == 1
-# menu del tasto destro nei Canali attivi: invio a un riquadro dell'HF decoder (solo segnali HF)
+# menu del tasto destro nei Canali attivi: invio a un riquadro dell'Maritime decoder (solo segnali HF)
 import tkinter as _tk
 app.nb.select(1); app.update()
 _chs = [dict(id=9, freq=7040000.0, call="", mode="RTTY 45", drift=0, snr=15.0, wpm=45.0, good=1.0, text="CQ TEST", raw="CQ TEST"),
@@ -303,12 +303,12 @@ try:
         ev = _Ev(); ev.y = bb[1] + 3; ev.x = bb[0] + 3; ev.x_root = ev.y_root = 100
         app._ch_ctx(ev)
         labels = [_menus[0].entrycget(i, "label") for i in range(_menus[0].index("end") + 1)]
-        assert ("Invia a HF decoder" in labels) == want_send, labels
+        assert ("Invia a Maritime decoder" in labels) == want_send, labels
 finally:
     _tk.Menu.tk_popup = _orig
 app._hf_send(2, 9); app.update()
 assert "RTTY 45" in app.hf_head[2].cget("text") and "CQ TEST" in app.hf_txt[2].get("1.0", "end"), app.hf_head[2].cget("text")
-assert app.nb.tab(app.nb.select(), "text") == "HF decoder"
+assert app.nb.tab(app.nb.select(), "text") == "Maritime decoder"
 app._hf_clear(); app._vuhf_clear(); app._wspr_clear(); app.update()
 assert not app.wspr_map.st and not app.vuhf_tv.get_children()
 # EiBi: nome della stazione su cursore, VFO, canali attivi, marcatori sul panadapter; impostazione tutte/attive
@@ -440,7 +440,7 @@ print("1.6 GUI OK")
 import numpy as _np3, calendar as _cal
 from flexcw import bcgui, bcview, eibi as _eibi
 tabs = [app.nb.tab(t, "text") for t in app.nb.tabs()]
-assert tabs[:5] == ["Spot DX", "Canali attivi", "HF decoder", "MW", "FM"], tabs           # MW e FM subito dopo HF decoder
+assert tabs[:5] == ["Spot DX", "Canali attivi", "Maritime decoder", "MW", "FM"], tabs           # MW e FM subito dopo Maritime decoder
 assert str(app.nb.tab(app._fm_tab, "state")) == "hidden"                                    # FM solo con SDRconnect
 bar_slaves = [w for w in app._vhf_bar.pack_slaves() if isinstance(w, ttk.Button) and w.cget("text") in ("GEN HF", "LF/NDB", "MW")]
 assert [w.cget("text") for w in bar_slaves] == ["GEN HF", "LF/NDB", "MW"], [w.cget("text") for w in bar_slaves]     # MW dopo LF/NDB
@@ -543,7 +543,7 @@ assert mp.cur["station"] in mp.info.get("1.0", "end")
 mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0); assert mp.cur["station"] != first                   # la scelta resta ai tick successivi
 mp._last_upd = 0; mp.update(snap_t, 810_000.0, 0.0); assert mp.cur and mp.cur["station"] == "WGY Test" and str(mp.pick_box.cget("state")) == "disabled"
 mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0); assert mp._pick is None or mp.cur["station"] == mp.cands[0]["station"] or True
-# ---- 1.30.8: con SmartSDR/AetherSDR la scheda V/UHF decoder e' nascosta; i pulsanti portano l'Output sulla scheda giusta
+# ---- 1.30.8: con SmartSDR/AetherSDR la scheda V/UMaritime decoder e' nascosta; i pulsanti portano l'Output sulla scheda giusta
 app.cfg.client = "smartsdr"; app._apply_client_ui(); app.update()
 assert app.nb.tab(app._vuhf_tab, "state") == "hidden" and app.nb.tab(app._fm_tab, "state") == "hidden", (app.cfg.client, app.nb.tab(app._vuhf_tab, "state"))
 def _cur(): return app.nb.select()
@@ -554,7 +554,7 @@ app.nb.select(app.spot_tab); app._band("MW"); app.update(); assert _cur() == str
 app.nb.select(app.spot_tab); app._wspr_pick(list(app.wspr_cb.cget("values"))[0] if list(app.wspr_cb.cget("values")) else "20 m"); app.update()
 app.nb.select(app.spot_tab); app._hfdl_pick(8912.0); app.update(); assert _cur() == str(app._wide_tab), "HFDL -> Aeronautical"
 app.nb.select(app.spot_tab); app._dsc_pick(list(app.dsc_cb.cget("values"))[0] if list(app.dsc_cb.cget("values")) else "x"); app.update()
-app.nb.select(app.spot_tab); app._navtex_pick("NAVTEX 518"); app.update(); assert _cur() == str(app._hf_tab), "Marittimo -> HF decoder"
+app.nb.select(app.spot_tab); app._navtex_pick("NAVTEX 518"); app.update(); assert _cur() == str(app._hf_tab), "Marittimo -> Maritime decoder"
 # scheda staccata: si porta in primo piano la finestra, nessun errore
 assert app._detach_tab(app._mw_tab); app._band("MW"); app.update(); assert app._attach_tab(app._mw_tab)
 # ---- 1.30.6: dopo MW i nominativi tornano (modi HF riattivati al secondo clic su MW e quando si lascia la MW)
@@ -597,6 +597,9 @@ _mwl.download = _orig_dl
 # Impostazioni: i campi MWLIST esistono, la password e' nascosta e si salva
 from flexcw.gui import SettingsDialog as _SD
 _sd = _SD(app); app.update()
+assert _sd.winfo_rooty() + _sd.winfo_height() <= _sd.winfo_screenheight() and _sd.winfo_width() <= _sd.winfo_screenwidth(), "Impostazioni entro lo schermo"
+_btns = [w for w in _sd.winfo_children() if isinstance(w, ttk.Frame) and any(isinstance(b, ttk.Button) and b.cget("text") == "Salva" for b in w.winfo_children())]
+assert _btns and _btns[0].winfo_ismapped() and _btns[0].winfo_rooty() + _btns[0].winfo_height() <= _sd.winfo_rooty() + _sd.winfo_height() + 2, "Salva/Annulla visibili"
 assert {"mwlist_auto", "mwlist_user", "mwlist_pass"} <= set(_sd.v)
 _sd.v["mwlist_user"][0].set("iu4jnr"); _sd.v["mwlist_pass"][0].set("segreta"); _sd.v["mwlist_auto"][0].set(True)
 assert _sd.resizable() == (True, True) and "mwlist_region" in _sd.v and str(_sd.mwl_bar.cget("mode")) == "determinate"
