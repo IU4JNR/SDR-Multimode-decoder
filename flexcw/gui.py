@@ -1071,12 +1071,12 @@ class RttyScope(tk.Canvas):
 
 
 class ArrowButton(tk.Canvas):
-    """Freccetta grigia stilizzata: in basso a sinistra = stacca la finestra, in alto a destra = riaggancia."""
-    GREY, HOT = "#8a8f98", "#c9ced6"
+    """Freccetta grigia stilizzata e piccola: in basso a sinistra = stacca la finestra, in alto a destra = riaggancia."""
+    GREY, HOT = "#7d838d", "#c9ced6"
 
-    def __init__(self, master, command):
-        super().__init__(master, width=22, height=22, bg=PANEL, highlightthickness=0, cursor="hand2")
-        self.command, self.mode, self._hot = command, "detach", False
+    def __init__(self, master, command, bg=BG, size=14):
+        super().__init__(master, width=size, height=size, bg=bg, highlightthickness=0, cursor="hand2")
+        self.command, self.mode, self._hot, self.size = command, "detach", False, size
         self.bind("<Button-1>", lambda e: self.command())
         self.bind("<Enter>", lambda e: self._set_hot(True))
         self.bind("<Leave>", lambda e: self._set_hot(False))
@@ -1096,12 +1096,14 @@ class ArrowButton(tk.Canvas):
     def draw(self):
         self.delete("all")
         c = self.HOT if self._hot else self.GREY
+        k = self.size / 14.0
+        p = lambda *xy: [v * k for v in xy]
         if self.mode == "detach":                         # verso il basso a sinistra
-            a, b, h = (17, 5), (5, 17), ((5, 10), (5, 17), (12, 17))
+            a, b, h = p(11, 3, 3, 11), None, p(3, 7, 3, 11, 7, 11)
         else:                                             # verso l'alto a destra
-            a, b, h = (5, 17), (17, 5), ((10, 5), (17, 5), (17, 12))
-        self.create_line(*a, *b, fill=c, width=2, capstyle="round")
-        self.create_line(*h[0], *h[1], *h[2], fill=c, width=2, capstyle="round", joinstyle="round")
+            a, b, h = p(3, 11, 11, 3), None, p(7, 3, 11, 3, 11, 7)
+        self.create_line(*a, fill=c, width=1.5, capstyle="round")
+        self.create_line(*h, fill=c, width=1.5, capstyle="round", joinstyle="round")
 
 
 class LevelStrip(tk.Canvas):
@@ -2047,8 +2049,6 @@ class App(tk.Tk):
         self.v_spec = tk.BooleanVar(value=self.cfg.show_spec)
         self.v_wf = tk.BooleanVar(value=self.cfg.show_wf)
         self.v_out = tk.BooleanVar(value=self.cfg.show_bottom)
-        self.out_btn = ArrowButton(bar, self._toggle_output_detach)       # freccia grigia: stacca (giu'-sx) / riaggancia (su-dx)
-        self.out_btn.pack(side="right", padx=(2, 6))
         for txt, var in (("Output", self.v_out), ("Waterfall", self.v_wf), ("Panadapter", self.v_spec)):
             ttk.Checkbutton(bar, text=txt, variable=var, command=self._apply_layout).pack(side="right", padx=4)
         self.v_afc = tk.BooleanVar(value=self.cfg.afc)       # AFC: nelle finestre di decodifica CW/RTTY (variabile condivisa)
@@ -2065,14 +2065,19 @@ class App(tk.Tk):
         self.view.on_context = self.open_decoder_at
         self.view.on_call_click = self._pick_call_on_spots
         self.view.call_label = self._call_label
-        self.bottom = tk.Frame(self.main_pw, bg=BG)          # tk.Frame: cosi' l'intero Output si puo' staccare (wm manage)
+        self.bottom = tk.Frame(self.main_pw, bg=BG, highlightthickness=1, highlightbackground=LINE, highlightcolor=LINE)
+        # tk.Frame con bordo sottile: l'intero Output e' una finestra ben delimitata e si puo' staccare (wm manage)
         self.out_detached = False
         self.main_pw.add(self.view, minsize=60, stretch="always")
         self.main_pw.add(self.bottom, minsize=120, stretch="always")
         self.pane_view = True
 
-        flt = ttk.Frame(self.bottom, padding=(0, 6, 0, 4))
+        flt = ttk.Frame(self.bottom, padding=(8, 6, 6, 5))
         flt.pack(fill="x")
+        self.out_btn = ArrowButton(flt, self._toggle_output_detach)       # freccia grigia in alto a destra: stacca / riaggancia
+        self.out_btn.pack(side="right", padx=(8, 0))
+        ttk.Label(flt, text="OUTPUT", font=FONT_B, foreground=ACCENT).pack(side="left", padx=(0, 14))
+        tk.Frame(self.bottom, bg=LINE, height=1).pack(fill="x")             # filetto sotto l'intestazione
         ttk.Label(flt, text="SNR ≥").pack(side="left")
         self.f_snr = tk.StringVar(value=f"{self.cfg.view_min_snr:g}")
         sp = ttk.Spinbox(flt, from_=0, to=60, width=4, textvariable=self.f_snr, command=self._filters_changed)
