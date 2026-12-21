@@ -23,7 +23,7 @@ X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
 ## 1.30.3 RC
 
-- `mwlist.parse` sceglie il formato dalla prima riga: con intestazione (`parse_named`, modulo `csv`, colonne per nome, orari multipli in `Entry.times`, `region_from_itu` da codice ITU + regione del file, `html.unescape`) oppure posizionale (`parse_positional`, userlist fmscan). `Entry` ha ora `times note dist az`; `is_active` considera tutti gli intervalli. Fixture reale: `tests/data_mwlist_sample.csv` (109 righe del file dell'utente). Mappa regioni ITU approssimata (insiemi `_OC/_SA/_ME/_AF`; il resto segue la regione del file).
+- `mwlist.parse` sceglie il formato dalla prima riga: con intestazione (`parse_named`, modulo `csv`, colonne per nome, orari multipli in `Entry.times`, `region_from_itu` da codice ITU + regione del file, `html.unescape`) oppure posizionale (`parse_positional`, userlist fmscan). `Entry` ha ora `times note dist az`; `is_active` considera tutti gli intervalli. Fixture sintetica (stazioni inventate) nello stesso formato: `tests/data_mwlist_sample.csv`. Mappa regioni ITU approssimata (insiemi `_OC/_SA/_ME/_AF`; il resto segue la regione del file).
 
 ## 1.30.2 RC
 

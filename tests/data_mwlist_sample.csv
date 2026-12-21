@@ -1,109 +1,109 @@
 ﻿Regione;kHz;Banda;Paese ITU;Programma;Orario e lingua;Sito trasmittente;kW;Note;Distanza km;Azimut °
-Europa-Africa-Medio Oriente;153;LW;ROU;SRR Antena Satelor;0355-2000 ro;Brasov / Bod Colonie;200;Harris DX - 200 tx;1067;76
-Europa-Africa-Medio Oriente;162;LW;F;[TDF time signal];24h;Allouis;675;IPHA data (0 - 20 Hz), max 2000 kW, ex also France Inter until 31Dec2016;848;297
-Asia-Pacifico;164;LW;MNG;Mongoliin Radio 1;2200-1500;Ulaanbaatar / Khonkhor;250;nominal 500 kW;2667;312
-Europa-Africa-Medio Oriente;207;LW;I;AM Italia;;Villa Estense, PD;1;operates only during Marconi events: 25 April, 12 December etc.;120;340
-Asia-Pacifico;209;LW;MNG;Mongoliin Radio 1;2200-1500;Dalanzadgad;40;nominal 75 kW, also reg. programming;2728;300
-Asia-Pacifico;209;LW;MNG;Mongoliin Radio 1;2200-1500;Choibalsan;40;nominal 75 kW;2207;319
-Asia-Pacifico;209;LW;MNG;Mongoliin Radio 1;2200-1500;Ulgii=Ölgii;40;nominal 75 kW, also reg. programming;3924;308
-Europa-Africa-Medio Oriente;225;LW;POL;Polskie Radio Jedynka;24h pl;Solec Kujawski / Kabat;1000/700;;1082;22
-Asia-Pacifico;227;LW;MNG;Mongoliin Radio 1;2200-1500;Altaii=Altay;40;nominal 75 kW, also reg. programming;3416;304
-Europa-Africa-Medio Oriente;252;LW;ALG;Chaîne 3;24h fr;Tipaza;750;ex 1500 kW daytime;1178;228
-Asia-Pacifico;531;MW;AUS;ABC Midwest & Wheatbelt;24h;Dalwallinu;10;6DL;7431;196
-Asia-Pacifico;531;MW;AUS;3GG;24h;Warragul;5;Gippsland & Latrobe Valley;8166;170
-Asia-Pacifico;531;MW;AUS;Cruze FM;24h;Kempsey;5;2PM, ex Radio 531, Super Network;7557;163
-Asia-Pacifico;531;MW;AUS;Radio 4KZ;24h;Innisfail;5;;5924;166
-Asia-Pacifico;531;MW;AUS;Radio Italiana 531;24h;Adelaide / Wingfield;0.5;;7725;176
-Asia-Pacifico;531;MW;CHN;Zhejiang GD Zhejiang zhi Sheng;24h zh;Jinhua;10;Voice of Zhejiang, News;1486;250
-Asia-Pacifico;531;MW;CHN;Zhejiang GD Zhejiang zhi Sheng;24h zh;Taishun;1;Voice of Zhejiang, News;1561;244
-Asia-Pacifico;531;MW;CHN;Zhejiang GD Zhejiang zhi Sheng;24h zh;Xinchang / Fangtang;1;Voice of Zhejiang, News;1351;249
-Asia-Pacifico;531;MW;CHN;Zhejiang GD Zhejiang zhi Sheng;24h zh;Kaihua / Huanbiwu;1;Voice of Zhejiang, News;1590;252
-Asia-Pacifico;531;MW;CHN;Zhejiang GD Zhejiang zhi Sheng;24h zh;Yunhe;1;Voice of Zhejiang, News;1541;247
-Asia-Pacifico;531;MW;CHN;Zhejiang GD Zhejiang zhi Sheng;24h zh;Quzhou;;Voice of Zhejiang, News;1558;251
-Asia-Pacifico;531;MW;IND;Akashvani;0020-1740;Jodhpur A;300;;5836;279
-Asia-Pacifico;531;MW;J;JOQG NHK AM;24h;Morioka;10;;852;46
-Asia-Pacifico;531;MW;J;NHK AM;24h;Nago;1;;1042;215
-Asia-Pacifico;531;MW;J;NHK AM;24h;Niihama;0.5;moved from 846 kHz, ex 0.1 kW;86;228
-Asia-Pacifico;531;MW;J;NHK AM;24h;Imari;0.1;;407;252
-Asia-Pacifico;531;MW;PHL;DZBR Bible Radio;2100-1600;Tanauan / Banjo West;10;Allied Broadcasting Center, Cathedral of Praise, ex Batangas 5 kW;2616;213
-Asia-Pacifico;531;MW;TWN;BCC I go 531;24h;New Taipei City / Panchiao;10;ex Hakka Channel, ex 747, BED57;1603;232
-Europa-Africa-Medio Oriente;531;MW;ALG;Radio Algérie Internationale;0330-0400 fr, 0400-0450 ar, 0450-0530 xx, 0530-0533 fr, 0533-0630 ar, 0630-0633 fr, 0633-0700 ar, 0700-0730 fr, 0730-0830 ar, 0830-0903 fr, 0903-1030 ar, 1030-1100 fr, 1100-1230 ar, 1230-1300 fr, 1300-1330 ar, 1330-1400 en, 1400-1430 es, 1430-1600 ar, 1600-1630 fr, 1630-1700 ar, 1700-1730 fr, 1730-1900 ar, 1900-1930 en, 1930-2000 es, 2000-2200 ar, 2200-2300 fr, 2300-2315 en, 2315-2330 es, 2330-0330 ar;F'Kirina;600/300;Multilingual, ex Jil FM until Feb2021, ex Chaîne 1 until 15Jan2012;1022;206
-Europa-Africa-Medio Oriente;531;MW;ARS;SBA Quran Radio;24h;Bisha;10;;3898;124
-Europa-Africa-Medio Oriente;531;MW;BOT;Radio Botswana 1;24h;Maun;50;;7227;168
-Europa-Africa-Medio Oriente;531;MW;FRO;Kringvarp Føroya;24h fo;Akraberg / Sydero;5;ex 10 kW;2284;334
-Europa-Africa-Medio Oriente;531;MW;IRN;IRIB Radio Qazvin;24h fa;Qazvin;50;ex 1125, ex 1296 kHz, MWJD50H tx;3305;93
-Europa-Africa-Medio Oriente;531;MW;ROU;SRR Antena Satelor;0355-2000 ro;Urziceni;7.5;Harris DX - 15 tx;1142;82
-Europa-Africa-Medio Oriente;531;MW;ROU;SRR Radio România Actualitati;0355-2000 ro;Petrosani / Aninoasa;7.5;Harris DX - 15 tx;888;77
-America;540;MW;CAN;CBK;;Watrous, SK;50;;2664;310
-America;540;MW;CAN;CBKO;;Coal Harbour, BC;0.04;LP;4180;304
-America;540;MW;CAN;CBYW;;Wells, BC;0.04;LP;3765;309
-America;540;MW;CUB;Radio Rebelde;;Maisí / Santa Rita;10;;2193;178
-America;540;MW;CUB;Radio Rebelde;;Sancti Spíritus / 'Progreso';1;;2043;193
-America;540;MW;DOM;Radio ABC;0900-0400;Santo Domingo;5/1;HICM, ex HIB20;2438;166
-America;540;MW;MEX;XEWA Los 40;24h;San Luis Potosí;150;r. XEX101.7 & XHEWA 103.9 MHz, ex W Radio;3134;239
-America;540;MW;MEX;XESURF Radio Zion;24h es;Tijuana;25/3.5;ex r:KGIL 1260, 540 The Zoo;3821;271
-America;540;MW;MEX;XEWF La Bestia 540;1100-0600;Tlalmanalco;20/2.5;ex Heraldo Radio, ex La Bestia Grupera, ex La Poderosa del Oriente;3234;231
-America;540;MW;MEX;XEHS La Mejor;;Los Mochis;5/2.5;r. XHHS 90.9 MHz, ex La Norteñita;3508;254
-America;540;MW;MEX;XETX La Ranchera de Paquimé;;Nuevo Casas Grandes;3.9/0.7;r. XHTX 90.5 MHz;3142;261
-America;540;MW;NCG;Radio Corporación;1000-0505;Managua / Tipitata;25/10;YNOW;3261;202
-America;540;MW;SLV;La Estación de la Palabra;?-0400;San Salvador;5;YSHV, Misión Cristiana Elim;3209;209
-America;540;MW;USA;WFLF;;Pine Hills, FL;50/46;;1406;207
-America;540;MW;USA;KRXA;;Carmel Valley, CA;10/0.5;;4024;280
-America;540;MW;USA;WBWD;;Islip, NY;10/0.22;Bollywood music, ex WLIE;185;59
-America;540;MW;USA;WETC;;Wendell-Zebulon, NC;10/0.5;WETC resumed regular operations at 3:55 p.m. EST on February 4, 2019;536;214
-America;540;MW;USA;KNMX;;Las Vegas, NM;5/0.02;;2674;269
-America;540;MW;USA;KWMT;;Fort Dodge, IA;5/0.17;;1621;286
-America;540;MW;USA;WRGC;;Sylva, NC;5/0.14;;871;237
-America;540;MW;USA;WWCS;;Canonsburg, PA;5/0.5;;434;277
-America;540;MW;USA;KMLB;;Monroe, LA;4/0.026;ex KNOE;1719;247
-America;540;MW;USA;WDAK;;Columbus, GA;4/0.038;;1212;230
-America;540;MW;USA;WKFN;;Clarksville, TN;4/0.055;ex WJQI, ESPN;1130;255
-Asia-Pacifico;594;MW;VTN;VOV1;2145-1700;"Dà Nang / H&#7887;a Châu";50;F.Pl: 200 kW from the new site, Dài Tieng nói Viet Nam;3295;238
-Asia-Pacifico;702;MW;VTN;VOV2;2145-1700;"Dà Nang / H&#7887;a Châu";50;F.Pl: 200 kW from the new site, Dài Tieng nói Viet Nam;3295;238
-Asia-Pacifico;1557;MW;CHN;Nangong RGD;;Nangong;1;;1705;286
-Asia-Pacifico;540;MW;SMO;SBC Radio 1;1600-1100 [Mo-Sa], 2000-1100 [Su];Apia / Mulinu'u;2.5;2AP, Samoa Broadcasting Corp, max 10 kW;7847;123
-Asia-Pacifico;558;MW;IND;Akashvani;1130-1850 [Mo-Sa], 1200-1850 [Su], 2350-1000;Mumbai B;100;BEL HMB 140 tx;6211;271
-Asia-Pacifico;576;MW;IND;Akashvani;0020-0400 [Mo-Sa], 0020-1030 [Su], 0630-0930, 1100-1740 [Su], 1115-1740 [Mo-Sa];Alappuzha;50;Relay Station / / 103.5 MHz, closing planned 7 Nov 2020 but deferred, ex 200 kW;6459;259
-Asia-Pacifico;585;MW;IND;Akashvani;0200-0500, 0700-0900 [Mo-Sa], 1130-1740 [Mo-Sa], 1200-1740 [Su];Nagpur;300;Thomcast S7HP tx;5523;270
-Asia-Pacifico;540;MW;IND;Akashvani;0025-0400, 0700-0930, 1130-1630;Aizawl;20;;4155;265
-Asia-Pacifico;549;MW;IND;Akashvani;0025-0410, 0700-0950, 1130-1741;Ranchi A;100;;4855;269
-Asia-Pacifico;549;MW;AUS;ABC Central West NSW;24h;Cumnock / Orange;50;2CR;7654;167
-Asia-Pacifico;549;MW;CHN;CNR5 Taihai zhi Sheng;2055-1705;Putian / NRTA824;1200;ex Zhonghua zhi Sheng;1743;239
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Ulan Hua / NMTS078;10;Voice of China, moved from 1035 kHz;2097;298
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Urad Zhongqi / NMTS733;10;Voice of China, moved from 981 kHz;2357;297
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Xilinhot / NMTS680;10;Voice of China, moved from 1143 kHz;1860;310
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Oroqen=Elunchun / NMTS051;10;Voice of China, moved from 1170 kHz;1970;338
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Tianshan / NMTS806;10;Voice of China, moved from 1224 kHz;1585;315
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Wudan / NMTS804;10;Voice of China;1598;310
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Daban / NMTS805;10;Voice of China, moved from 981 kHz;1657;312
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Saihan Tal / NMTS731;10;Voice of China, moved from 981 kHz;2061;303
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Darhan Muminggan / NMTS863;10;Voice of China, moved from 981 kHz;2206;298
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Hailar / NMTS861;10;Voice of China, moved from 1035 kHz;2013;329
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Hohhot / NMTS610;10;Voice of China, moved from 603 kHz;2095;296
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Otog=Etuoke / NMTS853;10;Voice of China, moved from 900 kHz;2365;290
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Horqin / NMTS787;10;Voice of China, moved from 540 kHz;1411;322
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2130-1430;Chifeng=Ulankhad / NMTS915;10;Voice of China;1576;308
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Kulun / NMTS715;5;Voice of China, moved from 981 kHz;1399;314
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Hexigten / NMTS052;3;Voice of China;1759;309
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Wuhai;3;Voice of China, moved from 540 kHz;2469;292
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Arxan=A'ershan / NMTS768;1;Voice of China, moved from 981 kHz;1834;324
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Amgulang / NMTS718;1;Voice of China, moved from 1008 kHz;2006;324
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Uxin=Wushen / NMTS854;1;Voice of China, moved from 1224 kHz;2287;289
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Hanggin Qi / NMTS843;1;Voice of China, moved from 1224 kHz;2309;292
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Jarud=Zalute / NMTS751;1;Voice of China, moved from 540 kHz;1582;319
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Morin Dawa Daur / NMTS794;1;Voice of China, moved from 540 kHz;1741;336
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Naiman / NMTS734;1;Voice of China, moved from 1188 kHz;1486;313
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Urad Houqi / NMTS871;1;Voice of China, moved from 900 kHz;2477;296
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Yakeshi / NMTS785;1;Voice of China, moved from 585 kHz;1970;331
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Ergun / NMTS712;1;Voice of China, moved from 981 kHz;2079;331
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Zhengxiangbaiqi / NMTS851;1;Voice of China, moved from 981 kHz;1863;303
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Tuquan / NMTS728;1;Voice of China, moved from 900 kHz;1605;323
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Baotou / NMTS530;1;Voice of China, moved from 981 kHz;2227;295
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Manzhouli / NMTS717;1;Voice of China, moved from 981 kHz;2151;326
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Baiyinhushuo / NMTS729;1;Voice of China, moved from 639 kHz;1584;322
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Kailu / NMTS727;1;Voice of China, moved from 981 kHz;1492;317
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Ulanqab / NMTS585;1;Voice of China, moved from 900, 981 kHz;1971;298
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Erenhot=Erlian / NMTS872;1;Voice of China, moved from 603 kHz;2144;305
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Badain;1;Voice of China,;2909;290
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Dong Wuzhumuqin Qi / NMTS732;1;Voice of China, moved from 981 kHz;1890;315
-Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Ejin / NMTS788;1;Voice of China, moved from 981 kHz;2973;296
+Europa-Africa-Medio Oriente;153;LW;ROU;Radio Esempio Uno;0355-2000 ro;Localita Uno / Sito A;200;nota di prova;1067;76
+Asia-Pacifico;164;LW;MNG;Radio Esempio Due;2200-1500;Localita Due;250;nominal 500 kW;2667;312
+Asia-Pacifico;531;MW;AUS;Radio Esempio Tre;24h;Localita Tre;10;3XX;7431;196
+America;810;MW;USA;Radio Esempio Quattro;24h en;Localita Quattro, ST;50;;7400;300
+Asia-Pacifico;594;MW;VTN;Radio Esempio Cinque;2145-1700;"Dà Nang / H&#7887;a Châu";50;"F.Pl: 200 kW, ""nota"" con; punto e virgola";3295;238
+Asia-Pacifico;1008;MW;IND;Radio Esempio Sei;"0025-0515, 0700-1000, 1130-1840";Localita Sei;100;ex DRM;4627;60
+Asia-Pacifico;1008;MW;J;;24h;Localita Sette;0.3;J / N;172;20
+Europa-Africa-Medio Oriente;1440;MW;EGY;Radio Esempio Otto;????-????;Localita Otto;100/50;;2100;150
+Europa-Africa-Medio Oriente;600;MW;I;Riempimento 0;24h it;Sito 0;1.5;;100;0
+Europa-Africa-Medio Oriente;601;MW;I;Riempimento 1;24h it;Sito 1;2.5;;101;1
+Europa-Africa-Medio Oriente;602;MW;I;Riempimento 2;24h it;Sito 2;3.5;;102;2
+Europa-Africa-Medio Oriente;603;MW;I;Riempimento 3;24h it;Sito 3;4.5;;103;3
+Europa-Africa-Medio Oriente;604;MW;I;Riempimento 4;24h it;Sito 4;5.5;;104;4
+Europa-Africa-Medio Oriente;605;MW;I;Riempimento 5;24h it;Sito 5;6.5;;105;5
+Europa-Africa-Medio Oriente;606;MW;I;Riempimento 6;24h it;Sito 6;7.5;;106;6
+Europa-Africa-Medio Oriente;607;MW;I;Riempimento 7;24h it;Sito 7;8.5;;107;7
+Europa-Africa-Medio Oriente;608;MW;I;Riempimento 8;24h it;Sito 8;9.5;;108;8
+Europa-Africa-Medio Oriente;609;MW;I;Riempimento 9;24h it;Sito 9;1.5;;109;9
+Europa-Africa-Medio Oriente;610;MW;I;Riempimento 10;24h it;Sito 10;2.5;;110;10
+Europa-Africa-Medio Oriente;611;MW;I;Riempimento 11;24h it;Sito 11;3.5;;111;11
+Europa-Africa-Medio Oriente;612;MW;I;Riempimento 12;24h it;Sito 12;4.5;;112;12
+Europa-Africa-Medio Oriente;613;MW;I;Riempimento 13;24h it;Sito 13;5.5;;113;13
+Europa-Africa-Medio Oriente;614;MW;I;Riempimento 14;24h it;Sito 14;6.5;;114;14
+Europa-Africa-Medio Oriente;615;MW;I;Riempimento 15;24h it;Sito 15;7.5;;115;15
+Europa-Africa-Medio Oriente;616;MW;I;Riempimento 16;24h it;Sito 16;8.5;;116;16
+Europa-Africa-Medio Oriente;617;MW;I;Riempimento 17;24h it;Sito 17;9.5;;117;17
+Europa-Africa-Medio Oriente;618;MW;I;Riempimento 18;24h it;Sito 18;1.5;;118;18
+Europa-Africa-Medio Oriente;619;MW;I;Riempimento 19;24h it;Sito 19;2.5;;119;19
+Europa-Africa-Medio Oriente;620;MW;I;Riempimento 20;24h it;Sito 20;3.5;;120;20
+Europa-Africa-Medio Oriente;621;MW;I;Riempimento 21;24h it;Sito 21;4.5;;121;21
+Europa-Africa-Medio Oriente;622;MW;I;Riempimento 22;24h it;Sito 22;5.5;;122;22
+Europa-Africa-Medio Oriente;623;MW;I;Riempimento 23;24h it;Sito 23;6.5;;123;23
+Europa-Africa-Medio Oriente;624;MW;I;Riempimento 24;24h it;Sito 24;7.5;;124;24
+Europa-Africa-Medio Oriente;625;MW;I;Riempimento 25;24h it;Sito 25;8.5;;125;25
+Europa-Africa-Medio Oriente;626;MW;I;Riempimento 26;24h it;Sito 26;9.5;;126;26
+Europa-Africa-Medio Oriente;627;MW;I;Riempimento 27;24h it;Sito 27;1.5;;127;27
+Europa-Africa-Medio Oriente;628;MW;I;Riempimento 28;24h it;Sito 28;2.5;;128;28
+Europa-Africa-Medio Oriente;629;MW;I;Riempimento 29;24h it;Sito 29;3.5;;129;29
+Europa-Africa-Medio Oriente;630;MW;I;Riempimento 30;24h it;Sito 30;4.5;;130;30
+Europa-Africa-Medio Oriente;631;MW;I;Riempimento 31;24h it;Sito 31;5.5;;131;31
+Europa-Africa-Medio Oriente;632;MW;I;Riempimento 32;24h it;Sito 32;6.5;;132;32
+Europa-Africa-Medio Oriente;633;MW;I;Riempimento 33;24h it;Sito 33;7.5;;133;33
+Europa-Africa-Medio Oriente;634;MW;I;Riempimento 34;24h it;Sito 34;8.5;;134;34
+Europa-Africa-Medio Oriente;635;MW;I;Riempimento 35;24h it;Sito 35;9.5;;135;35
+Europa-Africa-Medio Oriente;636;MW;I;Riempimento 36;24h it;Sito 36;1.5;;136;36
+Europa-Africa-Medio Oriente;637;MW;I;Riempimento 37;24h it;Sito 37;2.5;;137;37
+Europa-Africa-Medio Oriente;638;MW;I;Riempimento 38;24h it;Sito 38;3.5;;138;38
+Europa-Africa-Medio Oriente;639;MW;I;Riempimento 39;24h it;Sito 39;4.5;;139;39
+Europa-Africa-Medio Oriente;640;MW;I;Riempimento 40;24h it;Sito 40;5.5;;140;40
+Europa-Africa-Medio Oriente;641;MW;I;Riempimento 41;24h it;Sito 41;6.5;;141;41
+Europa-Africa-Medio Oriente;642;MW;I;Riempimento 42;24h it;Sito 42;7.5;;142;42
+Europa-Africa-Medio Oriente;643;MW;I;Riempimento 43;24h it;Sito 43;8.5;;143;43
+Europa-Africa-Medio Oriente;644;MW;I;Riempimento 44;24h it;Sito 44;9.5;;144;44
+Europa-Africa-Medio Oriente;645;MW;I;Riempimento 45;24h it;Sito 45;1.5;;145;45
+Europa-Africa-Medio Oriente;646;MW;I;Riempimento 46;24h it;Sito 46;2.5;;146;46
+Europa-Africa-Medio Oriente;647;MW;I;Riempimento 47;24h it;Sito 47;3.5;;147;47
+Europa-Africa-Medio Oriente;648;MW;I;Riempimento 48;24h it;Sito 48;4.5;;148;48
+Europa-Africa-Medio Oriente;649;MW;I;Riempimento 49;24h it;Sito 49;5.5;;149;49
+Europa-Africa-Medio Oriente;650;MW;I;Riempimento 50;24h it;Sito 50;6.5;;150;50
+Europa-Africa-Medio Oriente;651;MW;I;Riempimento 51;24h it;Sito 51;7.5;;151;51
+Europa-Africa-Medio Oriente;652;MW;I;Riempimento 52;24h it;Sito 52;8.5;;152;52
+Europa-Africa-Medio Oriente;653;MW;I;Riempimento 53;24h it;Sito 53;9.5;;153;53
+Europa-Africa-Medio Oriente;654;MW;I;Riempimento 54;24h it;Sito 54;1.5;;154;54
+Europa-Africa-Medio Oriente;655;MW;I;Riempimento 55;24h it;Sito 55;2.5;;155;55
+Europa-Africa-Medio Oriente;656;MW;I;Riempimento 56;24h it;Sito 56;3.5;;156;56
+Europa-Africa-Medio Oriente;657;MW;I;Riempimento 57;24h it;Sito 57;4.5;;157;57
+Europa-Africa-Medio Oriente;658;MW;I;Riempimento 58;24h it;Sito 58;5.5;;158;58
+Europa-Africa-Medio Oriente;659;MW;I;Riempimento 59;24h it;Sito 59;6.5;;159;59
+Europa-Africa-Medio Oriente;660;MW;I;Riempimento 60;24h it;Sito 60;7.5;;160;60
+Europa-Africa-Medio Oriente;661;MW;I;Riempimento 61;24h it;Sito 61;8.5;;161;61
+Europa-Africa-Medio Oriente;662;MW;I;Riempimento 62;24h it;Sito 62;9.5;;162;62
+Europa-Africa-Medio Oriente;663;MW;I;Riempimento 63;24h it;Sito 63;1.5;;163;63
+Europa-Africa-Medio Oriente;664;MW;I;Riempimento 64;24h it;Sito 64;2.5;;164;64
+Europa-Africa-Medio Oriente;665;MW;I;Riempimento 65;24h it;Sito 65;3.5;;165;65
+Europa-Africa-Medio Oriente;666;MW;I;Riempimento 66;24h it;Sito 66;4.5;;166;66
+Europa-Africa-Medio Oriente;667;MW;I;Riempimento 67;24h it;Sito 67;5.5;;167;67
+Europa-Africa-Medio Oriente;668;MW;I;Riempimento 68;24h it;Sito 68;6.5;;168;68
+Europa-Africa-Medio Oriente;669;MW;I;Riempimento 69;24h it;Sito 69;7.5;;169;69
+Europa-Africa-Medio Oriente;670;MW;I;Riempimento 70;24h it;Sito 70;8.5;;170;70
+Europa-Africa-Medio Oriente;671;MW;I;Riempimento 71;24h it;Sito 71;9.5;;171;71
+Europa-Africa-Medio Oriente;672;MW;I;Riempimento 72;24h it;Sito 72;1.5;;172;72
+Europa-Africa-Medio Oriente;673;MW;I;Riempimento 73;24h it;Sito 73;2.5;;173;73
+Europa-Africa-Medio Oriente;674;MW;I;Riempimento 74;24h it;Sito 74;3.5;;174;74
+Europa-Africa-Medio Oriente;675;MW;I;Riempimento 75;24h it;Sito 75;4.5;;175;75
+Europa-Africa-Medio Oriente;676;MW;I;Riempimento 76;24h it;Sito 76;5.5;;176;76
+Europa-Africa-Medio Oriente;677;MW;I;Riempimento 77;24h it;Sito 77;6.5;;177;77
+Europa-Africa-Medio Oriente;678;MW;I;Riempimento 78;24h it;Sito 78;7.5;;178;78
+Europa-Africa-Medio Oriente;679;MW;I;Riempimento 79;24h it;Sito 79;8.5;;179;79
+Europa-Africa-Medio Oriente;680;MW;I;Riempimento 80;24h it;Sito 80;9.5;;180;80
+Europa-Africa-Medio Oriente;681;MW;I;Riempimento 81;24h it;Sito 81;1.5;;181;81
+Europa-Africa-Medio Oriente;682;MW;I;Riempimento 82;24h it;Sito 82;2.5;;182;82
+Europa-Africa-Medio Oriente;683;MW;I;Riempimento 83;24h it;Sito 83;3.5;;183;83
+Europa-Africa-Medio Oriente;684;MW;I;Riempimento 84;24h it;Sito 84;4.5;;184;84
+Europa-Africa-Medio Oriente;685;MW;I;Riempimento 85;24h it;Sito 85;5.5;;185;85
+Europa-Africa-Medio Oriente;686;MW;I;Riempimento 86;24h it;Sito 86;6.5;;186;86
+Europa-Africa-Medio Oriente;687;MW;I;Riempimento 87;24h it;Sito 87;7.5;;187;87
+Europa-Africa-Medio Oriente;688;MW;I;Riempimento 88;24h it;Sito 88;8.5;;188;88
+Europa-Africa-Medio Oriente;689;MW;I;Riempimento 89;24h it;Sito 89;9.5;;189;89
+Europa-Africa-Medio Oriente;690;MW;I;Riempimento 90;24h it;Sito 90;1.5;;190;90
+Europa-Africa-Medio Oriente;691;MW;I;Riempimento 91;24h it;Sito 91;2.5;;191;91
+Europa-Africa-Medio Oriente;692;MW;I;Riempimento 92;24h it;Sito 92;3.5;;192;92
+Europa-Africa-Medio Oriente;693;MW;I;Riempimento 93;24h it;Sito 93;4.5;;193;93
+Europa-Africa-Medio Oriente;694;MW;I;Riempimento 94;24h it;Sito 94;5.5;;194;94
+Europa-Africa-Medio Oriente;695;MW;I;Riempimento 95;24h it;Sito 95;6.5;;195;95
+Europa-Africa-Medio Oriente;696;MW;I;Riempimento 96;24h it;Sito 96;7.5;;196;96
+Europa-Africa-Medio Oriente;697;MW;I;Riempimento 97;24h it;Sito 97;8.5;;197;97
+Europa-Africa-Medio Oriente;698;MW;I;Riempimento 98;24h it;Sito 98;9.5;;198;98
+Europa-Africa-Medio Oriente;699;MW;I;Riempimento 99;24h it;Sito 99;1.5;;199;99
