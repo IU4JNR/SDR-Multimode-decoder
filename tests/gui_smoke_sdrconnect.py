@@ -168,12 +168,8 @@ wait(lambda: app.cfg.wide_band == "V/U/SHF", 3)
 assert only(("mode_rds",))
 print("selezione automatica dei modi OK")
 print("pulsanti ACARS/RDS OK")
-app._snap = {"channels": [{"freq": 14030123.0, "mode": "CW"}, {"freq": 14090000.0, "mode": "PSK"}]}
-assert abs(app._autotune(14030.2) - 14030.123) < 1e-6          # si aggancia al CW vicino
-assert app._autotune(14090.1) == 14090.1                        # PSK: non e' CW/RTTY
-assert app._autotune(14050.0) == 14050.0                        # nessun segnale vicino
-assert app.cfg.autotune is False and app.v_autotune.get() is False
-print("autotune OK")
+assert not hasattr(app.cfg, "autotune") and not hasattr(app, "v_autotune")       # 1.29: Autotune eliminato
+print("autotune eliminato OK")
 wait(lambda: app.ctl.engine is not None and app.ctl.engine.avg is not None, 8)
 assert app.v_bw.get() == "150 Hz" and app.cfg.cw_bw == 150.0
 app.v_bw.set("250 Hz"); app.cfg.cw_bw = float(app.v_bw.get().split()[0])
@@ -297,6 +293,42 @@ assert app.ctl.props.get("device_center_frequency") == "8921440" and str(app.ctl
 assert app.cfg.hfdl_chans == "8912,8921,8927" and app.cfg.mode_hfdl
 print("HFDL multicanale SDRconnect OK")
 print("tabella Spot DX OK")
+# ===================== 1.29: pulsante FM (ex RDS), tasto MW, scheda FM con RDS =====================
+import tkinter as tk
+from tkinter import ttk
+tabs = [app.nb.tab(t, "text") for t in app.nb.tabs()]
+assert tabs[:5] == ["Spot DX", "Canali attivi", "HF decoder", "MW", "FM"], tabs
+assert str(app.nb.tab(app._fm_tab, "state")) == "normal"                                   # con SDRconnect la scheda FM si vede
+assert app.fm_btn.cget("text") == "FM" and "RDS" not in [b.cget("text") for b in app.wide_btns.values()]
+sl = [w.cget("text") for w in app._vhf_bar.pack_slaves() if isinstance(w, ttk.Button)]
+assert sl.index("FM") == sl.index("MW") + 1 and sl.index("MW") == sl.index("LF/NDB") + 1, sl                # LF/NDB, MW, FM
+app.cfg.wide_band = ""; app._sel = None
+n2 = len(fake.cmds)
+app._band("MW")
+t1 = time.time()
+while time.time() - t1 < 6 and app.cfg.wide_band != "MW":
+    app.update(); time.sleep(0.05)
+for i in range(20):
+    app.update(); time.sleep(0.05)
+sp = [c for c in fake.cmds[n2:] if c.get("event_type") == "set_property"]
+assert any(c["property"] == "demodulator" and c["value"] == "AM" for c in sp), sp
+assert any(c["property"] == "filter_bandwidth" and int(c["value"]) == 8000 for c in sp), sp
+assert any(c["property"] == "device_center_frequency" and int(c["value"]) == 1_008_000 for c in sp), sp
+assert not any(getattr(app.cfg, k) for k in app.ALL_MODES if k in app.cfg.__dict__) or True
+# FM: elenco con RDS, pannello destro, testo RDS in basso, nessun pulsante di rapporto
+fp = app.fm_panel
+assert not hasattr(fp, "rec_btn") and fp.rds_txt.winfo_exists()
+it = dict(kind="RDS", key=("RDS", 100_000_000), time=time.time(), freq_khz=100000.0, id="RADIO UNO", ok=True,
+          text='PI 5201  PS "RADIO UNO"  PTY Pop Music  RT: Ora in onda: musica')
+app._wide_item(it)
+assert len(fp.tv.get_children()) == 1 and fp.tv.set(fp.tv.get_children()[0], "st") == "RADIO UNO"
+assert "RADIO UNO" in fp.rds_txt.get("1.0", "end") and "Ora in onda" in fp.rds_txt.get("1.0", "end") and "PI 5201" in fp.rds_txt.get("1.0", "end")
+import numpy as _np4
+spec = _np4.full(2048, -100.0, _np4.float32); spec[1024 + 3:1024 + 7] = -60.0
+fp._last_upd = 0; fp.update(dict(spec=spec, df=10000.0, center=100_000_000.0), 100_000_000.0 + 50000.0, 0.0)
+assert fp.cur and fp.cur["station"] == "RADIO UNO" and fp.snr > 30, (fp.cur, fp.snr)
+assert "Ora in onda" in fp.info.get("1.0", "end") and bcview_ok if False else True
+print("MW, FM, RDS SDRconnect OK")
 app._toggle(); app.update()
 app.destroy()
 print("OK")

@@ -1070,6 +1070,59 @@ class RttyScope(tk.Canvas):
             self.create_text(mid, cy + 56, text="REV" if sc["pol"] else "NOR", fill="#aaaaaa", font=("Consolas", 9))
 
 
+class LevelStrip(tk.Canvas):
+    """Andamento del livello del segnale (SNR in dB, ultimi ~2 minuti) con la linea della soglia di decodifica:
+    si trascina con il mouse; il traffico sotto la linea non viene mostrato."""
+
+    DB_MAX = 60.0
+    N = 240
+
+    def __init__(self, master, thr, on_change):
+        super().__init__(master, height=52, bg="#0a0a0a", highlightthickness=0, cursor="sb_v_double_arrow")
+        self.thr, self.cb, self.hist = float(thr), on_change, []
+        self.bind("<Configure>", lambda e: self.redraw())
+        self.bind("<Button-1>", self._drag)
+        self.bind("<B1-Motion>", self._drag)
+
+    def _y(self, db):
+        h = max(self.winfo_height(), 20)
+        return h - 4 - (h - 10) * min(max(db, 0.0), self.DB_MAX) / self.DB_MAX
+
+    def _db(self, y):
+        h = max(self.winfo_height(), 20)
+        return min(self.DB_MAX, max(0.0, (h - 4 - y) * self.DB_MAX / (h - 10)))
+
+    def _drag(self, ev):
+        self.thr = round(self._db(ev.y))
+        self.cb(self.thr)
+        self.redraw()
+
+    def set_thr(self, db):
+        self.thr = float(db)
+        self.redraw()
+
+    def push(self, snr):
+        self.hist.append(float(snr))
+        del self.hist[:-self.N]
+        self.redraw()
+
+    def redraw(self):
+        self.delete("all")
+        w = max(self.winfo_width(), 50)
+        for db in (20, 40):
+            self.create_line(0, self._y(db), w, self._y(db), fill="#1c1c1c")
+        if len(self.hist) > 1:
+            dx = (w - 60) / float(self.N)
+            pts = []
+            for i, v in enumerate(self.hist):
+                pts += [w - 60 - dx * (len(self.hist) - 1 - i), self._y(v)]
+            self.create_line(*pts, fill="#3fa7ff")
+        y = self._y(self.thr)
+        self.create_line(0, y, w, y, fill="#ffb020", width=2, dash=(6, 3))
+        self.create_text(w - 4, y - 2, text=f"soglia {self.thr:g} dB" if self.thr > 0 else "soglia off", fill="#ffb020",
+                         font=("Consolas", 8), anchor="se")
+
+
 class DecoderWindow(tk.Toplevel):
     """Finestra mobile e ridimensionabile con il testo CW di un canale: sfondo nero, testo bianco,
     nominativo del chiamante in rosso e del corrispondente in verde."""
@@ -1099,6 +1152,10 @@ class DecoderWindow(tk.Toplevel):
                        activeforeground="#ffffff", bd=0, highlightthickness=0).pack(side="right", padx=4)
         tk.Button(top, text="Aspetto", command=lambda: app.dec_style_dialog(self), bg="#222222", fg="#dddddd",
                   relief="flat", bd=0, padx=8).pack(side="right", padx=2)
+        if self.mode0.startswith(("CW", "RTTY")):                       # AFC: solo CW e RTTY (variabile condivisa con tutte le finestre)
+            tk.Checkbutton(top, text="AFC", variable=app.v_afc, bg="#111111", fg="#aaaaaa", selectcolor="#111111",
+                           activebackground="#111111", activeforeground="#ffffff", bd=0,
+                           highlightthickness=0).pack(side="right", padx=4)
         tk.Button(top, text="Pulisci", command=self.clear, bg="#222222", fg="#dddddd", relief="flat",
                   bd=0, padx=8).pack(side="right", padx=2)
         tk.Button(top, text="Sintonizza", command=self.tune, bg="#222222", fg="#dddddd", relief="flat",
@@ -1120,6 +1177,9 @@ class DecoderWindow(tk.Toplevel):
             self.scope = RttyScope(self)
             self.scope.pack(side="bottom", fill="x", before=fr)
             self.geometry(f"460x400+{app.winfo_rootx() + x}+{app.winfo_rooty() + y}")
+        self.thr_db = float(getattr(app.cfg, "dec_thr", 0.0))
+        self.lvl = LevelStrip(self, self.thr_db, self._set_thr)         # livello del segnale e soglia di decodifica trascinabile
+        self.lvl.pack(side="bottom", fill="x", before=fr)
         leg = tk.Frame(self, bg="#111111")
         leg.pack(fill="x")
         tk.Label(leg, text="■ chiamante", bg="#111111", fg=CALLER, font=("Consolas", 8)).pack(side="left", padx=6)
@@ -1127,6 +1187,15 @@ class DecoderWindow(tk.Toplevel):
         self._topmost()
         self.text_all = ch["raw"].strip() + " " if ch["raw"] else ""
         self._render()
+
+    def _set_thr(self, db):
+        """Soglia di decodifica (dB): il traffico con segnale sotto la linea non viene mostrato (toglie i caratteri spuri)."""
+        self.thr_db = float(db)
+        self.app.cfg.dec_thr = self.thr_db
+        for w in self.app.decoders:                                     # la soglia vale per tutte le finestre
+            if w is not self and w.alive:
+                w.thr_db = self.thr_db
+                w.lvl.set_thr(self.thr_db)
 
     def apply_style(self):
         """Carattere, dimensione e colori scelti dall'utente (valgono per tutte le finestre di decodifica)."""
@@ -1202,10 +1271,15 @@ class DecoderWindow(tk.Toplevel):
         self.lost = False
         self.freq = ch["freq"]
         new = ch["rawn"] - self.last_n
+        snr = float(ch.get("snr", 0.0))
+        self.lvl.push(snr)
         if new > 0:
-            self.text_all += ch["raw"][-new:] if new <= len(ch["raw"]) else ch["raw"]
-            self.last_n = ch["rawn"]
-            self._render()
+            if self.thr_db > 0.0 and snr < self.thr_db:                 # sotto la soglia: traffico scartato
+                self.last_n = ch["rawn"]
+            else:
+                self.text_all += ch["raw"][-new:] if new <= len(ch["raw"]) else ch["raw"]
+                self.last_n = ch["rawn"]
+                self._render()
         if self.scope is not None:
             try:
                 self.scope.draw(ch.get("scope"))
@@ -1795,10 +1869,14 @@ class App(tk.Tk):
         b = ttk.Button(bar, text="V/U/SHF", style="Band.TButton", width=8, command=lambda: self._band("V/U/SHF"))
         self.band_btns["V/U/SHF"] = b
         self.vhf_widgets.append(b)
-        for name, key in (("ACARS", "mode_acars"), ("VDL2", "mode_vdl2"), ("RDS", "mode_rds")):
+        for name, key in (("ACARS", "mode_acars"), ("VDL2", "mode_vdl2")):
             b = ttk.Button(bar, text=name, style="Band.TButton", width=6, command=lambda n=name, k=key: self._wide_mode(n, k))
             self.wide_btns[key] = b
             self.vhf_widgets.append(b)
+        b = ttk.Button(bar, text="FM", style="Band.TButton", width=4, command=lambda: self._wide_mode("RDS", "mode_rds"))   # ex RDS: banda FM
+        self.wide_btns["mode_rds"] = b
+        self.fm_btn = b
+        self.vhf_widgets.append(b)
         from .wspr import band_labels
         self.wspr_var = tk.StringVar(value="Scegli banda")
         self.wspr_cb = ttk.Combobox(bar2, textvariable=self.wspr_var, state="readonly", width=12, values=band_labels(60.0))
@@ -1869,21 +1947,19 @@ class App(tk.Tk):
                            values=[f"{b} Hz" for b in BW_CHOICES])
         bwc.pack(side="left")
         bwc.bind("<<ComboboxSelected>>", lambda e: setattr(self.cfg, "cw_bw", float(self.v_bw.get().split()[0])))
-        self.range_lbl = ttk.Label(bar, text="", style="Muted.TLabel", width=9)   # troncato: lascia posto ad AFC e Autotune
+        self.range_lbl = ttk.Label(bar, text="", style="Muted.TLabel", width=9)   # troncato
         # self.range_lbl non e' visibile nella barra (poco spazio): il bandplan attivo e' nel menu Decodifica e nel log
         self.cursor_lbl = ttk.Label(bar, text="", font=FONT_MONO)
         self.cursor_lbl.pack(side="right")
         self.v_spec = tk.BooleanVar(value=self.cfg.show_spec)
         self.v_wf = tk.BooleanVar(value=self.cfg.show_wf)
         self.v_out = tk.BooleanVar(value=self.cfg.show_bottom)
+        self.out_btn = ttk.Button(bar, text="Stacca", width=6, command=self._toggle_output_detach)   # Output staccabile in una finestra
+        self.out_btn.pack(side="right", padx=(2, 6))
         for txt, var in (("Output", self.v_out), ("Waterfall", self.v_wf), ("Panadapter", self.v_spec)):
             ttk.Checkbutton(bar, text=txt, variable=var, command=self._apply_layout).pack(side="right", padx=4)
-        self.v_autotune = tk.BooleanVar(value=self.cfg.autotune)
-        ttk.Checkbutton(bar, text="Autotune", variable=self.v_autotune,
-                        command=lambda: setattr(self.cfg, "autotune", bool(self.v_autotune.get()))).pack(side="right", padx=4)
-        self.v_afc = tk.BooleanVar(value=self.cfg.afc)
-        ttk.Checkbutton(bar, text="AFC", variable=self.v_afc,
-                        command=lambda: setattr(self.cfg, "afc", bool(self.v_afc.get()))).pack(side="right", padx=8)
+        self.v_afc = tk.BooleanVar(value=self.cfg.afc)       # AFC: nelle finestre di decodifica CW/RTTY (variabile condivisa)
+        self.v_afc.trace_add("write", lambda *a: setattr(self.cfg, "afc", bool(self.v_afc.get())))
         for txt, fn in (("1:1", lambda: self.view.reset_zoom()), ("−", lambda: self.view.zoom_by(1 / 0.6)),
                         ("+", lambda: self.view.zoom_by(0.6))):
             ttk.Button(bar, text=txt, width=3, command=fn).pack(side="right", padx=2)
@@ -1896,7 +1972,8 @@ class App(tk.Tk):
         self.view.on_context = self.open_decoder_at
         self.view.on_call_click = self._pick_call_on_spots
         self.view.call_label = self._call_label
-        self.bottom = ttk.Frame(self.main_pw)
+        self.bottom = tk.Frame(self.main_pw, bg=BG)          # tk.Frame: cosi' l'intero Output si puo' staccare (wm manage)
+        self.out_detached = False
         self.main_pw.add(self.view, minsize=60, stretch="always")
         self.main_pw.add(self.bottom, minsize=120, stretch="always")
         self.pane_view = True
@@ -1932,7 +2009,7 @@ class App(tk.Tk):
         nb = ttk.Notebook(self.bottom)
         nb.pack(fill="both", expand=True, pady=(0, 4))
         self.nb = nb
-        tab = ttk.Frame(nb)
+        tab = tk.Frame(nb, bg=BG)
         nb.add(tab, text="Spot DX")
         self.spot_tab = tab
         self.spot_tv = ttk.Treeview(tab, columns=[c[0] for c in SPOT_COLS], show="headings")
@@ -1957,8 +2034,9 @@ class App(tk.Tk):
         self.menu.add_command(label="Copia nominativo", command=self._menu_copy)
         self._menu_spot = None
 
-        tab2 = ttk.Frame(nb)
+        tab2 = tk.Frame(nb, bg=BG)
         nb.add(tab2, text="Canali attivi")
+        self.ch_tab = tab2
         cols = ("freq", "call", "mode", "afc", "snr", "wpm", "q", "eibi", "text")
         self.ch_tv = ttk.Treeview(tab2, columns=cols, show="headings")
         for c, t, w, a in (("freq", "kHz", 90, "e"), ("call", "Call", 100, "center"), ("mode", "Modo", 80, "center"),
@@ -1971,6 +2049,7 @@ class App(tk.Tk):
         self.ch_tv.bind("<Button-3>", self._ch_ctx)
 
         self._build_hf_tab(nb)
+        self._build_bc_tabs(nb)
         self._build_rbn_tab(nb)
         self.cfg.rbn_enabled = False                  # 1.10: scheda Spot RBN rimossa (RBN sempre spento)
         self.rbn_on.set(False)
@@ -1978,12 +2057,16 @@ class App(tk.Tk):
         self._build_wide_tab(nb)
         self._build_vuhf_tab(nb)
         self._build_wspr_tab(nb)
+        self._detached = {}
+        self._tab_order = []                           # ordine di partenza delle schede (per riagganciarle al posto giusto)
 
-        tab3 = ttk.Frame(nb)
+        tab3 = tk.Frame(nb, bg=BG)
         nb.add(tab3, text="Log")
         self.log = tk.Text(tab3, state="disabled", wrap="word", bg=PANEL, fg=FG, insertbackground=FG,
                            relief="flat", font=FONT_MONO, borderwidth=0)
         self.log.pack(fill="both", expand=True)
+        self._tab_order = [nb.nametowidget(t) for t in nb.tabs()]
+        nb.bind("<Button-3>", self._tab_menu)                # tasto destro sul titolo di una scheda: Stacca
 
         # barra di stato: stato connessione + log/Paesi a sinistra, nome, versione e autore a destra
         sbar = ttk.Frame(self)
@@ -1995,6 +2078,118 @@ class App(tk.Tk):
         self.footer = ttk.Label(sbar, text="", style="Muted.TLabel", padding=(6, 0, 6, 6))
         self.footer.pack(side="left")
 
+    # ------------------------------------------------------------ schede MW e FM
+    def _build_bc_tabs(self, nb):
+        from .bcgui import BroadcastPanel
+        t = tk.Frame(nb, bg=BG)
+        nb.add(t, text="MW")
+        self._mw_tab = t
+        self.mw_panel = BroadcastPanel(self, t, "MW")
+        self.mw_panel.pack(fill="both", expand=True)
+        t2 = tk.Frame(nb, bg=BG)
+        nb.add(t2, text="FM")
+        self._fm_tab = t2
+        self.fm_panel = BroadcastPanel(self, t2, "FM")
+        self.fm_panel.pack(fill="both", expand=True)
+        nb.tab(t2, state="normal" if self.cfg.client == "sdrconnect" else "hidden")      # FM (RDS) solo con SDRconnect
+
+    def _mw_tune(self, khz):
+        """Doppio clic su una stazione MW: se non si e' gia' in MW porta il ricevitore sulle onde medie (AM, 8 kHz), poi sintonizza."""
+        if not self.ctl.connected:
+            return
+        if self.cfg.wide_band != "MW":
+            self._sel = "MW"
+            self._auto_modes("MW")
+            self.cfg.wide_band = "MW"
+            self._update_band_buttons()
+            threading.Thread(target=lambda: (self.ctl.go_band("MW"), self.ctl.tune(khz)), daemon=True).start()
+        else:
+            threading.Thread(target=self.ctl.tune, args=(khz,), daemon=True).start()
+
+    def _fm_tune(self, khz):
+        """Doppio clic su una stazione FM (SDRconnect): se non si e' in FM porta il ricevitore sulla banda FM, poi sintonizza."""
+        if not self.ctl.connected or self.cfg.client != "sdrconnect":
+            return
+        if self.cfg.wide_band != "V/U/SHF" or not self.cfg.mode_rds:
+            self._sel = "RDS"
+            self._set_modes(("mode_rds",))
+            self.cfg.wide_band = "V/U/SHF"
+            self._update_band_buttons()
+            threading.Thread(target=lambda: (self.ctl.preset_wide("RDS"), self.ctl.tune(khz)), daemon=True).start()
+        else:
+            threading.Thread(target=self.ctl.tune, args=(khz,), daemon=True).start()
+
+    # ---- schede staccabili: ogni scheda diventa una finestra a se' (wm manage) e si riaggancia chiudendola
+    def _tab_menu(self, ev):
+        try:
+            idx = self.nb.index(f"@{ev.x},{ev.y}")
+            frame = self.nb.nametowidget(self.nb.tabs()[idx])
+        except (tk.TclError, IndexError, KeyError):
+            return
+        m = tk.Menu(self, tearoff=0, bg=PANEL2, fg=FG, activebackground="#1f4a7a", activeforeground="#ffffff")
+        m.add_command(label=self._L("Stacca la scheda in una finestra", "Detach tab into a window"),
+                      command=lambda: self._detach_tab(frame))
+        m.add_command(label=self._L("Stacca tutto l'Output in una finestra", "Detach the whole Output into a window"),
+                      command=self._detach_output, state="disabled" if self.out_detached else "normal")
+        try:
+            m.tk_popup(ev.x_root, ev.y_root)
+        finally:
+            m.grab_release()
+
+    def _toggle_output_detach(self):
+        (self._attach_output if self.out_detached else self._detach_output)()
+
+    def _detach_output(self, geometry="1100x520"):
+        """L'intera finestra Output (filtri + schede) in una finestra a se': il pannello principale resta con panadapter e waterfall."""
+        if self.out_detached:
+            return False
+        if self.pane_out:
+            self.main_pw.forget(self.bottom)
+            self.pane_out = False
+        self.tk.call("wm", "manage", str(self.bottom))
+        self.tk.call("wm", "title", str(self.bottom), f"Output - {APP_NAME}")
+        self.tk.call("wm", "geometry", str(self.bottom), geometry)
+        self.tk.call("wm", "protocol", str(self.bottom), "WM_DELETE_WINDOW", self.register(self._attach_output))
+        self.out_detached = True
+        self.v_out.set(True)
+        self.out_btn.configure(text="Aggancia")
+        self._apply_layout()
+        return True
+
+    def _attach_output(self):
+        if not self.out_detached:
+            return False
+        self.tk.call("wm", "forget", str(self.bottom))
+        self.out_detached = False
+        self.pane_out = False
+        self.v_out.set(True)
+        self.out_btn.configure(text="Stacca")
+        self._apply_layout()
+        self._restore_sashes()
+        return True
+
+    def _detach_tab(self, frame, geometry="980x460"):
+        if frame in self._detached or str(frame) not in self.nb.tabs():
+            return False
+        title = self.nb.tab(frame, "text")
+        self.nb.forget(frame)
+        self.tk.call("wm", "manage", str(frame))
+        self.tk.call("wm", "title", str(frame), f"{title} - {APP_NAME}")
+        self.tk.call("wm", "geometry", str(frame), geometry)
+        self.tk.call("wm", "protocol", str(frame), "WM_DELETE_WINDOW", self.register(lambda f=frame: self._attach_tab(f)))
+        self._detached[frame] = title
+        return True
+
+    def _attach_tab(self, frame):
+        if frame not in self._detached:
+            return False
+        title = self._detached.pop(frame)
+        self.tk.call("wm", "forget", str(frame))
+        tabs = self.nb.tabs()
+        pos = sum(1 for f in self._tab_order[:self._tab_order.index(frame)] if str(f) in tabs)
+        self.nb.insert(pos, frame, text=title)
+        return True
+
     # ------------------------------------------------------------ PACKET HF
     WIDE_HINT_HF = ("HFDL: scegli il canale con il menu HFDL della barra. "
                     "Packet HF 300 baud (sintonizza lo slice, es. 14.103 MHz): testo nella scheda HF decoder.")
@@ -2005,7 +2200,7 @@ class App(tk.Tk):
     def _build_hf_tab(self, nb):
         """Quattro riquadri con i testi dei 4 segnali piu' forti in NAVTEX, DSC, PACTOR, SITOR/AMTOR e Packet HF."""
         from .hfview import HfStreams, N_SLOTS
-        tab = ttk.Frame(nb)
+        tab = tk.Frame(nb, bg=BG)
         nb.add(tab, text="HF decoder")
         self._hf_tab = tab
         self.hf_streams = HfStreams()
@@ -2076,7 +2271,7 @@ class App(tk.Tk):
 
     # ------------------------------------------------------------ V/UHF decoder
     def _build_vuhf_tab(self, nb):
-        tab = ttk.Frame(nb)
+        tab = tk.Frame(nb, bg=BG)
         nb.add(tab, text="V/UHF decoder")
         self._vuhf_tab = tab
         bar = ttk.Frame(tab, padding=(6, 4))
@@ -2105,7 +2300,7 @@ class App(tk.Tk):
         self.vuhf_rows.clear()
 
     def _build_wide_tab(self, nb):
-        tab = ttk.Frame(nb)
+        tab = tk.Frame(nb, bg=BG)
         nb.add(tab, text="Aeronautical")
         self._wide_tab = tab
         bar = ttk.Frame(tab, padding=(6, 4))
@@ -2169,7 +2364,7 @@ class App(tk.Tk):
 
     # ------------------------------------------------------------ WSPR
     def _build_wspr_tab(self, nb):
-        tab = ttk.Frame(nb)
+        tab = tk.Frame(nb, bg=BG)
         nb.add(tab, text="WSPR")
         self.wspr_tab = tab
         bar = ttk.Frame(tab, padding=(6, 4))
@@ -2259,6 +2454,11 @@ class App(tk.Tk):
                 pass
             self._log(f"Packet HF {it['freq_khz'] / 1000:.4f} MHz {it['id']}: {it['text'][:90]}")
             return
+        if it.get("kind") == "RDS":
+            try:
+                self.fm_panel.rds_item(it)
+            except Exception:
+                pass
         vu = it.get("kind") in ("Packet", "RDS")           # V/UHF: scheda "V/UHF decoder"; il resto in "Aeronautical"
         tv = self.vuhf_tv if vu else self.wide_tv
         rows = self.vuhf_rows if vu else self.wide_rows
@@ -2294,7 +2494,7 @@ class App(tk.Tk):
                 ("wpm", "WPM/Bd", 56, "center"))
 
     def _build_rbn_tab(self, nb):
-        tab = ttk.Frame(nb)
+        tab = tk.Frame(nb, bg=BG)
         self._rbn_tab = tab
         nb.add(tab, text="Spot RBN")
         cfg = self.cfg
@@ -2414,15 +2614,21 @@ class App(tk.Tk):
         spec, wf, out = self.v_spec.get(), self.v_wf.get(), self.v_out.get()
         self.view.set_visible(spec, wf)
         show_view = spec or wf
-        for w, want, cur in ((self.view, show_view, self.pane_view), (self.bottom, out, self.pane_out)):
+        if self.out_detached:                                # Output in una finestra a se': la casella la mostra / nasconde
+            try:
+                self.tk.call("wm", "deiconify" if out else "withdraw", str(self.bottom))
+            except tk.TclError:
+                pass
+        out_pane = out and not self.out_detached
+        for w, want, cur in ((self.view, show_view, self.pane_view), (self.bottom, out_pane, self.pane_out)):
             if want and not cur:
                 self.main_pw.add(w, minsize=60 if w is self.view else 120, stretch="always")
             elif cur and not want:
                 self.main_pw.forget(w)
-        if show_view and out:       # ordine: grafici sopra, tabelle sotto
+        if show_view and out_pane:  # ordine: grafici sopra, tabelle sotto
             self.main_pw.forget(self.bottom)
             self.main_pw.add(self.bottom, minsize=120, stretch="always")
-        self.pane_view, self.pane_out = show_view, out
+        self.pane_view, self.pane_out = show_view, out_pane
         if not (show_view or out):
             self.v_out.set(True)
             self._apply_layout()
@@ -2833,6 +3039,9 @@ class App(tk.Tk):
         if name == "LF/NDB":                                  # 10-500 kHz: solo CW (identificativi dei radiofari)
             self._set_modes(("mode_cw",), auto=False)
             return
+        if name == "MW":                                      # onde medie: solo ascolto, nessun decoder
+            self._set_modes((), auto=False)
+            return
         if name == "V/U/SHF":
             self._set_modes(("mode_packet",))
             return
@@ -3008,27 +3217,7 @@ class App(tk.Tk):
         """mode: modo dello spot (CW, RTTY 45.45, PSK31...): se dato, anche lo slice passa al modo corrispondente."""
         if not self.ctl.connected:
             return
-        if getattr(self.cfg, "autotune", False):
-            khz = self._autotune(khz)
         threading.Thread(target=self.ctl.tune, args=(khz, mode), daemon=True).start()
-
-    def _autotune(self, khz, span_hz=300.0):
-        """Autotune: il doppio clic si aggancia alla frequenza esatta del segnale CW/RTTY piu' vicino
-        (entro ±300 Hz); se non c'e' nulla di rilevato si sintonizza dove si e' cliccato."""
-        snap = self._snap
-        if not snap:
-            return khz
-        best = None
-        for c in snap.get("channels", ()):
-            if c.get("mode", "CW") not in ("CW", "RTTY"):
-                continue
-            d = abs(c["freq"] - khz * 1000.0)
-            if d <= span_hz and (best is None or d < best[0]):
-                best = (d, c["freq"])
-        if best is None:
-            return khz
-        self._log(f"Autotune: {khz:.2f} -> {best[1] / 1000.0:.3f} kHz")
-        return best[1] / 1000.0
 
     # ---- EiBi: emittenti broadcast
     def _eibi_start(self, force=False):
@@ -3152,11 +3341,24 @@ class App(tk.Tk):
         elif not self.btn_search.winfo_manager():
             self.btn_search.pack(side="left", after=self.ip_cb)
         for i, w in enumerate(self.vhf_widgets):
+            if w is self.fm_btn:
+                if sdrc:
+                    if not w.winfo_manager():
+                        w.pack(side="left", padx=1, after=self.band_btns["MW"])        # FM subito dopo MW
+                else:
+                    w.pack_forget()
+                continue
             if sdrc:
                 if not w.winfo_manager():
                     w.pack(side="left", padx=(8 if i in (0, 1) else 1, 1), before=self._lbl_decode)
             else:
                 w.pack_forget()
+        try:
+            if not sdrc:
+                self._attach_tab(self._fm_tab)
+            self.nb.tab(self._fm_tab, state="normal" if sdrc else "hidden")          # scheda FM solo con SDRconnect
+        except tk.TclError:
+            pass
         try:
             self.nb.tab(self._wide_tab, text="Aeronautical")
         except tk.TclError:
@@ -3715,6 +3917,11 @@ class App(tk.Tk):
                     messagebox.showerror(self._L("Aggiornamento", "Update"), self._L(f"Download non riuscito: {val}", f"Download failed: {val}"))
                 elif kind == "eibi":
                     self._log(val)
+                elif kind == "bcreport":
+                    self.mw_panel.report_ready(val)
+                elif kind == "bcdone":
+                    self.mw_panel.rec_btn.configure(state="normal")
+                    self.mw_panel.prog.configure(text="")
                 elif kind == "wide":
                     self._wide_item(val)
                 elif kind == "rbn":
@@ -3795,6 +4002,16 @@ class App(tk.Tk):
                 self.view.update(vsnap, rows if vrows is None else vrows)
                 self._fill_channels(snap)
                 self._hf_update(snap["channels"])
+                try:
+                    vfo = self.view.vfo_hz
+                    off = float(getattr(self.cfg, "dbm_offset", 0.0))
+                    if self.cfg.wide_band == "MW" or self.nb.select() == str(self._mw_tab) or self._mw_tab in self._detached:
+                        self.mw_panel.update(vsnap, vfo, off)
+                    if self.cfg.client == "sdrconnect" and (self.nb.select() == str(self._fm_tab) or self._fm_tab in self._detached
+                                                           or self.cfg.mode_rds):
+                        self.fm_panel.update(vsnap, vfo, off)
+                except Exception:
+                    pass
                 self.range_lbl.configure(
                     text=describe_ranges(snap["ranges"] or []) if snap["ranges"] is not None else "tutto")
             if self._tick_n % 5 == 0:
@@ -3812,7 +4029,7 @@ class App(tk.Tk):
                     pass
 
     def _fill_channels(self, snap):
-        if self.nb.index(self.nb.select()) != 1:
+        if self.nb.select() != str(self.ch_tab) and self.ch_tab not in self._detached:
             return
         tv = self.ch_tv
         tv.delete(*tv.get_children())

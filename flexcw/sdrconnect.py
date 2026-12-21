@@ -577,6 +577,9 @@ class SdrConnectController(Controller):
         self._set_rate(rate)                                  # GEN HF: banda IQ 250 kS/s; altre bande: 125 kS/s
         self._set("demodulator", mode)
         self.props["demodulator"] = mode
+        if name == "MW":                                      # onde medie: filtro AM 8 kHz
+            self._set("filter_bandwidth", 8000)
+            self.props["filter_bandwidth"] = "8000"
         self._sync_center()
         if self.cfg.band_moves_slice:
             lo, hi = plan[name]

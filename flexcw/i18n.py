@@ -8,6 +8,12 @@ import os
 import sys
 
 EN = {
+    "Regione": "Region", "Tutte": "All", "Registra 20 s e invia rapporto": "Record 20 s and send report", "A:": "To:",
+    "Stazioni FM con RDS decodificato": "FM stations with decoded RDS", "Stacca": "Detach", "Aggancia": "Attach",
+    "Auto (dalle misure)": "Auto (from measurements)", "Nome (PS)": "Name (PS)", "Tipo": "Type", "Stazione": "Station",
+    "Dest.": "Target", "Lng": "Lang", "MW": "MW", "FM": "FM", "Soglia": "Threshold",
+    "Nessuna stazione riconosciuta sotto il cursore": "No station recognised under the cursor",
+    "Stacca la scheda in una finestra": "Detach tab into a window", "Stacca tutto l'Output in una finestra": "Detach the whole Output into a window",
     "Apri finestra di decodifica": "Open decoding window", "Invia a HF decoder": "Send to HF decoder", "Riquadro": "Box", "libero": "free",
     "HFDL: scegli il canale con il menu HFDL della barra. Packet HF 300 baud (sintonizza lo slice, es. 14.103 MHz): testo nella scheda HF decoder.": "HFDL: pick the channel with the HFDL menu in the bar. HF Packet 300 baud (tune the slice, e.g. 14.103 MHz): text in the HF decoder tab.",
     "Pulsanti ACARS, VDL2 e HFDL: portano SDRconnect sulla frequenza e sul modo giusti. Sintonizza il cursore sul canale da decodificare. Packet e RDS: scheda V/UHF decoder.": "ACARS, VDL2 and HFDL buttons: take SDRconnect to the right frequency and mode. Tune the cursor on the channel to decode. Packet and RDS: V/UHF decoder tab.",
@@ -33,7 +39,7 @@ EN = {
     "Azzerare i Paesi lavorati importati?": "Reset the imported worked countries?",
     "Solo nuovi": "New only", "Solo CQ/TEST/QRZ": "CQ/TEST/QRZ only", "Filtri spot": "Spot filters",
     "Qualità ≥": "Quality ≥", "SNR ≥": "SNR ≥", "Qualità": "Quality", "Tutti": "All", "Tutte": "All",
-    "Auto": "Auto", "AFC": "AFC", "Autotune": "Autotune", "Cancella": "Clear", "Pulisci": "Clear",
+    "Auto": "Auto", "AFC": "AFC", "Cancella": "Clear", "Pulisci": "Clear",
     "Chiudi": "Close", "Salva": "Save", "Annulla": "Cancel", "Predefiniti": "Defaults",
     "Sintonizza": "Tune", "In primo piano": "Always on top", "Copia nominativo": "Copy callsign",
     "Finestra di decodifica": "Decoder window", "Aspetto finestre di decodifica": "Decoder window appearance",

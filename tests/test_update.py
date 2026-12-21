@@ -28,6 +28,10 @@ def test_check():
 
 def test_beta_releases_are_ignored():
     assert U.check_latest("1.0", lambda url: rel("v1.10-beta")) is None
+    assert U.check_latest("1.0", lambda url: rel("v1.29-RC")) is None and U.check_latest("1.0", lambda url: rel("v1.29 RC")) is None   # RC come le beta
+    assert U.check_latest("1.0", lambda url: rel("v1.29-rc1")) is None
+    assert U.check_latest("1.0", lambda url: rel("v1.29")) is not None and U.check_latest("1.0", lambda url: rel("v1.30-arcade")) is not None
+    assert U.parse_version("1.29 RC") == (1, 29, 0) and U.is_newer("v1.30", "1.29 RC")
     pre = rel("v1.1"); pre["prerelease"] = True
     assert U.check_latest("1.0", lambda url: pre) is None
     assert U.check_latest("1.0", lambda url: rel("v1.1"))["version"] == "1.1"

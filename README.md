@@ -1,4 +1,4 @@
-# SDR Multimode Decoder (SDR MM Dec v. 1.26)
+# SDR Multimode Decoder (SDR MM Dec v. 1.29 RC)
 
 Decodificatore multimodo e skimmer per radio **FlexRadio serie 6000/8000**, tramite **SmartSDR API** (TCP 4992) e flusso **DAX IQ** (VITA-49 su UDP, fino a 192 kHz). Riceve in HF e 6 m.
 È la versione per Flex di [SDRConnect MM Decoder](https://github.com/IU4JNR/MMSKM).
@@ -54,6 +54,16 @@ Multimode decoder and skimmer for **FlexRadio 6000/8000** radios over the **Smar
 
 ## HFDL (v. 1.4, più canali dalla 1.5)
 **Dalla 1.5** il menu HFDL ha la voce *Tutti insieme* per banda: ascolto simultaneo di tutti i canali che stanno nella banda IQ (finestre di circa 190 kHz con SDRconnect). Decoder **HFDL** (ACARS aeronautico in HF) a un canale per volta: menu **HFDL** nella barra, bande 3–21 MHz, USB sulla frequenza assegnata (portante +1440 Hz); BPSK 300/600, QPSK 1200, 8PSK 1800 bit/s. Verificato solo con segnali sintetici (mai con HFDL reale). Dalla 1.6: elenco frequenze e stazioni dalla tabella ufficiale v52 di dumphfdl (GPL-3), mappa del mondo con stazioni di terra e aerei, diagnosi nel Log ogni 30 s, ascolto anche con I/Q invertiti, registrazione di 60 s del segnale per l'analisi.
+
+## Novità 1.29 RC
+
+- **Pulsanti MW e FM.** **MW** (subito dopo LF/NDB) porta il ricevitore sulle onde medie in **AM con filtro 8 kHz**. **FM** (l'ex pulsante RDS, solo SDRconnect, subito dopo MW) porta sulla banda FM con la decodifica RDS.
+- **Schede MW e FM** subito dopo HF decoder, divise in due metà. **MW**: a sinistra le stazioni EiBi con scelta della **regione di ascolto** (EU/NA/SA/AF/ME/AS/OC, selezione multipla); a destra **logo** (cercato su Internet, con segnaposto), informazioni, **S-meter**, **S/N** e **SINPO** editabile; **Registra 20 s e invia rapporto**: audio in **MP3** e bozza email (l'MP3 va trascinato nella bozza dalla cartella che si apre). **FM**: stesso schema senza pulsanti di rapporto e con la **decodifica RDS** in basso.
+- **Finestre di decodifica**: **linea di soglia trascinabile** (il traffico con segnale sotto la linea non viene mostrato: toglie i caratteri spuri) e casella **AFC** (CW e RTTY) dentro la finestra.
+- **Autotune eliminato.**
+- **Schede e Output staccabili**: tasto destro sul titolo di una scheda → *Stacca*; il pulsante **Stacca** accanto a Output porta tutta la finestra Output in una finestra a sé.
+- Versione contrassegnata **RC** (release candidate): l'aggiornamento automatico non la propone agli utenti delle versioni precedenti.
+- Limiti: loghi, bozza email, registrazione e S-meter provati solo con servizi/radio/segnali simulati.
 
 ## Novità 1.26
 

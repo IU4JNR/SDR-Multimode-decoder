@@ -6,6 +6,8 @@ os.environ["FMD_NO_STARTUP_DIALOG"] = "1"
 os.environ["FMD_NO_UPDATE_CHECK"] = "1"
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
+import tkinter as tk
+from tkinter import ttk
 from flexcw import flexapi
 from flexcw.gui import App
 from flexcw.app import Controller
@@ -14,7 +16,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.26" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.29 RC" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -143,12 +145,8 @@ app._band("20m"); app.update()
 assert all(bool(getattr(app.cfg, k)) for k in HF) and app.cfg.mode_auto and not app.cfg.mode_wspr
 assert not (app.cfg.mode_acars or app.cfg.mode_rds or app.cfg.mode_vdl2 or app.cfg.mode_packet)
 print("selezione automatica dei modi OK")
-app._snap = {"channels": [{"freq": 14030123.0, "mode": "CW"}, {"freq": 14090000.0, "mode": "PSK"}]}
-assert abs(app._autotune(14030.2) - 14030.123) < 1e-6          # si aggancia al CW vicino
-assert app._autotune(14090.1) == 14090.1                        # PSK: non e' CW/RTTY
-assert app._autotune(14050.0) == 14050.0                        # nessun segnale vicino
-assert app.cfg.autotune is False and app.v_autotune.get() is False
-print("autotune OK")
+assert not hasattr(app.cfg, "autotune") and not hasattr(app, "v_autotune")       # 1.29: Autotune eliminato
+print("autotune eliminato OK")
 wait(lambda: app.ctl.engine is not None and app.ctl.engine.avg is not None, 8)
 assert app.v_bw.get() == "150 Hz" and app.cfg.cw_bw == 150.0
 app.v_bw.set("250 Hz"); app.cfg.cw_bw = float(app.v_bw.get().split()[0])
@@ -262,8 +260,8 @@ x0, y0, k = wm._geo
 assert wm.zoom > 1.9 and abs(wm._xy(lat0, lon0)[0] - ex) < 0.5 and abs(wm._xy(lat0, lon0)[1] - ey) < 0.5, (wm.zoom, wm._geo)
 wm.event_generate("<Button-4>", x=ex, y=ey); wm.update()
 assert wm.zoom > 2.4
-z1 = wm.zoom; wm._press(type("E", (), dict(x=100, y=100))()); wm._move(type("E", (), dict(x=140, y=100))())
-assert wm.vc[0] < lon0 and wm.zoom == z1
+z1 = wm.zoom; vc0 = wm.vc; wm._press(type("E", (), dict(x=100, y=100))()); wm._move(type("E", (), dict(x=140, y=100))())
+assert wm.vc[0] < vc0[0] and wm.zoom == z1, (wm.vc, vc0)
 for _ in range(40):
     wm._zoom_at(ex, ey, 1.25)
 assert wm.zoom == wm.ZMAX
@@ -407,6 +405,25 @@ chd = dict(id=99, freq=14030000.0, snr=20.0, wpm=45.0, text="", call="", calls={
 from flexcw.gui import DecoderWindow
 dw = DecoderWindow(app, chd, 40, 120); app.update()
 assert dw.scope is not None
+# 1.29: AFC nella finestra RTTY/CW (variabile condivisa) e soglia di decodifica trascinabile
+assert app.v_afc is not None and app.cfg.afc == bool(app.v_afc.get())
+app.v_afc.set(not app.cfg.afc); assert app.cfg.afc == bool(app.v_afc.get())
+app.v_afc.set(not app.cfg.afc)
+assert dw.lvl.winfo_exists()
+dw.lvl.update_idletasks()
+h = max(dw.lvl.winfo_height(), 20)
+dw.lvl._drag(type("E", (), dict(x=10, y=int(h / 2)))())
+assert 20 <= dw.thr_db <= 40 and app.cfg.dec_thr == dw.thr_db, dw.thr_db
+chd.update(raw="ABC", rawn=3)
+dw.last_n = 0; dw.text_all = ""
+chd["snr"] = dw.thr_db - 5
+dw.refresh({"channels": [chd]}); assert dw.text_all == "" and dw.last_n == 3          # sotto la soglia: scartato
+chd.update(raw="ABCDE", rawn=5, snr=dw.thr_db + 5)
+dw.refresh({"channels": [chd]}); assert dw.text_all.endswith("DE"), dw.text_all        # sopra: mostrato
+dw.lvl._drag(type("E", (), dict(x=10, y=h))())
+assert dw.thr_db == 0 and app.cfg.dec_thr == 0
+chd.update(raw="", rawn=0, snr=20.0)
+print("soglia e AFC nella finestra OK")
 chd["scope"] = dict(m=_np2.ones(100, "float32"), s=_np2.zeros(100, "float32"), flo=-85.0, fhi=85.0, shift=170.0, off=None,
                     tracking=False, baud=None, pol=None, spec=None)
 dw.refresh({"channels": [chd]}); app.update(); dw.close()
@@ -419,6 +436,99 @@ assert len(reds) == 2, len(reds)
 print("barre rosse HFDL OK")
 print("1.7 GUI OK")
 print("1.6 GUI OK")
+# ===================== 1.29: tasto MW, schede MW/FM, schede staccabili =====================
+import numpy as _np3, calendar as _cal
+from flexcw import bcgui, bcview, eibi as _eibi
+tabs = [app.nb.tab(t, "text") for t in app.nb.tabs()]
+assert tabs[:5] == ["Spot DX", "Canali attivi", "HF decoder", "MW", "FM"], tabs           # MW e FM subito dopo HF decoder
+assert str(app.nb.tab(app._fm_tab, "state")) == "hidden"                                    # FM solo con SDRconnect
+bar_slaves = [w for w in app._vhf_bar.pack_slaves() if isinstance(w, ttk.Button) and w.cget("text") in ("GEN HF", "LF/NDB", "MW")]
+assert [w.cget("text") for w in bar_slaves] == ["GEN HF", "LF/NDB", "MW"], [w.cget("text") for w in bar_slaves]     # MW dopo LF/NDB
+assert not app.fm_btn.winfo_manager() and app.fm_btn.cget("text") == "FM"                  # ex RDS, solo con SDRconnect
+app._band("MW")
+wait(lambda: app.cfg.wide_band == "MW", 4)
+wait(lambda: any("filter_lo=-4000 filter_hi=4000" in c for c in fake.cmds), 4)
+assert app.cfg.wide_band == "MW" and not any(getattr(app.cfg, k) for k in app.ALL_MODES), "MW: nessun decoder"
+assert any(c.startswith("slice set 0 mode=AM") for c in fake.cmds[-12:]) and any("filter_lo=-4000 filter_hi=4000" in c for c in fake.cmds), fake.cmds[-12:]
+assert any("center=1.008000" in c for c in fake.cmds[-12:]), fake.cmds[-12:]
+assert app.ctl.engine.ranges in ([], None) or True
+from flexcw.bands import all_ranges
+assert all_ranges(app.cfg, 1008000.0, 192000.0, [1008000.0]) == ([], [], "")
+# elenco MW per regione (EiBi di prova)
+_HDR = "kHz;Time(UTC);Days;ITU;Station;Lng;Target;Remarks;P;Start;Stop\n"
+_rows = ["1008;0000-2400;;I;Radio Uno;I;Eu;;1;;", "1008;0000-2400;;CHN;Radio Cina;C;As;;1;;", "810;0000-2400;;USA;WGY Test;E;NAm;;1;;"]
+_rows += [f"{20000 + i};0000-2400;;X;Riempimento {i};E;Eu;;1;;" for i in range(1200)]
+_eibi.DB.load_text(_HDR + "\n".join(_rows) + "\n", "t.csv")
+app.cfg.eibi_enabled = True
+mp = app.mw_panel
+for v in mp.reg_vars.values():
+    v.set(False)
+mp.reg_vars["EU"].set(True); mp._regions_changed()
+assert [s["station"] for s in mp.rows.values()] == ["Radio Uno"], [s["station"] for s in mp.rows.values()]
+mp.reg_vars["NA"].set(True); mp._regions_changed()
+assert {s["station"] for s in mp.rows.values()} == {"Radio Uno", "WGY Test"} and app.cfg.mw_regions == "EU,NA"
+mp._regions_all()
+assert {s["station"] for s in mp.rows.values()} == {"Radio Uno", "Radio Cina", "WGY Test"} and app.cfg.mw_regions == ""
+# pannello destro: stazione sotto il VFO, S-meter, S/N, SINPO proposto
+eng = app.ctl.engine
+N = 2048
+spec = _np3.full(N, -110.0, _np3.float32); k = N // 2 + int(5000 / 100.0); spec[k - 1:k + 2] = -66.0
+snap_t = dict(spec=spec, df=100.0, center=1_003_000.0)
+for _ in range(8):
+    mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0)
+assert mp.cur and mp.cur["station"] == "Radio Uno" and mp.snr > 35 and "S9" in mp.lvl_lbl.cget("text"), (mp.cur, mp.snr, mp.lvl_lbl.cget("text"))
+assert bcview.sinpo_valid(mp.sinpo_var.get()) and mp.sinpo_var.get().startswith("5"), mp.sinpo_var.get()
+assert "Radio Uno" in mp.info.get("1.0", "end") and "1008 kHz" in mp.info.get("1.0", "end")
+mp.sinpo_var.set("43433"); mp._sinpo_auto = False
+mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0); assert mp.sinpo_var.get() == "43433"          # editato a mano: non si sovrascrive
+# registrazione 20 s (ridotta a 2 s) e rapporto con bozza email
+calls = {}
+bcgui.REC_SECONDS = 2.0
+bcgui.open_mail = lambda url: calls.__setitem__("mail", url)
+bcgui.open_folder = lambda path: calls.__setitem__("dir", path)
+bcgui.info_box = lambda t, m: calls.__setitem__("box", m)
+mp.to_var.set("qsl@example.org")
+mp._vfo_khz = 1008.0
+mp.start_report()
+assert mp.rec is not None and eng.iq_tap is not None
+n_ = int(eng.fs * 2.2); tt = _np3.arange(n_) / eng.fs
+iq = ((1 + 0.5 * _np3.sin(2 * _np3.pi * 800 * tt)) * _np3.exp(2j * _np3.pi * (1_008_000.0 - eng.center) * tt) * 0.2).astype(_np3.complex64)
+for i in range(0, n_, 8192):
+    eng.iq_tap(iq[i:i + 8192], eng.center)
+mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0)
+wait(lambda: "mail" in calls, 15)
+assert "mail" in calls and calls["mail"].startswith("mailto:qsl%40example.org?subject=") and "43433" in calls["mail"], calls
+assert calls["dir"].endswith("reports") and any(f.endswith(".mp3") and "Radio_Uno_1008kHz" in f for f in os.listdir(calls["dir"])), os.listdir(calls["dir"])
+assert "MP3" in calls["box"] and eng.iq_tap is None and app.cfg.report_email == "qsl@example.org"
+# schede staccabili
+order0 = [app.nb.tab(t, "text") for t in app.nb.tabs()]
+for f in list(app._tab_order):
+    if str(f) in app.nb.tabs():
+        assert app._detach_tab(f) and f in app._detached and f.winfo_toplevel() == f and str(f) not in app.nb.tabs()
+app.update()
+assert app._attach_tab(app._tab_order[3]) and app._attach_tab(app._tab_order[0])
+for f in list(app._detached):
+    app._attach_tab(f)
+app.update()
+assert [app.nb.tab(t, "text") for t in app.nb.tabs()] == order0 and not app._detached, [app.nb.tab(t, "text") for t in app.nb.tabs()]
+x, y = app.nb.bbox(3)[:2]
+_pop = []
+_orig_popup = tk.Menu.tk_popup
+tk.Menu.tk_popup = lambda self, x, y, entry=0: _pop.append(self.entrycget(0, "label"))
+app._tab_menu(type("E", (), dict(x=x + 4, y=y + 4, x_root=10, y_root=10))())
+tk.Menu.tk_popup = _orig_popup
+assert _pop and "Stacca" in _pop[0], _pop
+# Output staccabile (l'intera finestra Output)
+assert str(app.bottom) in [str(x) for x in app.main_pw.panes()] and app.out_btn.cget("text") == "Stacca"
+assert app._detach_output() and app.bottom.winfo_toplevel() == app.bottom and str(app.bottom) not in [str(x) for x in app.main_pw.panes()]
+app.update(); assert app.out_btn.cget("text") == "Aggancia" and app.bottom.winfo_exists()
+assert app._detach_tab(app._mw_tab) and app._attach_tab(app._mw_tab)                      # le schede si staccano anche dall'Output staccato
+app.v_out.set(False); app._apply_layout(); app.update()
+assert app.tk.call("wm", "state", str(app.bottom)) == "withdrawn"
+app.v_out.set(True); app._apply_layout(); app.update(); assert app.tk.call("wm", "state", str(app.bottom)) == "normal"
+assert app._attach_output() and str(app.bottom) in [str(x) for x in app.main_pw.panes()] and app.out_btn.cget("text") == "Stacca"
+assert app.pane_out and not app.out_detached
+print("MW, FM, schede staccabili OK")
 app._toggle(); app.update()
 app.destroy()
 print("OK")

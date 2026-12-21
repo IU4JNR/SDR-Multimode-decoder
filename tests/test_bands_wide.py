@@ -9,7 +9,7 @@ from flexcw.config import Config
 
 
 def test_defaults_and_validation():
-    assert BAND_ORDER[-3:] == ["GEN HF", "V/U/SHF", "LF/NDB"]
+    assert BAND_ORDER[-4:] == ["GEN HF", "V/U/SHF", "LF/NDB", "MW"]
     p = default_plan()
     assert p["GEN HF"] == [0.0, 30000.0] and p["V/U/SHF"] == [30000.0, 2000000.0]
     assert default_dig_plan()["GEN HF"] == [0.0, 30000.0]

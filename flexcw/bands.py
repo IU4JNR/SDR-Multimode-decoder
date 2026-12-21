@@ -22,10 +22,11 @@ EXTRA_PLAN = {
     "GEN HF": [0.0, 30000.0],          # 0 - 30 MHz
     "V/U/SHF": [30000.0, 2000000.0],   # 30 - 2000 MHz
     "LF/NDB": [10.0, 500.0],           # 10 - 500 kHz: radiofari (NDB) e LF, identificativi di 2-4 caratteri ripetuti
+    "MW": [530.0, 1710.0],             # onde medie: ascolto in AM (filtro 8 kHz), nessun decoder
 }
 # Frequenza (kHz) e modo dello slice scelti dal pulsante
-EXTRA_PRESET = {"GEN HF": (1503.0, "AM"), "LF/NDB": (300.0, "USB")}
-EXTRA_START = {"GEN HF": 1503.0, "V/U/SHF": 145000.0, "LF/NDB": 300.0}    # frequenza (kHz) a cui si va scegliendo l'intervallo
+EXTRA_PRESET = {"GEN HF": (1503.0, "AM"), "LF/NDB": (300.0, "USB"), "MW": (1008.0, "AM")}
+EXTRA_START = {"GEN HF": 1503.0, "V/U/SHF": 145000.0, "LF/NDB": 300.0, "MW": 1008.0}    # frequenza (kHz) a cui si va scegliendo l'intervallo
 DEFAULT_PLAN.update({b: list(v) for b, v in EXTRA_PLAN.items()})
 BAND_ORDER = list(DEFAULT_PLAN)
 
@@ -210,6 +211,8 @@ def all_ranges(cfg, center_hz, fs, slice_freqs_hz=()):
     In V/U/SHF (e con ACARS / VDL2 / RDS) la decodifica CW/RTTY/PSK del bandplan non e' operativa: lavorano solo i
     decoder a larga banda. Il bandplan vale quando si selezionano le bande radioamatoriali (160-10 m) o GEN HF."""
     if getattr(cfg, "wide_band", "") == "V/U/SHF" or (not getattr(cfg, "wide_band", "") and center_hz >= 30e6):
+        return [], [], ""
+    if getattr(cfg, "wide_band", "") == "MW":              # onde medie: solo ascolto, nessuna decodifica
         return [], [], ""
     cw, note = [], ""
     lf = getattr(cfg, "wide_band", "") == "LF/NDB"

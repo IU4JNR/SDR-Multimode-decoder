@@ -21,6 +21,15 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.29 RC
+
+- Nuovi moduli: `flexcw/bcview.py` (regioni EiBi -> EU/NA/SA/AF/ME/AS/OC, `stations`, `measure` S-meter e S/N dallo spettro, `s_units`, `sinpo_suggest`, `AmRecorder` demodulazione AM dal flusso IQ a 16 kHz, `save_mp3` con lameenc, `report_texts`, `mailto_url`, `LogoCache` da Wikipedia con cache PNG in `logos`) e `flexcw/bcgui.py` (`BroadcastPanel` MW/FM, `SMeter`).
+- `bands.py`: `MW` in `EXTRA_PLAN` (530-1710 kHz, preset 1008 kHz AM), nessuna decodifica in `all_ranges`. `go_band("MW")` (Flex: `slice set filter_lo=-4000 filter_hi=4000`; SDRconnect: `filter_bandwidth 8000`).
+- gui.py: tasto FM (ex RDS) dopo MW; scheda FM nascosta senza SDRconnect (`nb.tab(state="hidden")`); registrazione con `SkimmerEngine.iq_tap` (callback sul flusso IQ), bozza email via `mailto:` e cartella `reports`; `LevelStrip` (soglia trascinabile, `cfg.dec_thr`, scarto in `DecoderWindow.refresh`); AFC in `DecoderWindow` (variabile `v_afc` condivisa); Autotune e `cfg.autotune` rimossi.
+- Schede e Output staccabili con `wm manage` / `wm forget` (richiede `tk.Frame`, non `ttk.Frame`): `_detach_tab/_attach_tab` (riaggancio nella posizione originale, `_tab_order`), `_detach_output/_attach_output`.
+- Versione "1.29 RC": il controllo aggiornamenti ignora le versioni RC (come le beta); la CI crea la release come prerelease e normalizza il tag (`v1.29-RC`).
+- Dipendenze nuove: `lameenc` (MP3), `pillow` (conversione logo in PNG).
+
 ## 1.26
 
 - gui.py `WsprMap`: `zoom` (1..`ZMAX`=24) e `vc` (lon, lat del centro vista); `_zoom_at(ex, ey, f)` mantiene fermo il punto sotto il cursore; rotella `<MouseWheel>` (Windows/macOS) e `<Button-4/5>` (Linux); trascinamento `_press/_move`; `reset_btn` con `place()` in alto a destra. `_geo` ora deriva da zoom e centro.

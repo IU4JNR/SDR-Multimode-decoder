@@ -453,7 +453,7 @@ class Controller:
         for kind in ("pan", "panafall"):
             st, _ = self._cmd(f"display {kind} set {self.pan_id} center={center / 1e6:.6f} bandwidth={bw:.6f}")
             if st == 0:
-                self.cfg.wide_band = name if name in ("GEN HF", "LF/NDB") else ""
+                self.cfg.wide_band = name if name in ("GEN HF", "LF/NDB", "MW") else ""
                 # la radio ha accettato: segui subito il nuovo centro (lo stato successivo lo confermera' o correggera')
                 self._pan_hold = (center, time.time() + 2.0)
                 self._pan_logged = center
@@ -467,6 +467,10 @@ class Controller:
                         self.last_freq[name] = pre[0]
                     self._slice_to_band(name)
                     self._slice_mode(pre[1] if pre else "CW")                  # bande radioamatoriali -> CW
+                    if name == "MW":                                           # onde medie: filtro AM 8 kHz
+                        a = self._active_slice()
+                        if a:
+                            self._cmd(f"slice set {a[0]} filter_lo=-4000 filter_hi=4000")
                 return
 
     def genhf_keep(self):

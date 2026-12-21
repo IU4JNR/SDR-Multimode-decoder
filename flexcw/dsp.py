@@ -88,6 +88,7 @@ class SkimmerEngine:
         self.cfg = cfg
         self.on_word = on_word
         self.on_info = None
+        self.iq_tap = None              # funzione(iq, centro_Hz) chiamata per ogni blocco IQ (registrazione audio MW)
         n = int(2 ** round(np.log2(self.fs / 46.875)))
         self.N = n
         self.df = self.fs / n
@@ -230,6 +231,12 @@ class SkimmerEngine:
 
     # ---------------------------------------------------------------- input
     def feed(self, iq):
+        tap = self.iq_tap
+        if tap is not None:
+            try:
+                tap(iq, self.center)
+            except Exception:
+                self.iq_tap = None
         with self._plock:
             self._pending.append(iq)
             self._pending_n += len(iq)

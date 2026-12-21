@@ -38,7 +38,7 @@ def check_latest(current, fetch=None):
     'url' e' l'installer .exe della release (vuoto se assente). Solleva eccezione se la rete non risponde."""
     data = (fetch or _http_json)(API_LATEST)
     tag = data.get("tag_name") or data.get("name") or ""
-    if data.get("draft") or data.get("prerelease") or "beta" in tag.lower():
+    if data.get("draft") or data.get("prerelease") or "beta" in tag.lower() or re.search(r"(^|[^a-z])rc($|[^a-z])", tag.lower()):
         return None
     if not is_newer(tag, current):
         return None

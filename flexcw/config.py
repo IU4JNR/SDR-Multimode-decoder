@@ -48,7 +48,9 @@ class Config:
     dec_bg: str = "#000000"
     spot_cols: str = ""         # colonne della tabella Spot DX: ordine, larghezze e allineamento (JSON)
     donate_url: str = "https://paypal.me/vitoMassimilano"   # pulsante "Buy me a coffee"
-    autotune: bool = False      # il doppio clic si aggancia al segnale CW/RTTY piu' vicino
+    mw_regions: str = "EU"                   # regioni di ascolto scelte nella scheda MW (vuoto = tutte)
+    report_email: str = ""                  # destinatario dell'ultimo rapporto di ascolto
+    dec_thr: float = 0.0        # soglia di decodifica (dB di SNR) nelle finestre di decodifica: sotto non si mostra il traffico
     afc: bool = True            # il canale segue la deriva in frequenza del segnale
     detect_db: float = 8.0      # soglia di rilevamento segnale (dB sul rumore)
     max_channels: int = 120
@@ -215,7 +217,7 @@ class Config:
                 or self.mode_pactor or self.mode_auto or self.mode_acars or self.mode_rds or self.mode_vdl2 or self.mode_packet or self.mode_wspr or self.mode_hfdl or self.mode_hfpacket or self.mode_dsc):
             self.mode_cw = True
         from .bands import EXTRA_PLAN
-        ok_wide = ("GEN HF", "LF/NDB") + (("V/U/SHF",) if self.client == "sdrconnect" else ())   # V/U/SHF solo con SDRconnect
+        ok_wide = ("GEN HF", "LF/NDB", "MW") + (("V/U/SHF",) if self.client == "sdrconnect" else ())   # V/U/SHF solo con SDRconnect
         if self.wide_band not in ok_wide:
             self.wide_band = ""
         if self.decode_mode not in MODES:

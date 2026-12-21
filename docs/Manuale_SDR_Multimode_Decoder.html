@@ -59,13 +59,14 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <a href="#s2">2. La finestra principale</a>
 <a href="#s3">3. Bande, preset e pulsanti</a>
 <a href="#s4">4. Modi di decodifica</a>
-<a href="#s5">5. Rilevamento, filtro, AFC e Autotune</a>
+<a href="#s5">5. Rilevamento, filtro e AFC</a>
 <a href="#s6">6. Finestre di decodifica</a>
 <a href="#s7">7. Tabella Spot DX e personalizzazione</a>
 <a href="#s8">8. Flusso DAX IQ e SmartSDR</a>
 <a href="#s9">9. Cosa non è disponibile con una Flex</a>
 <a href="#s10">10. WSPR</a>
 <a href="#s11">11. Packet HF, NAVTEX e altri modi</a>
+<a href="#mwfm">MW e FM: ascolto broadcast</a>
 <a href="#s12">12. Impostazioni principali</a>
 <a href="#s13">13. Problemi frequenti</a>
 <a href="#s14">14. Novità delle versioni</a>
@@ -111,7 +112,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <p><b>Verifiche:</b> il collegamento TCI è stato provato soltanto con un server TCI simulato e segnali sintetici, <b>non con un AetherSDR reale</b>: il supporto TCI per i flussi IQ di AetherSDR potrebbe essere incompleto o diverso da quanto descritto. Riferire eventuali problemi.</p></div>
 <div class="box new"><b class="t">SDRconnect (SDRplay) e decoder VHF/UHF</b>
 <p>Scegliendo <b>SDRconnect</b> come ricevitore (popup iniziale o casella "Radio") il programma si collega alla <b>WebSocket API</b> di SDRconnect (di solito <code>127.0.0.1:5454</code>; ogni ricevitore ricorda il proprio indirizzo). In SDRconnect avviare il dispositivo e abilitare WebSocket API e <b>Full IQ</b>.</p>
-<p>Solo con SDRconnect compaiono: le bande <b>V/U/SHF</b> (fino a oltre 1 GHz, Packet AX.25/APRS 1200 baud), i pulsanti <b>ACARS</b>, <b>VDL2</b> e <b>RDS</b> (Wide FM), le relative voci nel menu Modi e nelle Impostazioni, e la scheda "ACARS/RDS/PACKET/HFDL". Con SmartSDR, AetherSDR e TCI questi decoder sono nascosti e disattivati; le scelte si ripristinano tornando a SDRconnect. Nelle Impostazioni compaiono anche il tipo di flusso (auto / Full IQ / IQ Lite / Compact) e il tono CW per il modo Compact.</p>
+<p>Solo con SDRconnect compaiono: le bande <b>V/U/SHF</b> (fino a oltre 1 GHz, Packet AX.25/APRS 1200 baud), i pulsanti <b>ACARS</b>, <b>VDL2</b> e <b>FM</b> (ex RDS: banda FM con decodifica RDS), le relative voci nel menu Modi e nelle Impostazioni, la scheda <b>FM</b> e la scheda "Aeronautical". Con SmartSDR, AetherSDR e TCI questi decoder sono nascosti e disattivati; le scelte si ripristinano tornando a SDRconnect. Nelle Impostazioni compaiono anche il tipo di flusso (auto / Full IQ / IQ Lite / Compact) e il tono CW per il modo Compact.</p>
 <p><b>Verifiche:</b> il collegamento SDRconnect e i decoder VHF sono stati provati soltanto con un server SDRconnect simulato e segnali sintetici, <b>non con un SDRconnect o una radio reali</b>.</p></div>
 <p><b>Aggiornamenti.</b> All'avvio il programma controlla su GitHub se esiste una release più recente; se c'è, nel log compare un avviso e in alto a destra appare il pulsante <b>Aggiorna a X.XX</b>. Premendolo (con la versione installata su Windows) il programma scarica il nuovo installer dalla pagina delle release del progetto, si chiude, <b>disinstalla la versione precedente</b> e installa la nuova; le impostazioni (in %APPDATA%) vengono conservate. L'installer chiede i permessi di amministratore. Senza rete il controllo fallisce in silenzio (messaggio nel log). Il controllo si disattiva con <code>"check_updates": false</code> nel file di configurazione. <b>Verifica:</b> il controllo e il download sono provati con una rete simulata; la sequenza disinstalla/installa dell'installer Windows non si può provare in questo ambiente e va verificata alla prima versione pubblicata.</p>
 <h2 id="s3">3. Bande, preset e pulsanti</h2>
@@ -121,6 +122,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <tr><td>Bande 160–10 m</td><td>il panadapter si centra sulla banda e lo slice attivo va sull'ultima frequenza usata</td><td>CW</td><td>CW, RTTY, PACTOR, AMTOR, PSK31, PSK63, Packet HF (riconoscimento automatico)</td></tr>
 <tr><td>GEN HF</td><td>se il ricevitore è già in HF (&lt; 30 MHz) la frequenza e il modo restano; sopra 30 MHz con SDRconnect va su 8200 kHz USB; senza frequenza nota il panadapter si centra a 1503 kHz e lo slice va su 1503 kHz</td><td>invariato (USB a 8200 kHz; AM a 1503 kHz)</td><td>come sopra, senza limiti di bandplan</td></tr>
 <tr><td>LF/NDB</td><td>il panadapter si centra a 300 kHz e lo slice va su 300 kHz (10–500 kHz decodificabili)</td><td>USB</td><td>solo CW: radiofari (NDB) e LF; vengono spottati gli identificativi di <b>2, 3 o 4 caratteri ripetuti almeno 2 volte</b> (modo «NDB», banda «LF»). Se il radiofaro trasmette con la nota (es. KAV a 263 e 265 kHz), si presenta <b>un solo nominativo, alla frequenza della portante centrale</b> (264 kHz): le due bande laterali non vengono spottate né etichettate</td></tr>
+<tr><td>MW</td><td>il pulsante sta dopo LF/NDB: il panadapter si centra a 1008 kHz e lo slice va su 1008 kHz (onde medie 530&ndash;1710 kHz)</td><td>AM, filtro 8 kHz</td><td>nessun decoder (solo ascolto): scheda <b>MW</b></td></tr>
 <tr><td>Menu WSPR</td><td>pan e slice sul dial WSPR della banda</td><td>USB</td><td>solo WSPR</td></tr>
 <tr><td>Menu Marittimo</td><td>pan e slice sulla frequenza NAVTEX</td><td>USB</td><td>solo AMTOR/SITOR (NAVTEX)</td></tr>
 </table>
@@ -143,7 +145,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <div class="tip box"><b class="t">Suggerimento</b>
 <p>Il <b>riconoscimento automatico del modo</b> è attivo di default (criteri invariati) e resta attivo scegliendo una banda HF. Scegliendo una banda i modi non pertinenti si disattivano da soli (restano solo i modi HF). Il menu Modi resta modificabile a mano.</p></div>
 
-<h2 id="s5">5. Rilevamento, filtro, AFC e Autotune</h2>
+<h2 id="s5">5. Rilevamento, filtro e AFC</h2>
 <h3>Rilevamento affidabile</h3>
 <ul>
 <li>Un picco diventa canale solo se resta presente per almeno <b>0,6 secondi</b>: fulmini e scariche non creano strisce o canali.</li>
@@ -155,9 +157,9 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <div class="tip box"><b class="t">Suggerimento · come scegliere</b>
 <p><b>Stretto</b> = meno rumore e meno interferenze, ma richiede un segnale stabile. <b>Largo</b> = tollera meglio la deriva di trasmettitori instabili.</p></div>
 <h3>AFC</h3>
-<p>La casella <b>AFC</b> fa seguire ai canali la deriva in frequenza dei segnali. È molto veloce: un salto di 90 Hz viene riagganciato in circa mezzo secondo.</p>
-<h3>Autotune</h3>
-<p>Con la casella <b>Autotune</b> attiva, il <b>doppio clic</b> sul panadapter porta lo slice sulla frequenza esatta del segnale CW o RTTY più vicino (entro 300 Hz). Se non c'è nulla di rilevato, sintonizza dove hai cliccato.</p>
+<p>La casella <b>AFC</b> si trova ora nella <b>finestra di decodifica</b> dei segnali <b>CW e RTTY</b> (non più nella barra principale): fa seguire ai canali la deriva in frequenza dei segnali. È molto veloce: un salto di 90 Hz viene riagganciato in circa mezzo secondo. L'impostazione è unica e vale per tutte le finestre aperte.</p>
+<div class="note box"><b class="t">Autotune eliminato (1.29 RC)</b>
+<p>La funzione Autotune (il doppio clic che si agganciava al segnale CW/RTTY più vicino) è stata rimossa: il doppio clic sul panadapter sintonizza sempre dove hai cliccato.</p></div>
 <div class="tip box"><b class="t">Suggerimento</b>
 <p>Per le stazioni con call simili sulla stessa frequenza il programma controlla il <b>master</b> (MASTER.DTA): vince il nominativo presente nel master, anche se l'altro è stato ripetuto più volte.</p></div>
 
@@ -179,7 +181,9 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <p>La finestra si apre <b>anche dove non c'è ancora un segnale decodificato</b>: il canale resta attivo finché la finestra è aperta, e se un segnale CW arriva viene decodificato lì.</p></div>
 <div class="new box"><b class="t">Novità · aspetto personalizzabile</b>
 <p>Il pulsante <b>Aspetto</b> apre una finestra per scegliere <b>carattere</b>, <b>dimensione</b>, <b>colore del testo</b> e <b>colore dello sfondo</b>. La scelta vale per tutte le finestre e viene salvata; <i>Predefiniti</i> ripristina i valori iniziali.</p></div>
-<p>Altri pulsanti: <span class="btn">Sintonizza</span>, <span class="btn">Pulisci</span>, «In primo piano». Le finestre si spostano e si ridimensionano liberamente.</p>
+<p>Altri pulsanti: <span class="btn">Sintonizza</span>, <span class="btn">Pulisci</span>, «In primo piano». Le finestre si spostano e si ridimensionano liberamente. Nelle finestre CW e RTTY compare anche la casella <b>AFC</b>.</p>
+<div class="new box"><b class="t">Novità 1.29 RC · soglia di decodifica</b>
+<p>Sotto il testo di ogni finestra c'è una striscia con l'andamento del <b>livello del segnale</b> (S/N in dB, ultimi due minuti) e una <b>linea arancione tratteggiata</b> che si <b>trascina con il mouse</b> (clic o trascinamento in un punto qualsiasi della striscia). È la <b>soglia di decodifica</b>: il traffico ricevuto mentre il segnale sta <b>sotto la linea</b> non viene mostrato, così spariscono i caratteri spuri del rumore. Con la linea in basso («soglia off») si vede tutto. La soglia è unica e vale per tutte le finestre; è una soglia di visualizzazione: i caratteri sotto la linea vengono scartati e non si recuperano.</p></div>
 
 <h2 id="s7">7. Tabella Spot DX e personalizzazione</h2>
 <div class="new box"><b class="t">Novità</b>
@@ -221,6 +225,21 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 </table>
 <div class="note box"><b class="t">Nota</b>
 <p>Se ti servono ACARS, VDL2, RDS e Packet VHF, usa <b>SDRConnect MM Decoder</b> (github.com/IU4JNR/MMSKM) con un ricevitore SDRplay.</p></div>
+<h2 id="mwfm">MW e FM: ascolto broadcast</h2>
+<div class="new box"><b class="t">Novità 1.29 RC · pulsanti MW e FM, schede MW e FM</b>
+<p>Il pulsante <b>MW</b> (subito dopo LF/NDB) porta il ricevitore sulle <b>onde medie in AM con filtro a 8 kHz</b> (1008 kHz). Il pulsante <b>FM</b> (l'ex pulsante RDS, solo con SDRconnect, subito dopo MW) porta il ricevitore sulla banda FM con la decodifica RDS. Subito dopo la scheda HF decoder ci sono le schede <b>MW</b> e <b>FM</b>, divise in due metà.</p></div>
+<h3>Scheda MW</h3>
+<ul>
+<li><b>A sinistra</b> l'elenco delle stazioni delle onde medie (530&ndash;1710 kHz) dal calendario <b>EiBi</b> (devono essere attivi i dati EiBi: Impostazioni → Generale). Si sceglie la <b>regione di ascolto</b> con le caselle <b>EU, NA, SA, AF, ME, AS, OC</b> (selezione multipla; nessuna casella = <i>Tutte</i>, pulsante <b>Tutte</b>). L'elenco segue l'impostazione EiBi «attive / tutte»; le stazioni non in onda ora sono in grigio. <b>Doppio clic</b> su una riga: se non sei in MW il ricevitore ci va, poi sintonizza la frequenza.</li>
+<li><b>A destra</b>: il <b>logo</b> a colori della stazione (vedi sotto), le informazioni generali (nome, frequenza, lingua, destinazione, paese ITU, orario, note), l'<b>S-meter</b> (S1&ndash;S9, +20, +40 dB; S9 = &minus;73 dBm, con la Correzione livello delle Impostazioni), il <b>rapporto S/N</b> e il codice <b>SINPO</b>. Il SINPO viene proposto dalle misure (S/N e livello) ed è <b>modificabile</b>: appena lo scrivi a mano non viene più sovrascritto (la casella «Auto» lo riprende).</li>
+<li><b>Registra 20 s e invia rapporto</b> (in alto a destra): registra 20 secondi dell'audio (AM, filtro 8 kHz, ricavato dal flusso IQ), lo codifica in <b>MP3</b> e apre la <b>bozza email</b> nel programma di posta predefinito con oggetto, testo e SINPO, indirizzata alla persona scritta nel campo «A:». I programmi di posta aperti da un collegamento non accettano allegati automatici: per questo si apre anche la cartella <code>%APPDATA%\SDRMultimodeDecoder\reports</code> con il file MP3, da <b>trascinare nella bozza</b>. Con il flusso IQ <i>Compact</i> non c'è audio da registrare (serve IQ Full o Lite).</li>
+</ul>
+<h3>Scheda FM (solo SDRconnect)</h3>
+<p>Struttura simile alla MW, ma <b>senza i pulsanti per il rapporto di ascolto</b>. A sinistra le stazioni FM di cui è stato decodificato l'RDS (frequenza, nome PS, PI, tipo); doppio clic = sintonizza. A destra logo, informazioni (nome, PI, tipo di programma, RadioText), S-meter, S/N e SINPO. In basso la <b>decodifica RDS</b>: per ogni stazione nome, PI, tipo e RadioText.</p>
+<div class="warn box"><b class="t">Limiti · da verificare</b>
+<p>Il <b>logo</b> è cercato su Internet (Wikipedia, ricerca per nome della stazione) e conservato in <code>%APPDATA%\SDRMultimodeDecoder\logos</code>: non è garantito che si trovi né che sia quello giusto (specie in FM, dove si cerca il nome RDS); in mancanza compare un riquadro colorato con le iniziali. La ricerca dei loghi, la bozza email, la registrazione e l'S-meter sono stati provati solo con servizi, radio e segnali simulati, non con trasmissioni reali. Il rapporto S/N e l'S-meter sono <b>stime</b> dal panadapter, non misure calibrate.</p></div>
+<div class="tip box"><b class="t">Schede staccabili</b>
+<p><b>Tasto destro sul titolo di una scheda → «Stacca la scheda in una finestra»</b> (vale per tutte le schede). La finestra si sposta e ridimensiona liberamente; chiudendola la scheda torna al suo posto. Il pulsante <b>Stacca</b> accanto alla casella <b>Output</b> (o la voce «Stacca tutto l'Output» dello stesso menu) porta <b>l'intera finestra Output</b> (filtri e schede) in una finestra a sé; chiudendola, o con <b>Aggancia</b>, torna nella finestra principale. La casella Output la mostra o la nasconde anche da staccata.</p></div>
 <h2 id="hfdl">HFDL (ACARS aeronautico in HF)</h2>
 <div class="new box"><b class="t">Decodifica HFDL, uno o più canali</b>
 <p>Il menu <b>HFDL</b> (seconda riga della barra) elenca le bande 3, 4, 5, 6, 8, 10, 11, 13, 15, 17 e 21 MHz con le frequenze assegnate (kHz). Scegliendo una frequenza il ricevitore va in <b>USB</b> su quel valore e si attiva <b>solo</b> il decoder HFDL; il segnale (1800 simboli/s) sta 1440 Hz sopra la frequenza assegnata. Si decodifica un canale per volta con le voci <i>Solo…</i>, oppure più canali insieme con <i>Tutti insieme</i>; servono banda IQ di almeno 10,8 kHz e il VFO sotto 30 MHz.</p>
@@ -283,6 +302,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <h2 id="s14">14. Novità delle versioni</h2>
 <table>
 <tr><th>Versione</th><th>Novità</th></tr>
+<tr><td><b>1.29 RC</b></td><td><b>MW, FM, soglia, schede staccabili</b></td><td>Nuovi pulsanti <b>MW</b> (onde medie, AM, filtro 8 kHz) e <b>FM</b> (ex RDS) e schede <b>MW</b> e <b>FM</b> dopo HF decoder: elenco stazioni per regione, logo, S-meter, S/N, SINPO editabile; MW con registrazione di 20 s in MP3 e bozza email del rapporto di ascolto; FM con decodifica RDS in basso. Finestre di decodifica: <b>linea di soglia trascinabile</b> e <b>AFC</b> (CW/RTTY) al loro interno. <b>Autotune eliminato.</b> Tutte le schede sono <b>staccabili</b> (tasto destro sul titolo).</td></tr>
 <tr><td><b>1.26</b></td><td><b>Mappa WSPR con zoom e nuovo GEN HF</b></td><td>Rotella del mouse = zoom centrato sul cursore, trascinamento e pulsante <b>Reset</b>. <b>GEN HF</b> da un altro modo HF (es. DSC): la frequenza resta e si abilitano tutti i modi HF con riconoscimento automatico; con SDRconnect sopra 30 MHz il ricevitore va anche su 8200 kHz USB.</td></tr>
 <tr><td><b>1.25</b></td><td><b>HF decoder: invio a mano e liberazione</b></td><td>Tasto destro su un canale attivo (solo HF, &lt; 30 MHz): <b>Invia a HF decoder</b> &rarr; riquadro 1&ndash;4. Un riquadro senza nuovo testo da oltre 60 s viene liberato.</td></tr>
 <tr><td><b>1.24</b></td><td><b>EiBi</b></td><td>Calendario delle emittenti broadcast in onde corte (eibispace.de), scaricato da solo e conservato: nome della stazione accanto al cursore e al VFO, sul panadapter e nei Canali attivi; Impostazioni: <b>attive</b> (in onda ora, UTC) o <b>tutte</b>; scarto delle portanti fantasma PSK/RTTY sulle emittenti in onda.</td></tr>

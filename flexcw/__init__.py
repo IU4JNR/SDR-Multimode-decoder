@@ -1,2 +1,2 @@
-__version__ = "1.26"
+__version__ = "1.29 RC"
 APP_NAME = "SDR Multimode Decoder"
