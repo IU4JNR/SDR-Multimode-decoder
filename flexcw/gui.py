@@ -1410,6 +1410,15 @@ class SettingsDialog(tk.Toplevel):
         ttk.Label(f, text=(f"EiBi caricato: {_eb.DB.source}, {len(_eb.DB)} emissioni" if len(_eb.DB) else
                            "EiBi non ancora scaricato (download automatico all'avvio, file conservato)"),
                   style="Muted.TLabel").grid(row=21, column=1, columnspan=2, sticky="w", padx=8, pady=(6, 0))
+        self._check(f, 22, "MWLIST (onde medie): scarica e rinnova l'elenco da solo ogni 30 giorni con le credenziali qui sotto", "mwlist_auto")
+        self._row(f, 23, "MWLIST: utente (fmlist.org / fmscan.org)", "mwlist_user", width=24)
+        ttk.Label(f, text="MWLIST: password").grid(row=24, column=0, sticky="w", pady=4, padx=(0, 12))
+        pv = tk.StringVar(value=self.cfg.mwlist_pass)
+        ttk.Entry(f, textvariable=pv, width=24, show="*").grid(row=24, column=1, sticky="w")
+        self.v["mwlist_pass"] = (pv, str)
+        ttk.Button(f, text="Scarica MWLIST ora", command=self._mwlist_now).grid(row=25, column=0, sticky="w", pady=(4, 0))
+        ttk.Label(f, text="La password e' salvata in chiaro in config.json (cartella del tuo profilo). Accesso non verificato su un sito reale.",
+                  style="Muted.TLabel").grid(row=25, column=1, columnspan=2, sticky="w", padx=8, pady=(4, 0))
         self._row(f, 6, "Durata massima spot (min, 0 = illimitata)", "spot_max_age",
                   hint="elenco e radio; poi lo spot sparisce")
         self._check(f, 7, "Inverti I/Q (se i segnali sono specchiati)", "invert_iq")
@@ -1421,6 +1430,14 @@ class SettingsDialog(tk.Toplevel):
                             "Cambiando banda sposta anche lo slice attivo (CW; GEN HF 1503 kHz AM; LF/NDB 300 kHz USB)"), "band_moves_slice")
         ttk.Label(f, text="Rate, canale, endian e porta valgono alla prossima connessione.",
                   style="Muted.TLabel").grid(row=11, column=0, columnspan=3, sticky="w", pady=(10, 0))
+
+    def _mwlist_now(self):
+        """Salva utente e password inseriti (senza chiudere la finestra) e avvia il download."""
+        for k in ("mwlist_user", "mwlist_pass"):
+            if k in self.v:
+                setattr(self.cfg, k, str(self.v[k][0].get()).strip())
+        self.cfg.save()
+        self.app._mwlist_start(force=True)
 
     def _tab_bandplan(self, nb):
         f = ttk.Frame(nb, padding=14)
@@ -3263,7 +3280,8 @@ class App(tk.Tk):
                 from . import mwlist
                 nm = mwlist.load_saved()
                 if nm:
-                    self.q.put(("eibi", f"MWLIST: {nm} stazioni LW/MW dal file importato"))
+                    self.q.put(("eibi", f"MWLIST: {nm} stazioni LW/MW dal file conservato"))
+                self._mwlist_start()
             except Exception:
                 pass
             try:
@@ -3280,6 +3298,24 @@ class App(tk.Tk):
                                     + "; riprovo piu' tardi"))
             except Exception as e:
                 self.q.put(("eibi", f"EiBi: errore {e}"))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _mwlist_start(self, force=False):
+        """Scarica MWLIST con le credenziali (se impostate e se serve) in un thread; l'esito va nel Log."""
+        from . import mwlist
+        if not force and (not self.cfg.mwlist_auto or os.environ.get("FMD_NO_UPDATE_CHECK") or not mwlist.needs_refresh()):
+            return
+        if not (self.cfg.mwlist_user and self.cfg.mwlist_pass):
+            if force:
+                self.q.put(("log", "MWLIST: inserisci utente e password nelle Impostazioni"))
+            return
+
+        def work():
+            try:
+                n = mwlist.download(self.cfg.mwlist_user, self.cfg.mwlist_pass)
+                self.q.put(("log", f"MWLIST: scaricate {n} stazioni LW/MW (conservate)"))
+            except Exception as e:
+                self.q.put(("log", f"MWLIST: download non riuscito: {e}"))
         threading.Thread(target=work, daemon=True).start()
 
     def _eibi_hits(self, khz, tol=1.0):

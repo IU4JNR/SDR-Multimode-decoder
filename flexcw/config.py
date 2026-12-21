@@ -26,6 +26,9 @@ class Config:
     vhf_saved: dict = field(default_factory=dict)    # scelte ACARS/VDL2/RDS/Packet VHF messe da parte quando il ricevitore non e' SDRconnect
     eibi_enabled: bool = True    # EiBi: nome delle emittenti broadcast sotto VFO e cursore, sul panadapter e nei canali attivi
     eibi_mode: str = "attive"    # "attive" = solo le emissioni in onda ora (UTC); "tutte" = anche le altre, con l'orario
+    mwlist_user: str = ""       # credenziali fmscan.org / fmlist.org per scaricare l'elenco MWLIST (salvate in chiaro in config.json)
+    mwlist_pass: str = ""
+    mwlist_auto: bool = False    # scarica/rinnova MWLIST da solo (ogni 30 giorni) con le credenziali
     eibi_filter: bool = True     # scarta le portanti fantasma (PSK/RTTY) sulle frequenze di emittenti broadcast in onda
     check_updates: bool = True   # all'avvio cerca su GitHub una release piu' recente
     ask_client: bool = True      # mostra il popup di scelta all'avvio

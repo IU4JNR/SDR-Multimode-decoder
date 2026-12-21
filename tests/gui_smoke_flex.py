@@ -16,7 +16,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.30 RC" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.30.1 RC" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -546,6 +546,25 @@ assert mp.cur and mp.cur["src"] == "EiBi+MWLIST" and "Napoli" in _txt and "Fonte
 open(_mp3, "w").write("rotto\n"); assert not mp.load_mwlist_file(_mp3) and len(_mwl.DB) == 41      # file non valido: elenco invariato
 _mwl.remove_saved(); mp.refresh_list(force=True); assert "non importato" in mp.mwl_lbl.cget("text")
 print("MWLIST OK")
+# ---- 1.30.1: credenziali MWLIST nelle Impostazioni
+_glog = []
+_orig_dl = _mwl.download
+_mwl.download = lambda u, p, db=None, fetch=None: (_glog.append((u, p)) or 7)
+app.cfg.mwlist_user, app.cfg.mwlist_pass = "", ""
+app._mwlist_start(force=True); app.update()
+app.cfg.mwlist_user, app.cfg.mwlist_pass = "iu4jnr", "segreta"
+app._mwlist_start(force=True)
+wait(lambda: _glog, 4); assert _glog == [("iu4jnr", "segreta")], _glog
+_mwl.download = _orig_dl
+# Impostazioni: i campi MWLIST esistono, la password e' nascosta e si salva
+from flexcw.gui import SettingsDialog as _SD
+_sd = _SD(app); app.update()
+assert {"mwlist_auto", "mwlist_user", "mwlist_pass"} <= set(_sd.v)
+_sd.v["mwlist_user"][0].set("iu4jnr"); _sd.v["mwlist_pass"][0].set("segreta"); _sd.v["mwlist_auto"][0].set(True)
+_sd.save(); app.update()
+assert (app.cfg.mwlist_user, app.cfg.mwlist_pass, app.cfg.mwlist_auto) == ("iu4jnr", "segreta", True)
+app.cfg.mwlist_auto = False
+print("MWLIST credenziali OK")
 print("MW, FM, schede staccabili OK")
 app._toggle(); app.update()
 app.destroy()

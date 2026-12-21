@@ -11,9 +11,14 @@ potenza verso il ricevitore / potenza massima ERP / direzione / distanza / azimu
 giorni / offset in Hz / dati del radiofaro / ID. Non avendo un file reale da provare, il parser e' tollerante: tiene per
 posizione le prime otto colonne e cerca orari, destinazione, giorni e offset attorno al campo degli orari (HHMM-HHMM)."""
 import datetime
+import html.parser
+import http.cookiejar
 import os
 import re
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from collections import namedtuple
 
 from .config import config_dir
@@ -171,13 +176,13 @@ def import_file(path, db=None):
     """Importa il file scaricato da fmscan.org: lo controlla, ne conserva una copia e lo carica. Ritorna il numero di stazioni."""
     db = DB if db is None else db
     text = _read(path)
-    n = db.load_text(text, os.path.basename(path))
+    n = db.load_text(text, "userlist1.csv" if path.endswith("download.tmp") else os.path.basename(path))
     tmp = saved_path() + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     os.replace(tmp, saved_path())
     with open(os.path.join(cache_dir(), "meta.txt"), "w", encoding="utf-8") as f:
-        f.write(f"{os.path.basename(path)}\n{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} UTC\n{n}\n")
+        f.write(f"{db.source}\n{time.strftime('%Y-%m-%d %H:%M', time.gmtime())} UTC\n{n}\n")
     return n
 
 
@@ -210,3 +215,188 @@ def saved_info():
         return f"{a[0]}  ·  {a[1]}  ·  {a[2]} stazioni"
     except OSError:
         return ""
+
+
+# ------------------------------------------------------------------------------- download con le credenziali dell'utente
+# ATTENZIONE: il modulo di accesso e la pagina di download di fmscan.org non sono stati potuti verificare da chi ha
+# scritto questo codice (sito non raggiungibile dall'ambiente di sviluppo). L'accesso e' quindi «generico»: si cerca un
+# modulo con un campo password, si inviano nome utente e password con i campi nascosti, si controlla che non ci sia piu'
+# il modulo, poi si cerca nella pagina perseus.php il collegamento o il pulsante di download. Se qualcosa non torna si
+# salva la pagina (senza la password) in mwlist/debug.html per poter adattare il codice.
+LOGIN_URLS = ("https://www.fmlist.org/", "https://www.fmscan.org/")
+LIST_URL = "https://www.fmscan.org/perseus.php"
+REFRESH_S = 30 * 86400                      # il file si rinnova al piu' ogni 30 giorni
+
+
+class _Forms(html.parser.HTMLParser):
+    """Raccoglie moduli (azione, metodo, campi) e collegamenti di una pagina."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.forms, self.links, self._f, self._sel = [], [], None, None
+
+    def handle_starttag(self, tag, a):
+        a = {k: (v or "") for k, v in a}
+        if tag == "form":
+            self._f = dict(action=a.get("action", ""), method=a.get("method", "get").lower(), fields=[])
+            self.forms.append(self._f)
+        elif tag == "a" and a.get("href"):
+            self.links.append(a["href"])
+        elif self._f is not None and tag == "input":
+            self._f["fields"].append(dict(name=a.get("name", ""), type=a.get("type", "text").lower(), value=a.get("value", ""),
+                                          checked="checked" in a))
+        elif self._f is not None and tag == "select":
+            self._sel = dict(name=a.get("name", ""), type="select", value="", checked=True)
+            self._f["fields"].append(self._sel)
+        elif self._sel is not None and tag == "option" and ("selected" in a or not self._sel["value"]):
+            self._sel["value"] = a.get("value", "")
+
+    def handle_endtag(self, tag):
+        if tag == "form":
+            self._f = None
+        elif tag == "select":
+            self._sel = None
+
+
+def _parse_html(text):
+    p = _Forms()
+    try:
+        p.feed(text)
+    except Exception:
+        pass
+    return p
+
+
+def _login_form(page):
+    for f in page.forms:
+        if any(x["type"] == "password" for x in f["fields"]):
+            return f
+    return None
+
+
+def _form_data(f, user, pw):
+    data, done_user = {}, False
+    for x in f["fields"]:
+        if not x["name"] or x["type"] in ("submit", "button", "image", "reset", "file"):
+            continue
+        if x["type"] == "password":
+            data[x["name"]] = pw
+        elif x["type"] in ("text", "email") and not done_user:
+            data[x["name"]], done_user = user, True
+        elif x["type"] in ("checkbox", "radio"):
+            if x["checked"] or x["name"].lower() in ("remember", "rememberme", "stay"):
+                data[x["name"]] = x["value"] or "1"
+        else:
+            data[x["name"]] = x["value"]
+    return data
+
+
+def fetch_with_login(user, pw, opener=None, timeout=30, debug_dir=None):
+    """Accede con nome utente e password, scarica l'elenco LW/MW/SW e lo ritorna come testo. Solleva RuntimeError con la
+    causa (accesso non riuscito, pagina di download non riconosciuta)."""
+    if not user or not pw:
+        raise RuntimeError("nome utente o password mancanti")
+    if opener is None:
+        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        opener.addheaders = [("User-Agent", "Mozilla/5.0 SDRMultimodeDecoder")]
+    last = {"html": ""}
+
+    def get(url, data=None):
+        req = urllib.request.Request(url, data=urllib.parse.urlencode(data).encode() if data is not None else None)
+        with opener.open(req, timeout=timeout) as r:
+            raw = r.read()
+            last["url"] = r.geturl()
+        txt = raw.decode("utf-8", "replace")
+        last["html"] = txt
+        return txt
+
+    def dump():
+        if debug_dir:
+            try:
+                with open(os.path.join(debug_dir, "debug.html"), "w", encoding="utf-8") as f:
+                    f.write(f"<!-- {last.get('url', '')} -->\n" + last["html"].replace(pw, "***"))
+            except OSError:
+                pass
+
+    logged = False
+    for url in LOGIN_URLS:
+        try:
+            page = _parse_html(get(url))
+        except (urllib.error.URLError, OSError):
+            continue
+        f = _login_form(page)
+        if f is None:
+            continue
+        act = urllib.parse.urljoin(last.get("url", url), f["action"] or "")
+        try:
+            resp = get(act, _form_data(f, user, pw)) if f["method"] == "post" else \
+                get(act + ("&" if "?" in act else "?") + urllib.parse.urlencode(_form_data(f, user, pw)))
+        except (urllib.error.URLError, OSError) as e:
+            raise RuntimeError(f"accesso: {e}")
+        if _login_form(_parse_html(resp)) is not None:
+            dump()
+            raise RuntimeError("accesso rifiutato: controlla nome utente e password")
+        logged = True
+        break
+    # pagina dell'elenco: potrebbe richiedere l'accesso anche li'
+    try:
+        page_html = get(LIST_URL)
+    except (urllib.error.URLError, OSError) as e:
+        raise RuntimeError(f"pagina dell'elenco non raggiungibile: {e}")
+    page = _parse_html(page_html)
+    if _login_form(page) is not None and not logged:
+        f = _login_form(page)
+        act = urllib.parse.urljoin(last.get("url", LIST_URL), f["action"] or "")
+        page_html = get(act, _form_data(f, user, pw))
+        page = _parse_html(page_html)
+        if _login_form(page) is not None:
+            dump()
+            raise RuntimeError("accesso rifiutato: controlla nome utente e password")
+    candidates = []
+    for h in page.links:
+        if re.search(r"userlist|\.csv|download", h, re.I):
+            candidates.append(("get", urllib.parse.urljoin(last.get("url", LIST_URL), h), None))
+    for f in page.forms:
+        names = " ".join(f"{x['name']} {x['value']}" for x in f["fields"]).lower()
+        if "download" in names or "userlist" in names or "csv" in names:
+            data = {x["name"]: x["value"] for x in f["fields"] if x["name"] and x["type"] not in ("button", "image", "reset")
+                    and (x["type"] not in ("checkbox", "radio") or x["checked"])
+                    and (x["type"] != "submit" or re.search(r"download|userlist|csv", x["value"], re.I))}
+            candidates.append((f["method"], urllib.parse.urljoin(last.get("url", LIST_URL), f["action"] or ""), data))
+    for how, url, data in candidates:
+        try:
+            if how == "post":
+                txt = get(url, data)
+            else:
+                txt = get(url + (("&" if "?" in url else "?") + urllib.parse.urlencode(data)) if data else url)
+        except (urllib.error.URLError, OSError):
+            continue
+        if len(parse(txt)) >= MIN_ENTRIES:
+            return txt
+    dump()
+    raise RuntimeError("elenco LW/MW non trovato nella pagina di download (il sito potrebbe essere cambiato: "
+                       "vedi mwlist/debug.html)")
+
+
+def needs_refresh(now=None):
+    now = time.time() if now is None else now
+    try:
+        return now - os.path.getmtime(saved_path()) > REFRESH_S
+    except OSError:
+        return True
+
+
+def download(user, pw, db=None, fetch=None):
+    """Scarica con le credenziali e lo conserva come se fosse stato importato. Ritorna il numero di stazioni."""
+    db = DB if db is None else db
+    text = (fetch or (lambda u, p: fetch_with_login(u, p, debug_dir=cache_dir())))(user, pw)
+    tmp = os.path.join(cache_dir(), "download.tmp")
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    try:
+        return import_file(tmp, db)
+    finally:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass

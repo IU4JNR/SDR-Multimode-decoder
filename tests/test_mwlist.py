@@ -1,5 +1,5 @@
 """MWLIST: parse del CSV userlist (file sintetico nel formato documentato), unione con EiBi, copia conservata."""
-import os, sys, tempfile, calendar
+import os, sys, tempfile, calendar, time
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ["APPDATA"] = tempfile.mkdtemp()
 from flexcw import mwlist, bcview as bc
@@ -68,4 +68,57 @@ def main():
     print("OK")
 
 
+def server_test():
+    """Sito simulato: modulo di accesso con campo nascosto, cookie di sessione, pagina con il pulsante di download."""
+    import threading, http.server, urllib.parse
+    csv = make().encode()
+    LOGIN = b'<form action="/login.php" method="post"><input type="hidden" name="tok" value="abc"><input type="text" name="u"><input type="password" name="p"><input type="submit" value="Login"></form>'
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def _send(self, body, ctype="text/html", cookie=None):
+            self.send_response(200); self.send_header("Content-Type", ctype)
+            if cookie: self.send_header("Set-Cookie", cookie)
+            self.end_headers(); self.wfile.write(body)
+        def ok(self): return "sess=1" in (self.headers.get("Cookie") or "")
+        def do_GET(self):
+            if self.path.startswith("/perseus.php"):
+                if not self.ok(): return self._send(LOGIN)
+                return self._send(b'<a href="/index.php">home</a><form action="/perseus.php" method="get"><input type="hidden" name="set" value="lwmw">'
+                                  b'<input type="radio" name="sep" value=";" checked><input type="submit" name="go" value="DOWNLOAD userlist1.csv"></form>')
+            self._send(LOGIN)
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length", 0)); f = urllib.parse.parse_qs(self.rfile.read(n).decode())
+            if f.get("tok") == ["abc"] and f.get("u") == ["iu4jnr"] and f.get("p") == ["segreta"]:
+                return self._send(b"<p>benvenuto</p>", cookie="sess=1; Path=/")
+            self._send(LOGIN)
+    # il download e' un GET su /perseus.php con go=...: lo serve do_GET con i parametri
+    orig = H.do_GET
+    def do_GET(self):
+        if self.path.startswith("/perseus.php") and "go=" in self.path and self.ok():
+            return self._send(csv, "text/csv")
+        orig(self)
+    H.do_GET = do_GET
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    mwlist.LOGIN_URLS = (base + "/",); mwlist.LIST_URL = base + "/perseus.php"
+    try:
+        db = mwlist.MwDB()
+        try:
+            mwlist.download("iu4jnr", "sbagliata", db); raise SystemExit("atteso rifiuto")
+        except RuntimeError as e:
+            assert "rifiutato" in str(e), e
+        assert os.path.exists(os.path.join(mwlist.cache_dir(), "debug.html")) and "sbagliata" not in open(os.path.join(mwlist.cache_dir(), "debug.html")).read()
+        assert mwlist.download("iu4jnr", "segreta", db) == 65 and len(db) == 65 and os.path.exists(mwlist.saved_path())
+        assert not mwlist.needs_refresh() and mwlist.needs_refresh(time.time() + 31 * 86400)
+        try:
+            mwlist.fetch_with_login("", ""); raise SystemExit("atteso errore")
+        except RuntimeError:
+            pass
+    finally:
+        srv.shutdown()
+
+
 main()
+server_test()
+print("OK server")

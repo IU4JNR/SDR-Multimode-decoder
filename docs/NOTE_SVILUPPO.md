@@ -21,6 +21,11 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.30.1 RC
+
+- `mwlist.fetch_with_login`/`download`/`needs_refresh`: accesso generico (modulo con campo password + campi nascosti + cookie), poi ricerca del download in `perseus.php` (collegamenti o moduli con download/userlist/csv). Non verificato sul sito reale; in caso di errore salva `mwlist/debug.html` senza password. Config: `mwlist_user`, `mwlist_pass` (in chiaro), `mwlist_auto`; `_mwlist_start` in `gui.py`; Impostazioni → Generale.
+- Test: sito simulato in `tests/test_mwlist.py`, impostazioni in `gui_smoke_flex.py`.
+
 ## 1.30 RC
 
 - `flexcw/mwlist.py`: parser tollerante del CSV userlist di fmscan.org (separatore `;`, tab o `,`; banner ignorato; righe tra 100 e 1800 kHz), `MwDB`, `region_of` (destinazione, altrimenti lat/lon), `import_file` (copia in `mwlist/userlist.csv`), `load_saved`, `remove_saved`. Nessun download automatico: il file richiede registrazione ed e' per uso personale, non e' mai incluso ne' ridistribuito.
