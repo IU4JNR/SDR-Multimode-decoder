@@ -3067,6 +3067,8 @@ class App(tk.Tk):
         if name in EXTRA_PLAN and self.cfg.wide_band == name and self._sel == name:    # secondo clic: deseleziona
             self.cfg.wide_band = ""
             self._sel = None
+            if name in ("MW", "LF/NDB", "V/U/SHF"):             # questi preset avevano spento i modi HF: si ripristinano
+                self._set_modes(self.HF_MODES, auto=True)
             self.cfg.save()
             if self.ctl.connected:
                 getattr(self.ctl, "_sync_center", self.ctl.apply_config)()
@@ -3138,6 +3140,7 @@ class App(tk.Tk):
             self._set_modes(("mode_cw",), auto=False)
             return
         if name == "MW":                                      # onde medie: solo ascolto, nessun decoder
+            self._modes_off_for_mw, self._mw_off_t = True, time.time()
             self._set_modes((), auto=False)
             return
         if name == "V/U/SHF":
@@ -3160,6 +3163,10 @@ class App(tk.Tk):
     def _update_band_buttons(self):
         from .bands import EXTRA_PLAN, band_of
         wb = self.cfg.wide_band
+        if getattr(self, "_modes_off_for_mw", False) and wb != "MW" and time.time() - self._mw_off_t > 8.0:      # si e' lasciata la MW (anche dalla radio): modi HF di nuovo attivi
+            self._modes_off_for_mw = False
+            if not any(getattr(self.cfg, k) for k in self.ALL_MODES):
+                self._set_modes(self.HF_MODES, auto=True)
         sel = self._sel
         if not wb or (sel in ("ACARS", "VDL2", "RDS") and wb != "V/U/SHF") or (sel in EXTRA_PLAN and sel != wb):
             sel = None

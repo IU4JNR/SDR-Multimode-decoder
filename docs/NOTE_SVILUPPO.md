@@ -21,6 +21,10 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.30.6 RC
+
+- Causa probabile (non riprodotta su segnali reali): `_auto_modes("MW")` azzera i modi; la deselezione (`_band` 2° clic) e l'uscita dalla MW non li ripristinavano. Fix: `_set_modes(HF_MODES, auto=True)` alla deselezione di MW/LF-NDB/V-U-SHF e in `_update_band_buttons` quando `wide_band != "MW"` (flag `_modes_off_for_mw`, ritardo 8 s per la corsa col controller).
+
 ## 1.30.5 RC
 
 - `ArrowButton` 14 px (tratto 1,5), creata in `flt` (intestazione dell'Output) invece che nella barra principale; `self.bottom` con `highlightthickness=1` e `LINE`; etichetta «OUTPUT» e filetto di 1 px sotto `flt`.

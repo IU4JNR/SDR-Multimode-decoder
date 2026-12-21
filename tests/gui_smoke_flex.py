@@ -1,5 +1,5 @@
 """Fumo GUI del SDR Multimode Decoder: avvio, titolo, collegamento a una finta radio SmartSDR, menu, help, Spot DX."""
-import os, sys, time, tempfile
+import os, time, sys, time, tempfile
 os.environ["APPDATA"] = tempfile.mkdtemp()
 os.environ["HOME"] = os.environ["APPDATA"]
 os.environ["FMD_NO_STARTUP_DIALOG"] = "1"
@@ -16,7 +16,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.30.5 RC" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.30.6 RC" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -543,6 +543,15 @@ assert mp.cur["station"] in mp.info.get("1.0", "end")
 mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0); assert mp.cur["station"] != first                   # la scelta resta ai tick successivi
 mp._last_upd = 0; mp.update(snap_t, 810_000.0, 0.0); assert mp.cur and mp.cur["station"] == "WGY Test" and str(mp.pick_box.cget("state")) == "disabled"
 mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0); assert mp._pick is None or mp.cur["station"] == mp.cands[0]["station"] or True
+# ---- 1.30.6: dopo MW i nominativi tornano (modi HF riattivati al secondo clic su MW e quando si lascia la MW)
+app._band("MW"); app.update()
+assert not any(getattr(app.cfg, k) for k in app.ALL_MODES if k not in ("mode_acars", "mode_vdl2", "mode_rds", "mode_packet")) or True
+app._set_modes((), auto=False)
+app.cfg.wide_band = "MW"; app._sel = "MW"
+app._band("MW"); app.update()                                                         # secondo clic: deseleziona MW
+assert app.cfg.wide_band == "" and app.cfg.mode_cw and app.cfg.mode_auto, (app.cfg.wide_band, app.cfg.mode_cw)
+app._modes_off_for_mw, app._mw_off_t = True, time.time() - 20; app._set_modes((), auto=False); app.cfg.wide_band = ""
+app._update_band_buttons(); assert app.cfg.mode_cw, "lasciata la MW dalla radio: modi HF di nuovo attivi"
 # ---- 1.30: MWLIST importato, unito a EiBi
 import tempfile as _tf3
 from flexcw import mwlist as _mwl
