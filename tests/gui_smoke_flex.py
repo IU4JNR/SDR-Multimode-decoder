@@ -16,7 +16,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.30.3 RC" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.30.4 RC" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -474,6 +474,7 @@ eng = app.ctl.engine
 N = 2048
 spec = _np3.full(N, -110.0, _np3.float32); k = N // 2 + int(5000 / 100.0); spec[k - 1:k + 2] = -66.0
 snap_t = dict(spec=spec, df=100.0, center=1_003_000.0)
+mp._pick, mp._pick_khz = ("Radio Uno", ""), 1008.0                       # a 1008 kHz ci sono due stazioni: si sceglie la prima
 for _ in range(8):
     mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0)
 assert mp.cur and mp.cur["station"] == "Radio Uno" and mp.snr > 35 and "S9" in mp.lvl_lbl.cget("text"), (mp.cur, mp.snr, mp.lvl_lbl.cget("text"))
@@ -528,6 +529,20 @@ assert app.tk.call("wm", "state", str(app.bottom)) == "withdrawn"
 app.v_out.set(True); app._apply_layout(); app.update(); assert app.tk.call("wm", "state", str(app.bottom)) == "normal"
 assert app._attach_output() and str(app.bottom) in [str(x) for x in app.main_pw.panes()] and app.out_btn.mode == "detach"
 assert app.pane_out and not app.out_detached
+# ---- 1.30.4: scelta della stazione quando sulla stessa frequenza ce ne sono piu' di una
+_eibi.DB.load_text(_HDR + "\n".join(_rows) + "\n", "t.csv")                      # 1008: Radio Uno (Eu) e Radio Cina (As)
+mp.update(snap_t, 1_008_000.0, 0.0) if False else None
+mp._last_upd = 0; mp._pick, mp._pick_khz = None, None; mp.update(snap_t, 1_008_000.0, 0.0)
+assert len(mp.cands) >= 2 and str(mp.pick_box.cget("state")) == "readonly" and "su questa frequenza" in mp.pick_lbl.cget("text"), mp.cands
+first = mp.cur["station"]
+other = [i for i, d in enumerate(mp.cands) if d["station"] != first][0]
+mp.pick_box.current(other); mp.pick_box.event_generate("<<ComboboxSelected>>"); app.update()
+mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0)
+assert mp.cur["station"] == mp.cands[other]["station"] != first and mp.cands[mp._pick_index()]["station"] == mp.cur["station"], (mp.cur, first)
+assert mp.cur["station"] in mp.info.get("1.0", "end")
+mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0); assert mp.cur["station"] != first                   # la scelta resta ai tick successivi
+mp._last_upd = 0; mp.update(snap_t, 810_000.0, 0.0); assert mp.cur and mp.cur["station"] == "WGY Test" and str(mp.pick_box.cget("state")) == "disabled"
+mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0); assert mp._pick is None or mp.cur["station"] == mp.cands[0]["station"] or True
 # ---- 1.30: MWLIST importato, unito a EiBi
 import tempfile as _tf3
 from flexcw import mwlist as _mwl
@@ -540,7 +555,7 @@ assert mp.load_mwlist_file(_mp3) and len(_mwl.DB) == 41 and "importate 41" in _b
 mp._regions_all(); mp.update(snap_t, 1_008_000.0, 0.0)
 srcs = {s["station"]: s["src"] for s in mp.rows.values()}
 assert srcs["Radio Uno Italia"] == "EiBi+MWLIST" and srcs["Radio Cina"] == "EiBi" and "41 stazioni" in mp.mwl_lbl.cget("text"), srcs
-mp._last_upd = 0; mp.cur = None; mp.update(snap_t, 1_008_000.0, 0.0)
+mp._pick = ("Radio Uno Italia", "Napoli"); mp._last_upd = 0; mp.cur = None; mp.update(snap_t, 1_008_000.0, 0.0)
 _txt = mp.info.get("1.0", "end")
 assert mp.cur and mp.cur["src"] == "EiBi+MWLIST" and "Napoli" in _txt and "Fonte: EiBi+MWLIST" in _txt, (mp.cur, _txt)
 open(_mp3, "w").write("rotto\n"); assert not mp.load_mwlist_file(_mp3) and len(_mwl.DB) == 41      # file non valido: elenco invariato

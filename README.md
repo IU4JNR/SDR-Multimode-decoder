@@ -1,4 +1,4 @@
-# SDR Multimode Decoder (SDR MM Dec v. 1.30.3 RC)
+# SDR Multimode Decoder (SDR MM Dec v. 1.30.4 RC)
 
 Decodificatore multimodo e skimmer per radio **FlexRadio serie 6000/8000**, tramite **SmartSDR API** (TCP 4992) e flusso **DAX IQ** (VITA-49 su UDP, fino a 192 kHz). Riceve in HF e 6 m.
 È la versione per Flex di [SDRConnect MM Decoder](https://github.com/IU4JNR/MMSKM).
@@ -54,6 +54,10 @@ Multimode decoder and skimmer for **FlexRadio 6000/8000** radios over the **Smar
 
 ## HFDL (v. 1.4, più canali dalla 1.5)
 **Dalla 1.5** il menu HFDL ha la voce *Tutti insieme* per banda: ascolto simultaneo di tutti i canali che stanno nella banda IQ (finestre di circa 190 kHz con SDRconnect). Decoder **HFDL** (ACARS aeronautico in HF) a un canale per volta: menu **HFDL** nella barra, bande 3–21 MHz, USB sulla frequenza assegnata (portante +1440 Hz); BPSK 300/600, QPSK 1200, 8PSK 1800 bit/s. Verificato solo con segnali sintetici (mai con HFDL reale). Dalla 1.6: elenco frequenze e stazioni dalla tabella ufficiale v52 di dumphfdl (GPL-3), mappa del mondo con stazioni di terra e aerei, diagnosi nel Log ogni 30 s, ascolto anche con I/Q invertiti, registrazione di 60 s del segnale per l'analisi.
+
+## Novità 1.30.4 RC
+
+- **Scheda MW: scelta della stazione quando sulla stessa frequenza ce n'è più d'una.** Sopra il logo c'è il menu **Stazione** con tutte le stazioni (EiBi e MWLIST unite) entro 0,6 kHz dal VFO: nome, località, lingua, orario e se è in onda. Di default è scelta quella in onda (e, se hai selezionato delle regioni, una di quelle regioni); scegliendone un'altra cambiano logo, informazioni e rapporto di ascolto. La scelta vale finché non cambi frequenza.
 
 ## Novità 1.30.3 RC
 

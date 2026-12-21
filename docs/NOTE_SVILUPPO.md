@@ -21,6 +21,10 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.30.4 RC
+
+- `BroadcastPanel.candidates` (stations_all su ±0,6 kHz, ordine: regioni scelte, in onda, vicinanza), `cand_label`, `pick_box` (Combobox), scelta memorizzata per (stazione, localita') in `_pick` e azzerata al cambio di frequenza (`_pick_khz`). `stations()` ora riporta anche `itu`.
+
 ## 1.30.3 RC
 
 - `mwlist.parse` sceglie il formato dalla prima riga: con intestazione (`parse_named`, modulo `csv`, colonne per nome, orari multipli in `Entry.times`, `region_from_itu` da codice ITU + regione del file, `html.unescape`) oppure posizionale (`parse_positional`, userlist fmscan). `Entry` ha ora `times note dist az`; `is_active` considera tutti gli intervalli. Fixture sintetica (stazioni inventate) nello stesso formato: `tests/data_mwlist_sample.csv`. Mappa regioni ITU approssimata (insiemi `_OC/_SA/_ME/_AF`; il resto segue la regione del file).

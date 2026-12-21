@@ -99,6 +99,7 @@ class BroadcastPanel(ttk.Frame):
         self._sinpo_auto = True
         self.rec = None
         self.cur = None                     # stazione corrente (dict) o None
+        self.cands, self._pick, self._pick_khz = [], None, None     # MW: stazioni sulla frequenza e scelta manuale
         self.dbm = None
         self.snr = None
         self._build()
@@ -157,6 +158,15 @@ class BroadcastPanel(ttk.Frame):
             ttk.Entry(bar, textvariable=self.to_var, width=24).pack(side="left")
             self.prog = ttk.Label(bar, text="", style="Muted.TLabel")
             self.prog.pack(side="left", padx=8)
+        if self.mw:
+            pf = ttk.Frame(right, padding=(6, 2))
+            pf.pack(fill="x")
+            ttk.Label(pf, text="Stazione").pack(side="left", padx=(0, 6))
+            self.pick_box = ttk.Combobox(pf, state="disabled", values=[], width=60)
+            self.pick_box.pack(side="left", fill="x", expand=True)
+            self.pick_box.bind("<<ComboboxSelected>>", self._pick_changed)
+            self.pick_lbl = ttk.Label(pf, text="", style="Muted.TLabel")
+            self.pick_lbl.pack(side="left", padx=6)
         mid = ttk.Frame(right, padding=(6, 2))
         mid.pack(fill="x")
         self.logo = tk.Canvas(mid, width=150, height=84, bg=PANEL2, highlightthickness=1, highlightbackground=LINE)
@@ -337,31 +347,47 @@ class BroadcastPanel(ttk.Frame):
     def _auto_changed(self):
         self._sinpo_auto = bool(self.auto_var.get())
 
+    @staticmethod
+    def cand_label(d):
+        utc = d.get("utc") if "utc" in d else ("" if d["t1"] == 0 and d["t2"] == 1440 else
+                                               f"{d['t1'] // 60:02d}{d['t1'] % 60:02d}-{d['t2'] // 60:02d}{d['t2'] % 60:02d}")
+        parts = [d["station"], d.get("loc") or "", d.get("lng") or "", (str(utc) or "24h"),
+                 "in onda" if d["active"] else "non in onda"]
+        return "  ·  ".join(p for p in parts if p)
+
+    def candidates(self, khz, now=None):
+        """Tutte le stazioni (EiBi + MWLIST) sulla frequenza sotto il VFO (entro 0,6 kHz), quelle in onda per prime."""
+        from . import eibi, mwlist
+        t = time.time() if now is None else now
+        use = bool(self.app.cfg.eibi_enabled and len(eibi.DB))
+        c = bc.stations_all(eibi.DB if use else None, mwlist.DB, khz - 0.6, khz + 0.6, t, None, False, use_eibi=use)
+        want = self.regions()
+        c.sort(key=lambda d: (bool(want) and d["region"] not in want, not d["active"], abs(d["khz"] - khz), d["station"]))
+        return c
+
+    def _pick_index(self):
+        """Indice della stazione scelta a mano (riconosciuta per nome e localita', non per posizione: l'ordine cambia
+        con l'ora); 0 se nessuna scelta."""
+        if self._pick is not None:
+            for i, d in enumerate(self.cands):
+                if (d["station"], d.get("loc") or "") == self._pick:
+                    return i
+        return 0
+
+    def _pick_changed(self, _e=None):
+        i = self.pick_box.current()
+        if 0 <= i < len(self.cands):
+            d = self.cands[i]
+            self._pick = (d["station"], d.get("loc") or "")
+            self._last_upd = 0.0
+
     def station_at(self, khz):
         """Stazione sotto il VFO: MW da EiBi, FM da RDS (nome PS)."""
         if self.mw:
-            from . import mwlist
-            if khz and len(mwlist.DB):
-                near = [e for e in mwlist.DB.near(khz, 1.0) if abs(e.khz - khz) <= 1.0]
-                if near:
-                    now = time.time()
-                    e = sorted(near, key=lambda x: (not mwlist.DB.is_active(x, now), abs(x.khz - khz)))[0]
-                    d = dict(khz=e.khz, station=e.station, lng=e.lng, target=e.target, region=mwlist.region_of(e),
-                             t1=e.t1, t2=e.t2, active=mwlist.DB.is_active(e, now), remarks=e.note, src="MWLIST",
-                             loc=e.loc, power=e.power, country=e.country, itu="", utc=bc._utc_text(e),
-                             dist=e.dist, az=e.az)
-                    hits0 = self.app._eibi_hits(khz, tol=1.0)
-                    for x, _a in hits0:
-                        if bc._same_station(x.station, e.station):
-                            d["remarks"], d["itu"], d["src"] = "; ".join(t for t in (e.note, x.remarks) if t), x.itu, "EiBi+MWLIST"
-                            break
-                    return d
-            hits = self.app._eibi_hits(khz, tol=1.0) if khz else []
-            if not hits:
+            self.cands = self.candidates(khz) if khz else []
+            if not self.cands:
                 return None
-            e, act = sorted(hits, key=lambda h: not h[1])[0]
-            return dict(khz=e.khz, station=e.station, lng=e.lng, target=e.target, region=bc.region_of(e.target),
-                        t1=e.t1, t2=e.t2, active=act, remarks=e.remarks, itu=e.itu)
+            return self.cands[self._pick_index()]
         best = None
         for k, d in self.fm.items():
             if abs(k - khz) < 60.0 and (best is None or abs(k - khz) < abs(best[0] - khz)):
@@ -380,7 +406,19 @@ class BroadcastPanel(ttk.Frame):
         self._vfo_khz = vfo_hz / 1000.0 if vfo_hz else None
         if self.mw:
             self.refresh_list(now=t)
+        if self.mw and (self._pick_khz is None or self._vfo_khz is None or abs((self._vfo_khz or 0) - self._pick_khz) > 0.6):
+            self._pick, self._pick_khz = None, self._vfo_khz                 # frequenza cambiata: si riparte dalla prima (in onda)
         st = self.station_at(self._vfo_khz) if self._vfo_khz else None
+        if self.mw:
+            labels = [self.cand_label(d) for d in self.cands]
+            if list(self.pick_box.cget("values")) != labels:
+                self.pick_box.configure(values=labels)
+            self.pick_box.configure(state="readonly" if len(labels) > 1 else "disabled")
+            if labels:
+                self.pick_box.current(self._pick_index())
+            else:
+                self.pick_box.set("")
+            self.pick_lbl.configure(text=f"{len(labels)} su questa frequenza" if len(labels) > 1 else "")
         if st != self.cur:
             self.cur = st
             self._show_info(st)
@@ -421,7 +459,7 @@ class BroadcastPanel(ttk.Frame):
             utc = (st["utc"] + " UTC" if st.get("utc") else "tutto il giorno") if "utc" in st else \
                 ("tutto il giorno" if st["t1"] == 0 and st["t2"] == 1440 else
                  f"{st['t1'] // 60:02d}{st['t1'] % 60:02d}-{st['t2'] // 60:02d}{st['t2'] % 60:02d} UTC")
-            t.insert("end", f"Paese (ITU): {st.get('itu', '')}  ·  {utc}  ·  {'in onda' if st['active'] else 'non in onda ora'}\n")
+            t.insert("end", f"Paese (ITU): {st.get('itu') or st.get('country', '')}  ·  {utc}  ·  {'in onda' if st['active'] else 'non in onda ora'}\n")
             if st.get("dist") is not None:
                 t.insert("end", f"Distanza {st['dist']:g} km  ·  azimut {st.get('az') or 0:g}°\n")
             if st.get("loc") or st.get("power"):

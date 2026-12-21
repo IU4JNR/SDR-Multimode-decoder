@@ -74,7 +74,7 @@ def stations(db, lo_khz, hi_khz, now=None, regions=None, active_only=True):
             continue
         seen.add(key)
         out.append(dict(khz=e.khz, station=e.station, lng=e.lng, target=e.target, region=reg, t1=e.t1, t2=e.t2,
-                        active=act, remarks=e.remarks))
+                        active=act, remarks=e.remarks, itu=e.itu))
     out.sort(key=lambda d: (d["khz"], d["station"]))
     return out
 
@@ -126,7 +126,7 @@ def stations_all(eibi_db, mw_db, lo_khz, hi_khz, now=None, regions=None, active_
         for i, x in enumerate(ei):
             if i not in used and abs(x["khz"] - e.khz) <= 0.5 and _same_station(x["station"], e.station):
                 used.add(i)
-                d["src"] = "EiBi+MWLIST"
+                d["src"], d["itu"] = "EiBi+MWLIST", x.get("itu", "")
                 d["remarks"] = "; ".join(t for t in (e.note, x.get("remarks", "")) if t)
                 break
         out.append(d)
