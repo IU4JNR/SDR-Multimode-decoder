@@ -16,7 +16,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.30.1 RC" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.30.2 RC" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -549,7 +549,7 @@ print("MWLIST OK")
 # ---- 1.30.1: credenziali MWLIST nelle Impostazioni
 _glog = []
 _orig_dl = _mwl.download
-_mwl.download = lambda u, p, db=None, fetch=None: (_glog.append((u, p)) or 7)
+_mwl.download = lambda u, p, db=None, fetch=None, **kw: (_glog.append((u, p)) or 7)
 app.cfg.mwlist_user, app.cfg.mwlist_pass = "", ""
 app._mwlist_start(force=True); app.update()
 app.cfg.mwlist_user, app.cfg.mwlist_pass = "iu4jnr", "segreta"
@@ -561,7 +561,13 @@ from flexcw.gui import SettingsDialog as _SD
 _sd = _SD(app); app.update()
 assert {"mwlist_auto", "mwlist_user", "mwlist_pass"} <= set(_sd.v)
 _sd.v["mwlist_user"][0].set("iu4jnr"); _sd.v["mwlist_pass"][0].set("segreta"); _sd.v["mwlist_auto"][0].set(True)
+assert _sd.resizable() == (True, True) and "mwlist_region" in _sd.v and str(_sd.mwl_bar.cget("mode")) == "determinate"
+_sd._mw_reg["EU"].set(True); _sd._mw_reg["AS"].set(True); assert _sd.v["mwlist_region"][0].get() == "EU,AS"
+app.mwl_progress = (0.5, "metà"); app.mwl_busy = True; _sd.update(); _sd.after(0); import time as _t0; _t0.sleep(0.5); _sd.update()
+assert abs(float(_sd.mwl_bar["value"]) - 50) < 1 and "metà" in _sd.mwl_txt.cget("text") and "disabled" in str(_sd.mwl_btn.cget("state"))
+app.mwl_busy = False; app.mwl_progress = (0.0, "")
 _sd.save(); app.update()
+assert app.cfg.mwlist_region == "EU,AS"; app.cfg.mwlist_region = ""
 assert (app.cfg.mwlist_user, app.cfg.mwlist_pass, app.cfg.mwlist_auto) == ("iu4jnr", "segreta", True)
 app.cfg.mwlist_auto = False
 print("MWLIST credenziali OK")

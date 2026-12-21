@@ -28,6 +28,7 @@ class Config:
     eibi_mode: str = "attive"    # "attive" = solo le emissioni in onda ora (UTC); "tutte" = anche le altre, con l'orario
     mwlist_user: str = ""       # credenziali fmscan.org / fmlist.org per scaricare l'elenco MWLIST (salvate in chiaro in config.json)
     mwlist_pass: str = ""
+    mwlist_region: str = ""      # regioni da tenere nel download (EU,NA,SA,AF,ME,AS,OC); vuoto = tutte
     mwlist_auto: bool = False    # scarica/rinnova MWLIST da solo (ogni 30 giorni) con le credenziali
     eibi_filter: bool = True     # scarta le portanti fantasma (PSK/RTTY) sulle frequenze di emittenti broadcast in onda
     check_updates: bool = True   # all'avvio cerca su GitHub una release piu' recente

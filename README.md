@@ -1,4 +1,4 @@
-# SDR Multimode Decoder (SDR MM Dec v. 1.30.1 RC)
+# SDR Multimode Decoder (SDR MM Dec v. 1.30.2 RC)
 
 Decodificatore multimodo e skimmer per radio **FlexRadio serie 6000/8000**, tramite **SmartSDR API** (TCP 4992) e flusso **DAX IQ** (VITA-49 su UDP, fino a 192 kHz). Riceve in HF e 6 m.
 È la versione per Flex di [SDRConnect MM Decoder](https://github.com/IU4JNR/MMSKM).
@@ -54,6 +54,11 @@ Multimode decoder and skimmer for **FlexRadio 6000/8000** radios over the **Smar
 
 ## HFDL (v. 1.4, più canali dalla 1.5)
 **Dalla 1.5** il menu HFDL ha la voce *Tutti insieme* per banda: ascolto simultaneo di tutti i canali che stanno nella banda IQ (finestre di circa 190 kHz con SDRconnect). Decoder **HFDL** (ACARS aeronautico in HF) a un canale per volta: menu **HFDL** nella barra, bande 3–21 MHz, USB sulla frequenza assegnata (portante +1440 Hz); BPSK 300/600, QPSK 1200, 8PSK 1800 bit/s. Verificato solo con segnali sintetici (mai con HFDL reale). Dalla 1.6: elenco frequenze e stazioni dalla tabella ufficiale v52 di dumphfdl (GPL-3), mappa del mondo con stazioni di terra e aerei, diagnosi nel Log ogni 30 s, ascolto anche con I/Q invertiti, registrazione di 60 s del segnale per l'analisi.
+
+## Novità 1.30.2 RC
+
+- **Finestra Impostazioni ridimensionabile.**
+- **Scarica MWLIST ora**: scelta delle **regioni di interesse** (EU, NA, SA, AF, ME, AS, OC; nessuna = tutte; si tengono nel file solo le stazioni di quelle regioni), **barra di avanzamento** con il passo in corso e indicazione del **percorso del file** (`%APPDATA%\SDRMultimodeDecoder\mwlist\userlist.csv`) con il pulsante «Apri la cartella». Alla fine l'elenco della scheda MW si aggiorna da solo. Il percorso compare anche nel Log.
 
 ## Novità 1.30.1 RC
 

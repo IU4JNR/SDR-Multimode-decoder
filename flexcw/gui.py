@@ -1332,7 +1332,8 @@ class SettingsDialog(tk.Toplevel):
         self.title("Impostazioni")
         self.configure(bg=BG)
         self.transient(app)
-        self.resizable(False, False)
+        self.resizable(True, True)                  # dimensioni modificabili
+        self.minsize(520, 360)
         nb = ttk.Notebook(self)
         nb.pack(fill="both", expand=True, padx=10, pady=(10, 4))
         self.v = {}
@@ -1416,9 +1417,37 @@ class SettingsDialog(tk.Toplevel):
         pv = tk.StringVar(value=self.cfg.mwlist_pass)
         ttk.Entry(f, textvariable=pv, width=24, show="*").grid(row=24, column=1, sticky="w")
         self.v["mwlist_pass"] = (pv, str)
-        ttk.Button(f, text="Scarica MWLIST ora", command=self._mwlist_now).grid(row=25, column=0, sticky="w", pady=(4, 0))
+        rf = ttk.Frame(f)
+        rf.grid(row=25, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        ttk.Label(rf, text="Regioni da tenere").pack(side="left", padx=(0, 8))
+        from . import mwlist as _mw
+        self._mw_reg = {}
+        rv = tk.StringVar(value=self.cfg.mwlist_region)
+
+        def _regs(*_):
+            rv.set(",".join(r for r, b in self._mw_reg.items() if b.get()))
+        for r in ("EU", "NA", "SA", "AF", "ME", "AS", "OC"):
+            b = tk.BooleanVar(value=r in _mw.parse_regions(self.cfg.mwlist_region))
+            b.trace_add("write", _regs)
+            ttk.Checkbutton(rf, text=r, variable=b).pack(side="left", padx=2)
+            self._mw_reg[r] = b
+        ttk.Label(rf, text="(nessuna = tutte)", style="Muted.TLabel").pack(side="left", padx=8)
+        self.v["mwlist_region"] = (rv, str)
+        bf = ttk.Frame(f)
+        bf.grid(row=26, column=0, columnspan=3, sticky="we", pady=(6, 0))
+        self.mwl_btn = ttk.Button(bf, text="Scarica MWLIST ora", command=self._mwlist_now)
+        self.mwl_btn.pack(side="left")
+        self.mwl_bar = ttk.Progressbar(bf, mode="determinate", maximum=100, length=220)
+        self.mwl_bar.pack(side="left", padx=8)
+        self.mwl_txt = ttk.Label(bf, text="", style="Muted.TLabel")
+        self.mwl_txt.pack(side="left")
+        ttk.Label(f, text=f"File scaricato in:  {_mw.saved_path()}", style="Muted.TLabel", wraplength=560,
+                  justify="left").grid(row=27, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        ttk.Button(f, text="Apri la cartella", command=lambda: __import__("flexcw.bcgui", fromlist=["x"]).open_folder(_mw.cache_dir())
+                   ).grid(row=28, column=0, sticky="w", pady=(2, 0))
         ttk.Label(f, text="La password e' salvata in chiaro in config.json (cartella del tuo profilo). Accesso non verificato su un sito reale.",
-                  style="Muted.TLabel").grid(row=25, column=1, columnspan=2, sticky="w", padx=8, pady=(4, 0))
+                  style="Muted.TLabel", wraplength=640, justify="left").grid(row=29, column=0, columnspan=3, sticky="w", pady=(2, 0))
+        self._mwl_poll()
         self._row(f, 6, "Durata massima spot (min, 0 = illimitata)", "spot_max_age",
                   hint="elenco e radio; poi lo spot sparisce")
         self._check(f, 7, "Inverti I/Q (se i segnali sono specchiati)", "invert_iq")
@@ -1431,9 +1460,22 @@ class SettingsDialog(tk.Toplevel):
         ttk.Label(f, text="Rate, canale, endian e porta valgono alla prossima connessione.",
                   style="Muted.TLabel").grid(row=11, column=0, columnspan=3, sticky="w", pady=(10, 0))
 
+    def _mwl_poll(self):
+        """Aggiorna la barra di avanzamento dal download in corso (se c'e')."""
+        if not self.winfo_exists():
+            return
+        f, t = getattr(self.app, "mwl_progress", (0.0, ""))
+        busy = getattr(self.app, "mwl_busy", False)
+        self.mwl_bar["value"] = f * 100
+        self.mwl_txt.configure(text=t)
+        self.mwl_btn.configure(state="disabled" if busy else "normal")
+        self.after(200, self._mwl_poll)
+
+    _mwlist_poll = _mwl_poll
+
     def _mwlist_now(self):
         """Salva utente e password inseriti (senza chiudere la finestra) e avvia il download."""
-        for k in ("mwlist_user", "mwlist_pass"):
+        for k in ("mwlist_user", "mwlist_pass", "mwlist_region"):
             if k in self.v:
                 setattr(self.cfg, k, str(self.v[k][0].get()).strip())
         self.cfg.save()
@@ -3310,12 +3352,25 @@ class App(tk.Tk):
                 self.q.put(("log", "MWLIST: inserisci utente e password nelle Impostazioni"))
             return
 
+        if getattr(self, "mwl_busy", False):
+            return
+
+        def prog(f, t):
+            self.mwl_progress = (f, t)
+
         def work():
+            self.mwl_busy = True
+            self.mwl_progress = (0.0, "Avvio…")
             try:
-                n = mwlist.download(self.cfg.mwlist_user, self.cfg.mwlist_pass)
-                self.q.put(("log", f"MWLIST: scaricate {n} stazioni LW/MW (conservate)"))
+                n = mwlist.download(self.cfg.mwlist_user, self.cfg.mwlist_pass, regions=mwlist.parse_regions(self.cfg.mwlist_region),
+                                    progress=prog)
+                self.q.put(("log", f"MWLIST: scaricate {n} stazioni LW/MW, file {mwlist.saved_path()}"))
+                self.q.put(("mwlist_reload", n))
             except Exception as e:
+                self.mwl_progress = (0.0, f"Non riuscito: {e}")
                 self.q.put(("log", f"MWLIST: download non riuscito: {e}"))
+            finally:
+                self.mwl_busy = False
         threading.Thread(target=work, daemon=True).start()
 
     def _eibi_hits(self, khz, tol=1.0):
@@ -3996,6 +4051,8 @@ class App(tk.Tk):
                     self._log(val)
                 elif kind == "bcreport":
                     self.mw_panel.report_ready(val)
+                elif kind == "mwlist_reload":
+                    self.mw_panel.refresh_list(force=True)
                 elif kind == "bcdone":
                     self.mw_panel.rec_btn.configure(state="normal")
                     self.mw_panel.prog.configure(text="")

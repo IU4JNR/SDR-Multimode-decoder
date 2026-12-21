@@ -21,6 +21,10 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.30.2 RC
+
+- `SettingsDialog` ridimensionabile (`resizable(True, True)`, `minsize`). Sezione MWLIST: regioni (`cfg.mwlist_region`, `mwlist.parse_regions`/`filter_regions`), `ttk.Progressbar` pilotata da `app.mwl_progress`/`mwl_busy` (poll 200 ms), percorso del file e «Apri la cartella». `mwlist.download(..., regions, progress)`; i file filtrati possono avere meno di 20 stazioni (`min_entries`). Messaggio coda `mwlist_reload` aggiorna la scheda MW.
+
 ## 1.30.1 RC
 
 - `mwlist.fetch_with_login`/`download`/`needs_refresh`: accesso generico (modulo con campo password + campi nascosti + cookie), poi ricerca del download in `perseus.php` (collegamenti o moduli con download/userlist/csv). Non verificato sul sito reale; in caso di errore salva `mwlist/debug.html` senza password. Config: `mwlist_user`, `mwlist_pass` (in chiaro), `mwlist_auto`; `_mwlist_start` in `gui.py`; Impostazioni → Generale.

@@ -109,6 +109,10 @@ def server_test():
         except RuntimeError as e:
             assert "rifiutato" in str(e), e
         assert os.path.exists(os.path.join(mwlist.cache_dir(), "debug.html")) and "sbagliata" not in open(os.path.join(mwlist.cache_dir(), "debug.html")).read()
+        steps = []
+        assert mwlist.download("iu4jnr", "segreta", db, regions={"AS"}, progress=lambda f, t: steps.append((f, t))) == 1 and len(db) == 1
+        assert [f for f, _ in steps] == sorted(f for f, _ in steps) and steps[-1][0] == 1.0 and mwlist.saved_path() in steps[-1][1], steps
+        assert mwlist.parse_regions("EU, na,xx") == {"EU", "NA"} and mwlist.parse_regions("") == set()
         assert mwlist.download("iu4jnr", "segreta", db) == 65 and len(db) == 65 and os.path.exists(mwlist.saved_path())
         assert not mwlist.needs_refresh() and mwlist.needs_refresh(time.time() + 31 * 86400)
         try:

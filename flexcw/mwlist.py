@@ -48,10 +48,10 @@ def _separator(lines):
     return best
 
 
-def parse(text):
+def parse(text, sep=None):
     """[Entry] dalle righe di dati; intestazione, banner e righe incomplete vengono ignorati."""
     lines = [ln.rstrip("\r\n") for ln in text.splitlines()]
-    sep = _separator(lines)
+    sep = sep or _separator(lines)
     out = []
     for ln in lines:
         f = [x.strip().strip('"').strip() for x in ln.split(sep)]
@@ -120,10 +120,10 @@ class MwDB:
     def __len__(self):
         return len(self.entries)
 
-    def load_text(self, text, source=""):
+    def load_text(self, text, source="", min_entries=MIN_ENTRIES):
         ents = parse(text)
-        if len(ents) < MIN_ENTRIES:
-            raise ValueError(f"file MWLIST non valido: {len(ents)} stazioni riconosciute (servono almeno {MIN_ENTRIES})")
+        if len(ents) < min_entries:
+            raise ValueError(f"file MWLIST non valido: {len(ents)} stazioni riconosciute (servono almeno {min_entries})")
         ents.sort(key=lambda e: (e.khz, e.station))
         self.entries, self.keys, self.source = ents, [e.khz for e in ents], source
         return len(ents)
@@ -172,11 +172,11 @@ def _read(path):
     return raw.decode("latin-1", "replace")
 
 
-def import_file(path, db=None):
+def import_file(path, db=None, min_entries=MIN_ENTRIES):
     """Importa il file scaricato da fmscan.org: lo controlla, ne conserva una copia e lo carica. Ritorna il numero di stazioni."""
     db = DB if db is None else db
     text = _read(path)
-    n = db.load_text(text, "userlist1.csv" if path.endswith("download.tmp") else os.path.basename(path))
+    n = db.load_text(text, "userlist1.csv" if path.endswith("download.tmp") else os.path.basename(path), min_entries)
     tmp = saved_path() + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
@@ -193,7 +193,7 @@ def load_saved(db=None):
     if not os.path.exists(p):
         return 0
     try:
-        return db.load_text(_read(p), "userlist.csv")
+        return db.load_text(_read(p), "userlist.csv", 1)
     except Exception:
         return 0
 
@@ -291,7 +291,28 @@ def _form_data(f, user, pw):
     return data
 
 
-def fetch_with_login(user, pw, opener=None, timeout=30, debug_dir=None):
+def filter_regions(text, regions):
+    """Tiene del file solo le righe delle regioni scelte (insieme di codici EU, NA, ...; vuoto = tutto). Le righe che non
+    sono dati (banner, intestazione) si scartano: il file risultante e' un elenco di sole stazioni."""
+    want = {r for r in (regions or ()) if r}
+    if not want:
+        return text
+    lines = [ln.rstrip("\r\n") for ln in text.splitlines()]
+    sep = _separator(lines)
+    out = []
+    for ln in lines:
+        ents = parse(ln, sep)
+        if ents and region_of(ents[0]) in want:
+            out.append(ln)
+    return "\n".join(out) + "\n"
+
+
+def parse_regions(s):
+    """«EU,NA» -> {'EU','NA'}; vuoto o «Tutte» -> insieme vuoto (tutte le regioni)."""
+    return {x.strip().upper() for x in str(s or "").split(",") if x.strip().upper() in ("EU", "NA", "SA", "AF", "ME", "AS", "OC")}
+
+
+def fetch_with_login(user, pw, opener=None, timeout=30, debug_dir=None, progress=None):
     """Accede con nome utente e password, scarica l'elenco LW/MW/SW e lo ritorna come testo. Solleva RuntimeError con la
     causa (accesso non riuscito, pagina di download non riconosciuta)."""
     if not user or not pw:
@@ -300,6 +321,8 @@ def fetch_with_login(user, pw, opener=None, timeout=30, debug_dir=None):
         opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
         opener.addheaders = [("User-Agent", "Mozilla/5.0 SDRMultimodeDecoder")]
     last = {"html": ""}
+    prog = progress or (lambda f, t: None)
+    prog(0.05, "Accesso al sito…")
 
     def get(url, data=None):
         req = urllib.request.Request(url, data=urllib.parse.urlencode(data).encode() if data is not None else None)
@@ -338,6 +361,7 @@ def fetch_with_login(user, pw, opener=None, timeout=30, debug_dir=None):
             raise RuntimeError("accesso rifiutato: controlla nome utente e password")
         logged = True
         break
+    prog(0.25, "Cerco la pagina dell'elenco…")
     # pagina dell'elenco: potrebbe richiedere l'accesso anche li'
     try:
         page_html = get(LIST_URL)
@@ -363,6 +387,7 @@ def fetch_with_login(user, pw, opener=None, timeout=30, debug_dir=None):
                     and (x["type"] not in ("checkbox", "radio") or x["checked"])
                     and (x["type"] != "submit" or re.search(r"download|userlist|csv", x["value"], re.I))}
             candidates.append((f["method"], urllib.parse.urljoin(last.get("url", LIST_URL), f["action"] or ""), data))
+    prog(0.4, "Scarico l'elenco LW/MW…")
     for how, url, data in candidates:
         try:
             if how == "post":
@@ -386,15 +411,22 @@ def needs_refresh(now=None):
         return True
 
 
-def download(user, pw, db=None, fetch=None):
-    """Scarica con le credenziali e lo conserva come se fosse stato importato. Ritorna il numero di stazioni."""
+def download(user, pw, db=None, fetch=None, regions=None, progress=None):
+    """Scarica con le credenziali, tiene le regioni scelte e lo conserva come se fosse stato importato. Ritorna il numero
+    di stazioni. progress(frazione 0-1, testo) e' chiamata a ogni passo."""
     db = DB if db is None else db
-    text = (fetch or (lambda u, p: fetch_with_login(u, p, debug_dir=cache_dir())))(user, pw)
+    prog = progress or (lambda f, t: None)
+    text = (fetch or (lambda u, p: fetch_with_login(u, p, debug_dir=cache_dir(), progress=prog)))(user, pw)
+    prog(0.7, "Seleziono le regioni…")
+    text = filter_regions(text, regions)
+    prog(0.85, "Salvo il file…")
     tmp = os.path.join(cache_dir(), "download.tmp")
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     try:
-        return import_file(tmp, db)
+        n = import_file(tmp, db, min_entries=1)
+        prog(1.0, f"Fatto: {n} stazioni in {saved_path()}")
+        return n
     finally:
         try:
             os.remove(tmp)
