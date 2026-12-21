@@ -1,4 +1,4 @@
-# SDR Multimode Decoder (SDR MM Dec v. 1.29 RC)
+# SDR Multimode Decoder (SDR MM Dec v. 1.29.1 RC)
 
 Decodificatore multimodo e skimmer per radio **FlexRadio serie 6000/8000**, tramite **SmartSDR API** (TCP 4992) e flusso **DAX IQ** (VITA-49 su UDP, fino a 192 kHz). Riceve in HF e 6 m.
 È la versione per Flex di [SDRConnect MM Decoder](https://github.com/IU4JNR/MMSKM).
@@ -55,6 +55,11 @@ Multimode decoder and skimmer for **FlexRadio 6000/8000** radios over the **Smar
 ## HFDL (v. 1.4, più canali dalla 1.5)
 **Dalla 1.5** il menu HFDL ha la voce *Tutti insieme* per banda: ascolto simultaneo di tutti i canali che stanno nella banda IQ (finestre di circa 190 kHz con SDRconnect). Decoder **HFDL** (ACARS aeronautico in HF) a un canale per volta: menu **HFDL** nella barra, bande 3–21 MHz, USB sulla frequenza assegnata (portante +1440 Hz); BPSK 300/600, QPSK 1200, 8PSK 1800 bit/s. Verificato solo con segnali sintetici (mai con HFDL reale). Dalla 1.6: elenco frequenze e stazioni dalla tabella ufficiale v52 di dumphfdl (GPL-3), mappa del mondo con stazioni di terra e aerei, diagnosi nel Log ogni 30 s, ascolto anche con I/Q invertiti, registrazione di 60 s del segnale per l'analisi.
 
+## Novità 1.29.1 RC
+
+- **Contratto di licenza nell'installer** (italiano e inglese, secondo la lingua scelta): va **accettato per proseguire** l'installazione. Contenuto: licenza d'uso gratuita; il software **può essere copiato e ridistribuito citando l'autore (IU4JNR)**; prodotto **indipendente, senza endorsement né sponsorizzazione** dei marchi citati (FlexRadio, SmartSDR, Maestro, DAX, SDRplay, SDRconnect, AetherSDR, ExpertSDR/TCI, Microsoft/Windows, GitHub, Wikipedia, dati EiBi, cty.dat, dumphfdl, emittenti radio); servizi di terzi; uso conforme alla legge; **disclaimer e warranty**; limitazione di responsabilità. I testi sono in `installer/License_IT.txt` e `License_EN.txt` e vengono copiati anche nella cartella del programma. Durante gli aggiornamenti automatici (installazione silenziosa) la pagina non compare.
+- **La RC è offerta a tutti**: l'aggiornamento automatico la propone anche agli utenti delle versioni precedenti (restano escluse solo le beta).
+
 ## Novità 1.29 RC
 
 - **Pulsanti MW e FM.** **MW** (subito dopo LF/NDB) porta il ricevitore sulle onde medie in **AM con filtro 8 kHz**. **FM** (l'ex pulsante RDS, solo SDRconnect, subito dopo MW) porta sulla banda FM con la decodifica RDS.
@@ -62,7 +67,6 @@ Multimode decoder and skimmer for **FlexRadio 6000/8000** radios over the **Smar
 - **Finestre di decodifica**: **linea di soglia trascinabile** (il traffico con segnale sotto la linea non viene mostrato: toglie i caratteri spuri) e casella **AFC** (CW e RTTY) dentro la finestra.
 - **Autotune eliminato.**
 - **Schede e Output staccabili**: tasto destro sul titolo di una scheda → *Stacca*; il pulsante **Stacca** accanto a Output porta tutta la finestra Output in una finestra a sé.
-- Versione contrassegnata **RC** (release candidate): l'aggiornamento automatico non la propone agli utenti delle versioni precedenti.
 - Limiti: loghi, bozza email, registrazione e S-meter provati solo con servizi/radio/segnali simulati.
 
 ## Novità 1.26

@@ -2,7 +2,7 @@
 ; Compilare DOPO aver eseguito PyInstaller: richiede dist\SDRMultimodeDecoder\
 
 #define MyAppName "SDR Multimode Decoder"
-#define MyAppVersion "1.29 RC"
+#define MyAppVersion "1.29.1 RC"
 #define MyAppExe "SDRMultimodeDecoder.exe"
 
 [Setup]
@@ -14,7 +14,7 @@ DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=..\dist
-OutputBaseFilename=SDR MM Dec v. 1.29 RC
+OutputBaseFilename=SDR MM Dec v. 1.29.1 RC
 Compression=lzma2/max
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
@@ -25,8 +25,8 @@ UninstallDisplayIcon={app}\icon.ico
 SetupIconFile=..\assets\icon.ico
 
 [Languages]
-Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
-Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"; LicenseFile: "License_IT.txt"
+Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "License_EN.txt"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -35,6 +35,8 @@ Name: "firewall"; Description: "Consenti l'app nel firewall di Windows (necessar
 [Files]
 Source: "..\dist\SDRMultimodeDecoder\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion createallsubdirs
 Source: "..\assets\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "License_IT.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "License_EN.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\Manuale_SDR_Multimode_Decoder.pdf"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\Manuale_SDR_Multimode_Decoder.html"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\Manual_SDR_Multimode_Decoder_EN.pdf"; DestDir: "{app}"; Flags: ignoreversion

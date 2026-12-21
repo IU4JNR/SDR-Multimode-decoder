@@ -21,13 +21,18 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.29.1 RC
+
+- Installer: `LicenseFile` per lingua (`License_IT.txt` / `License_EN.txt`, UTF-8 con BOM): la pagina di Inno Setup richiede l'accettazione per proseguire; con `/SILENT` (aggiornamento automatico) non compare. I file vengono installati anche in `{app}`.
+- Le RC non sono piu' escluse dal controllo aggiornamenti (restano le beta) e la CI le pubblica come release normali (prerelease solo per le beta). Versione portata a 1.29.1 per far partire la CI e far risultare la nuova build piu' recente della prima 1.29 RC.
+
 ## 1.29 RC
 
 - Nuovi moduli: `flexcw/bcview.py` (regioni EiBi -> EU/NA/SA/AF/ME/AS/OC, `stations`, `measure` S-meter e S/N dallo spettro, `s_units`, `sinpo_suggest`, `AmRecorder` demodulazione AM dal flusso IQ a 16 kHz, `save_mp3` con lameenc, `report_texts`, `mailto_url`, `LogoCache` da Wikipedia con cache PNG in `logos`) e `flexcw/bcgui.py` (`BroadcastPanel` MW/FM, `SMeter`).
 - `bands.py`: `MW` in `EXTRA_PLAN` (530-1710 kHz, preset 1008 kHz AM), nessuna decodifica in `all_ranges`. `go_band("MW")` (Flex: `slice set filter_lo=-4000 filter_hi=4000`; SDRconnect: `filter_bandwidth 8000`).
 - gui.py: tasto FM (ex RDS) dopo MW; scheda FM nascosta senza SDRconnect (`nb.tab(state="hidden")`); registrazione con `SkimmerEngine.iq_tap` (callback sul flusso IQ), bozza email via `mailto:` e cartella `reports`; `LevelStrip` (soglia trascinabile, `cfg.dec_thr`, scarto in `DecoderWindow.refresh`); AFC in `DecoderWindow` (variabile `v_afc` condivisa); Autotune e `cfg.autotune` rimossi.
 - Schede e Output staccabili con `wm manage` / `wm forget` (richiede `tk.Frame`, non `ttk.Frame`): `_detach_tab/_attach_tab` (riaggancio nella posizione originale, `_tab_order`), `_detach_output/_attach_output`.
-- Versione "1.29 RC": il controllo aggiornamenti ignora le versioni RC (come le beta); la CI crea la release come prerelease e normalizza il tag (`v1.29-RC`).
+- Versione "1.29 RC": la CI normalizza il tag (`v1.29-RC`).
 - Dipendenze nuove: `lameenc` (MP3), `pillow` (conversione logo in PNG).
 
 ## 1.26

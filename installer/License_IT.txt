@@ -1,0 +1,53 @@
+﻿CONTRATTO DI LICENZA D'USO - SDR Multimode Decoder
+Versione 1.29.1 RC  -  Autore: IU4JNR  -  Copyright (c) 2026 IU4JNR
+
+Leggi con attenzione. Installando o usando il software accetti i termini seguenti. Se non li accetti, non installare e non usare il software.
+
+1. OGGETTO
+"SDR Multimode Decoder" (di seguito "il Software") e' un programma per radioamatori che riceve il flusso di un ricevitore SDR (FlexRadio, SDRconnect/SDRplay, TCI) e ne decodifica diversi modi di trasmissione. E' un'opera dell'autore IU4JNR, che ne detiene il copyright.
+
+2. LICENZA D'USO GRATUITA
+All'utente e' concessa una licenza personale, non esclusiva, mondiale e gratuita per installare e usare il Software per qualsiasi scopo lecito, anche in ambito amatoriale e di studio. Il Software e' distribuito gratuitamente.
+
+3. COPIA E DISTRIBUZIONE (CON CITAZIONE DELL'AUTORE)
+Il Software puo' essere copiato e ridistribuito liberamente e gratuitamente, a condizione che:
+  a) venga sempre citato l'autore, IU4JNR, e il nome del Software;
+  b) vengano conservati questo contratto e le note di copyright;
+  c) non venga presentato come opera di altri.
+La vendita del Software, o la sua inclusione in prodotti o servizi a pagamento, richiede il permesso scritto dell'autore. Eventuali modifiche o opere derivate devono a loro volta citare l'autore originale (IU4JNR) e indicare chiaramente di essere modificate.
+
+4. PRODOTTO INDIPENDENTE - MARCHI DI TERZI, NESSUN ENDORSEMENT
+Il Software e' un prodotto indipendente. Non e' sviluppato, approvato, sponsorizzato, certificato o in alcun modo sostenuto dai titolari dei marchi e dei prodotti citati. Tali nomi sono usati solo per indicare la compatibilita' o la fonte dei dati e restano di proprieta' dei rispettivi titolari:
+  - FlexRadio(R), FlexRadio Systems(R), SmartSDR(TM), Maestro, DAX: marchi di FlexRadio Systems, Inc.;
+  - SDRplay(R), SDRconnect: marchi di SDRplay Limited;
+  - AetherSDR: nome del relativo progetto e dei suoi autori;
+  - ExpertSDR e il protocollo TCI: Expert Electronics;
+  - Windows(R) e Microsoft(R): marchi di Microsoft Corporation;
+  - GitHub: marchio di GitHub, Inc.; Wikipedia: marchio di Wikimedia Foundation, Inc.;
+  - EiBi (calendario delle emittenti broadcast): dati di Eike Bierwirth; cty.dat (DXCC): dati di Jim Reisert AD1C; dumphfdl (tabella delle stazioni HFDL): progetto dei rispettivi autori;
+  - nomi, sigle e loghi delle emittenti radiofoniche eventualmente mostrati (schede MW e FM): marchi dei rispettivi titolari.
+La presenza di un nome o di un logo non implica alcun rapporto con il titolare.
+
+5. SERVIZI E DATI DI TERZI
+Il Software puo' collegarsi a servizi esterni (ad esempio GitHub per gli aggiornamenti, il sito EiBi per il calendario delle emittenti, Wikipedia per i loghi, server di terzi per le tabelle di Paesi e nominativi). Tali servizi sono di terzi, possono cambiare, non essere raggiungibili o fornire dati inesatti, e sono soggetti ai loro termini. La registrazione al programma e' volontaria.
+
+6. USO CONFORME ALLA LEGGE
+L'utente e' l'unico responsabile del rispetto delle leggi e dei regolamenti applicabili nel proprio Paese, in particolare in materia di ricezione, decodifica e uso di comunicazioni radio, di riservatezza e di diritto d'autore. Il Software non e' destinato a intercettare comunicazioni non destinate al pubblico. I testi decodificati possono contenere errori.
+
+7. LIMITI DEL SOFTWARE
+Il Software e' stato verificato in gran parte con radio e segnali simulati; la sua efficacia sui segnali reali puo' variare. Le misure (S-meter, rapporto S/N, SINPO proposto) sono stime e non misure calibrate. Il Software non va usato per scopi di sicurezza o di soccorso.
+
+8. ESCLUSIONE DI GARANZIA (DISCLAIMER E WARRANTY)
+IL SOFTWARE E' FORNITO "COSI' COM'E'" (AS IS), SENZA GARANZIE DI ALCUN TIPO, ESPRESSE O IMPLICITE, INCLUSE, A TITOLO DI ESEMPIO, LE GARANZIE DI COMMERCIABILITA', DI IDONEITA' A UNO SCOPO PARTICOLARE, DI ACCURATEZZA DEI RISULTATI, DI FUNZIONAMENTO SENZA INTERRUZIONI O ERRORI E DI NON VIOLAZIONE DI DIRITTI DI TERZI. L'UTENTE USA IL SOFTWARE A PROPRIO RISCHIO.
+
+9. LIMITAZIONE DI RESPONSABILITA'
+NEI LIMITI MASSIMI CONSENTITI DALLA LEGGE, L'AUTORE NON RISPONDE DI DANNI DIRETTI, INDIRETTI, INCIDENTALI, SPECIALI O CONSEGUENTI (INCLUSI PERDITA DI DATI, DI PROFITTI O DI USO, DANNI ALLE APPARECCHIATURE RADIO O AL COMPUTER) DERIVANTI DALL'USO O DALL'IMPOSSIBILITA' DI USARE IL SOFTWARE, ANCHE SE AVVISATO DELLA POSSIBILITA' DI TALI DANNI. Nulla in questo contratto esclude o limita la responsabilita' che per legge non puo' essere esclusa o limitata.
+
+10. RISOLUZIONE
+La licenza termina automaticamente se non rispetti questi termini. In tal caso devi cessare l'uso del Software e distruggerne le copie.
+
+11. DISPOSIZIONI FINALI
+Se una clausola fosse invalida, le altre restano in vigore. Questo contratto e' regolato dalla legge italiana. Per i consumatori restano ferme le norme inderogabili del proprio Paese di residenza. L'autore puo' aggiornare questo contratto nelle versioni successive del Software.
+
+Premendo "Accetto" dichiari di aver letto e accettato questo contratto.
+Contatti e progetto: github.com/IU4JNR

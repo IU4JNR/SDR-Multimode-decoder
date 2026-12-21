@@ -1,0 +1,53 @@
+﻿END USER LICENSE AGREEMENT - SDR Multimode Decoder
+Version 1.29.1 RC  -  Author: IU4JNR  -  Copyright (c) 2026 IU4JNR
+
+Please read carefully. By installing or using the software you accept the terms below. If you do not accept them, do not install or use the software.
+
+1. SUBJECT
+"SDR Multimode Decoder" (the "Software") is a program for radio amateurs that receives the stream of an SDR receiver (FlexRadio, SDRconnect/SDRplay, TCI) and decodes several transmission modes. It is a work of the author IU4JNR, who holds its copyright.
+
+2. FREE LICENSE TO USE
+You are granted a personal, non-exclusive, worldwide, royalty-free license to install and use the Software for any lawful purpose, including amateur and study use. The Software is distributed free of charge.
+
+3. COPYING AND DISTRIBUTION (AUTHOR MUST BE CREDITED)
+The Software may be copied and redistributed freely and free of charge, provided that:
+  a) the author, IU4JNR, and the name of the Software are always credited;
+  b) this agreement and the copyright notices are kept;
+  c) it is not presented as the work of anyone else.
+Selling the Software, or including it in paid products or services, requires the author's written permission. Any modification or derivative work must in turn credit the original author (IU4JNR) and clearly state that it has been modified.
+
+4. INDEPENDENT PRODUCT - THIRD-PARTY TRADEMARKS, NO ENDORSEMENT
+The Software is an independent product. It is not developed, approved, sponsored, certified or in any way endorsed by the owners of the trademarks and products mentioned. These names are used only to indicate compatibility or the source of data and remain the property of their respective owners:
+  - FlexRadio(R), FlexRadio Systems(R), SmartSDR(TM), Maestro, DAX: trademarks of FlexRadio Systems, Inc.;
+  - SDRplay(R), SDRconnect: trademarks of SDRplay Limited;
+  - AetherSDR: name of the corresponding project and its authors;
+  - ExpertSDR and the TCI protocol: Expert Electronics;
+  - Windows(R) and Microsoft(R): trademarks of Microsoft Corporation;
+  - GitHub: trademark of GitHub, Inc.; Wikipedia: trademark of the Wikimedia Foundation, Inc.;
+  - EiBi (broadcast schedule): data by Eike Bierwirth; cty.dat (DXCC): data by Jim Reisert AD1C; dumphfdl (HFDL station table): project of its authors;
+  - names, acronyms and logos of radio broadcasters that may be shown (MW and FM tabs): trademarks of their respective owners.
+The presence of a name or logo does not imply any relationship with its owner.
+
+5. THIRD-PARTY SERVICES AND DATA
+The Software may connect to external services (for example GitHub for updates, the EiBi site for the broadcast schedule, Wikipedia for logos, third-party servers for country and callsign tables). These services belong to third parties, may change, be unreachable or provide inaccurate data, and are subject to their own terms. Registration is voluntary.
+
+6. LAWFUL USE
+You alone are responsible for complying with the laws and regulations that apply in your country, in particular on the reception, decoding and use of radio communications, on privacy and on copyright. The Software is not intended to intercept communications that are not meant for the public. Decoded text may contain errors.
+
+7. LIMITS OF THE SOFTWARE
+The Software has been verified largely with simulated radios and signals; its effectiveness on real signals may vary. Measurements (S-meter, S/N ratio, proposed SINPO) are estimates, not calibrated measurements. The Software must not be used for safety or rescue purposes.
+
+8. DISCLAIMER OF WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING, BY WAY OF EXAMPLE, THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY OF RESULTS, UNINTERRUPTED OR ERROR-FREE OPERATION AND NON-INFRINGEMENT OF THIRD-PARTY RIGHTS. YOU USE THE SOFTWARE AT YOUR OWN RISK.
+
+9. LIMITATION OF LIABILITY
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE AUTHOR IS NOT LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL OR CONSEQUENTIAL DAMAGES (INCLUDING LOSS OF DATA, PROFITS OR USE, OR DAMAGE TO RADIO EQUIPMENT OR COMPUTERS) ARISING FROM THE USE OF, OR INABILITY TO USE, THE SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES. Nothing in this agreement excludes or limits liability that cannot be excluded or limited by law.
+
+10. TERMINATION
+The license ends automatically if you do not comply with these terms. In that case you must stop using the Software and destroy all copies.
+
+11. GENERAL
+If a clause is invalid, the others remain in force. This agreement is governed by Italian law. For consumers, the mandatory rules of their country of residence remain unaffected. The author may update this agreement in later versions of the Software.
+
+By pressing "I accept" you declare that you have read and accepted this agreement.
+Contact and project: github.com/IU4JNR
