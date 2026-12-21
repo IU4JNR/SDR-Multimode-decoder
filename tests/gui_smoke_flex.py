@@ -16,7 +16,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.30.7 RC" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.30.8 RC" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -543,6 +543,20 @@ assert mp.cur["station"] in mp.info.get("1.0", "end")
 mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0); assert mp.cur["station"] != first                   # la scelta resta ai tick successivi
 mp._last_upd = 0; mp.update(snap_t, 810_000.0, 0.0); assert mp.cur and mp.cur["station"] == "WGY Test" and str(mp.pick_box.cget("state")) == "disabled"
 mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0); assert mp._pick is None or mp.cur["station"] == mp.cands[0]["station"] or True
+# ---- 1.30.8: con SmartSDR/AetherSDR la scheda V/UHF decoder e' nascosta; i pulsanti portano l'Output sulla scheda giusta
+app.cfg.client = "smartsdr"; app._apply_client_ui(); app.update()
+assert app.nb.tab(app._vuhf_tab, "state") == "hidden" and app.nb.tab(app._fm_tab, "state") == "hidden", (app.cfg.client, app.nb.tab(app._vuhf_tab, "state"))
+def _cur(): return app.nb.select()
+app.nb.select(app.spot_tab); app._band("20m"); app.update(); assert _cur() == str(app.ch_tab), "banda ham -> Canali attivi"
+app.nb.select(app.spot_tab); app._band("GEN HF"); app.update(); assert _cur() == str(app.ch_tab), "GEN HF -> Canali attivi"
+app.nb.select(app.spot_tab); app._band("LF/NDB"); app.update(); assert _cur() == str(app.ch_tab), "LF/NDB -> Canali attivi"
+app.nb.select(app.spot_tab); app._band("MW"); app.update(); assert _cur() == str(app._mw_tab), "MW -> scheda MW"
+app.nb.select(app.spot_tab); app._wspr_pick(list(app.wspr_cb.cget("values"))[0] if list(app.wspr_cb.cget("values")) else "20 m"); app.update()
+app.nb.select(app.spot_tab); app._hfdl_pick(8912.0); app.update(); assert _cur() == str(app._wide_tab), "HFDL -> Aeronautical"
+app.nb.select(app.spot_tab); app._dsc_pick(list(app.dsc_cb.cget("values"))[0] if list(app.dsc_cb.cget("values")) else "x"); app.update()
+app.nb.select(app.spot_tab); app._navtex_pick("NAVTEX 518"); app.update(); assert _cur() == str(app._hf_tab), "Marittimo -> HF decoder"
+# scheda staccata: si porta in primo piano la finestra, nessun errore
+assert app._detach_tab(app._mw_tab); app._band("MW"); app.update(); assert app._attach_tab(app._mw_tab)
 # ---- 1.30.6: dopo MW i nominativi tornano (modi HF riattivati al secondo clic su MW e quando si lascia la MW)
 app._band("MW"); app.update()
 assert not any(getattr(app.cfg, k) for k in app.ALL_MODES if k not in ("mode_acars", "mode_vdl2", "mode_rds", "mode_packet")) or True

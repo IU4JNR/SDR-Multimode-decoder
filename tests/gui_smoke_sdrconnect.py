@@ -328,6 +328,18 @@ spec = _np4.full(2048, -100.0, _np4.float32); spec[1024 + 3:1024 + 7] = -60.0
 fp._last_upd = 0; fp.update(dict(spec=spec, df=10000.0, center=100_000_000.0), 100_000_000.0 + 50000.0, 0.0)
 assert fp.cur and fp.cur["station"] == "RADIO UNO" and fp.snr > 30, (fp.cur, fp.snr)
 assert "Ora in onda" in fp.info.get("1.0", "end") and bcview_ok if False else True
+# ---- 1.30.8: con SDRconnect la scheda V/UHF decoder e' visibile e i pulsanti portano l'Output sulla scheda giusta
+assert app.nb.tab(app._vuhf_tab, "state") == "normal" and app.nb.tab(app._fm_tab, "state") == "normal"
+def _cur2(): return app.nb.select()
+app.nb.select(app.spot_tab); app._wide_mode("ACARS", "mode_acars"); app.update(); assert _cur2() == str(app._wide_tab), "ACARS -> Aeronautical"
+app.nb.select(app.spot_tab); app._wide_mode("VDL2", "mode_vdl2"); app.update(); assert _cur2() == str(app._wide_tab), "VDL2 -> Aeronautical"
+app.nb.select(app.spot_tab); app._wide_mode("RDS", "mode_rds"); app.update(); assert _cur2() == str(app._fm_tab), "FM -> scheda FM"
+app.nb.select(app.spot_tab); app._band("V/U/SHF"); app.update(); assert _cur2() == str(app._vuhf_tab), "V/U/SHF -> V/UHF decoder"
+app.nb.select(app.spot_tab); app._band("MW"); app.update(); assert _cur2() == str(app._mw_tab), "MW -> scheda MW"
+app.nb.select(app.spot_tab); app._band("20m"); app.update(); assert _cur2() == str(app.ch_tab), "ham -> Canali attivi"
+# con un altro ricevitore la scheda V/UHF sparisce
+app.cfg.client = "smartsdr"; app._apply_client_ui(); app.update(); assert app.nb.tab(app._vuhf_tab, "state") == "hidden"
+app.cfg.client = "sdrconnect"; app._apply_client_ui(); app.update(); assert app.nb.tab(app._vuhf_tab, "state") == "normal"
 print("MW, FM, RDS SDRconnect OK")
 app._toggle(); app.update()
 app.destroy()

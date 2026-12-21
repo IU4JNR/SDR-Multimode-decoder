@@ -21,6 +21,10 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.30.8 RC
+
+- `App._goto_tab(tab)`: seleziona la scheda dell'Output (o porta in primo piano la finestra se staccata; ignora le schede nascoste). Chiamata da `_band` (MW, V/U/SHF, altrimenti Canali attivi), `_wide_mode` (RDS -> FM, ACARS/VDL2 -> Aeronautical), `_hfdl_pick(_multi)`, `_wspr_pick`, `_dsc_pick`/`_navtex_pick` (HF decoder). `_apply_client_ui` nasconde `_vuhf_tab` se il ricevitore non e' SDRconnect (riaggancia prima se staccata).
+
 ## 1.30.7 RC
 
 - `mwlist.fetch_with_login`: login reale `fmscan_login.php?accountwhere=MWLIST|FMLIST&lgn=<email>&pwd=...` (GET), riconosce «being verified» (account in verifica) e il modulo ancora presente (rifiutato). `debug.html` oscura password e `lgn` anche nell'URL. Rimosso il vecchio login generico (`LOGIN_URLS`). Download in `perseus.php` ancora non verificato.

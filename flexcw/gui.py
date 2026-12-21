@@ -3065,6 +3065,7 @@ class App(tk.Tk):
     def _band(self, name):
         """Lista a tendina delle bande radioamatoriali e pulsanti GEN HF / V/U/SHF."""
         from .bands import EXTRA_PLAN
+        self._goto_tab({"MW": self._mw_tab, "V/U/SHF": self._vuhf_tab}.get(name, self.ch_tab))   # Output sulla scheda del preset
         if name in EXTRA_PLAN and self.cfg.wide_band == name and self._sel == name:    # secondo clic: deseleziona
             self.cfg.wide_band = ""
             self._sel = None
@@ -3154,6 +3155,7 @@ class App(tk.Tk):
         I decoder si disattivano dal menu Modi."""
         c = self.cfg
         self._sel = name
+        self._goto_tab(self._fm_tab if name == "RDS" else self._wide_tab)     # FM -> scheda FM; ACARS/VDL2 -> Aeronautical
         self._set_modes((key,))                     # ACARS / VDL2 / RDS: solo il decoder scelto
         if self.ctl.connected:
             threading.Thread(target=self.ctl.preset_wide, args=(name,), daemon=True).start()
@@ -3203,6 +3205,7 @@ class App(tk.Tk):
         except (IndexError, ValueError):
             return
         self._sel = None
+        self._goto_tab(self._hf_tab)                          # DSC -> scheda HF decoder
         self.mar_var.set("Scegli frequenza")
         self.dsc_var.set(label)
         self._set_modes(("mode_dsc",), auto=False)
@@ -3222,6 +3225,7 @@ class App(tk.Tk):
         except (IndexError, ValueError):
             return
         self._sel = None
+        self._goto_tab(self._hf_tab)                          # Marittimo (NAVTEX) -> scheda HF decoder
         self.mar_var.set(label)
         self._set_modes(("mode_rtty", "mode_amtor"), auto=False)  # RTTY (baud automatico) + AMTOR/NAVTEX, senza PSK
         self.cfg.fixed_fsk = f"NAVTEX:{khz:g}"
@@ -3264,6 +3268,7 @@ class App(tk.Tk):
 
     def _hfdl_pick_multi(self, center_hz, chans):
         """HFDL a piu' canali insieme: centro IQ nella finestra, USB, solo il decoder HFDL."""
+        self._goto_tab(self._wide_tab)                      # HFDL -> scheda Aeronautical
         self._sel = None
         self.hfdl_btn.configure(text=f"{len(chans)} {tr('canali')}")
         self._set_modes(("mode_hfdl",))
@@ -3282,6 +3287,7 @@ class App(tk.Tk):
 
     def _hfdl_pick(self, khz):
         """Menu HFDL: un canale alla volta, sulla frequenza assegnata (USB); attiva solo il decoder HFDL."""
+        self._goto_tab(self._wide_tab)
         self._sel = None
         self.hfdl_btn.configure(text=f"{khz:g} kHz")
         self._set_modes(("mode_hfdl",))
@@ -3315,7 +3321,7 @@ class App(tk.Tk):
             self._log(f"WSPR: dial {hz / 1e6:.4f} MHz selezionato; la sintonia avviene alla connessione")
         self._update_band_buttons()
         try:
-            self.nb.select(self.wspr_tab)
+            self._goto_tab(self.wspr_tab)
         except Exception:
             pass
 
@@ -3471,6 +3477,16 @@ class App(tk.Tk):
         self._ensure_ctl()
         self._apply_client_ui()
 
+    def _goto_tab(self, tab):
+        """Porta in primo piano la scheda dell'Output (se e' staccata si porta in primo piano la sua finestra)."""
+        try:
+            if tab in self._detached:
+                self.tk.call("raise", str(tab))
+            elif self.nb.tab(tab, "state") == "normal":
+                self.nb.select(tab)
+        except (tk.TclError, AttributeError):
+            pass
+
     def _apply_client_ui(self):
         c = self.cfg.client
         sdrc = c == "sdrconnect"
@@ -3501,7 +3517,9 @@ class App(tk.Tk):
         try:
             if not sdrc:
                 self._attach_tab(self._fm_tab)
+                self._attach_tab(self._vuhf_tab)
             self.nb.tab(self._fm_tab, state="normal" if sdrc else "hidden")          # scheda FM solo con SDRconnect
+            self.nb.tab(self._vuhf_tab, state="normal" if sdrc else "hidden")        # V/UHF decoder: solo con SDRconnect
         except tk.TclError:
             pass
         try:
