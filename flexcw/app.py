@@ -469,6 +469,18 @@ class Controller:
                     self._slice_mode(pre[1] if pre else "CW")                  # bande radioamatoriali -> CW
                 return
 
+    def genhf_keep(self):
+        """GEN HF da un'altra ricezione HF (es. DSC): slice e modo restano, cambia solo l'intervallo decodificato (0-30 MHz)."""
+        if not self.connected:
+            return False
+        self.cfg.wide_band = "GEN HF"
+        v = self.slice_freqs_hz()
+        if v:
+            self.last_freq["GEN HF"] = v[0] / 1000.0
+        self.update_ranges()
+        self.log("GEN HF: frequenza invariata, tutti i modi HF con riconoscimento automatico")
+        return True
+
     def _slice_mode(self, mode):
         a = self._active_slice()
         if a:

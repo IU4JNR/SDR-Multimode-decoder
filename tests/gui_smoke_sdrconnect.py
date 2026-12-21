@@ -48,21 +48,43 @@ print("cursore VFO:", txt)
 assert txt and txt[0] == "14060.000 kHz", txt
 # bande larghe: GEN HF e V/U/SHF
 assert "GEN HF" in app.band_btns and "V/U/SHF" in app.band_btns
+# 1.26: GEN HF con il VFO gia' in HF (14060 kHz): frequenza invariata, nessun cambio di demodulatore, modi HF automatici
+app.cfg.mode_rtty = False
+n0 = len(fake.cmds)
 app._band("GEN HF")
 t1 = time.time()
 while time.time() - t1 < 6 and app.cfg.wide_band != "GEN HF":
     app.update(); time.sleep(0.05)
 for i in range(30):
     app.update(); time.sleep(0.05)
-assert app.cfg.wide_band == "GEN HF"
-assert any(c.get("event_type") == "set_property" and c.get("property") == "demodulator" and c.get("value") == "AM"
-           for c in fake.cmds), "GEN HF deve commutare in AM"
-assert any(c.get("event_type") == "set_property" and c.get("property") == "device_center_frequency" and int(c["value"]) == 1_503_000
-           for c in fake.cmds), [c for c in fake.cmds if c.get("property") == "device_center_frequency"]
+assert app.cfg.wide_band == "GEN HF" and app.cfg.mode_auto and app.cfg.mode_rtty
+assert not any(c.get("event_type") == "set_property" and c.get("property") in ("demodulator", "device_vfo_frequency", "device_center_frequency") for c in fake.cmds[n0:]), fake.cmds[n0:]
 # secondo clic su GEN HF: deseleziona senza spostare la radio
 n_cmd = len(fake.cmds)
 app._band("GEN HF"); app.update()
 assert app.cfg.wide_band == "" and not any(c.get("event_type") == "set_property" for c in fake.cmds[n_cmd:])
+# preset classico (richiamato da altre funzioni): 1503 kHz AM
+app.ctl.last_freq.pop("GEN HF", None)
+app.ctl.go_band("GEN HF")
+for i in range(30):
+    app.update(); time.sleep(0.05)
+assert any(c.get("event_type") == "set_property" and c.get("property") == "demodulator" and c.get("value") == "AM"
+           for c in fake.cmds), "go_band GEN HF deve commutare in AM"
+assert any(c.get("event_type") == "set_property" and c.get("property") == "device_center_frequency" and int(c["value"]) == 1_503_000
+           for c in fake.cmds), [c for c in fake.cmds if c.get("property") == "device_center_frequency"]
+app._band("GEN HF"); app.update()                                # deseleziona (1503 kHz e' sotto 30 MHz: era selezionato da go_band? si)
+app.cfg.wide_band = ""; app._sel = None
+# ricevitore sopra 30 MHz: GEN HF porta il VFO su 8200 kHz USB
+app.ctl.props["device_vfo_frequency"] = "145500000"; app.ctl.props["device_center_frequency"] = "145500000"
+n1 = len(fake.cmds)
+app._band("GEN HF")
+t1 = time.time()
+while time.time() - t1 < 6 and not any(c.get("property") == "device_vfo_frequency" and int(c["value"]) == 8_200_000 for c in fake.cmds[n1:]):
+    app.update(); time.sleep(0.05)
+assert any(c.get("property") == "device_vfo_frequency" and int(c["value"]) == 8_200_000 for c in fake.cmds[n1:]), fake.cmds[n1:]
+assert [c for c in fake.cmds[n1:] if c.get("property") == "demodulator"][-1]["value"] == "USB"
+assert app.cfg.wide_band == "GEN HF" and app.cfg.mode_auto
+app.cfg.wide_band = ""; app._sel = None
 app._band("V/U/SHF"); app.update()
 t1 = time.time()
 while time.time() - t1 < 6 and app.cfg.wide_band != "V/U/SHF":

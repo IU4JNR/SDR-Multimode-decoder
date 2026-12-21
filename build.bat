@@ -36,5 +36,5 @@ if "%ISCC%"=="" (
 "%ISCC%" installer\SDRMultimodeDecoder.iss || exit /b 1
 
 echo.
-echo Fatto: "dist\SDR MM Dec v. 1.25.exe"
+echo Fatto: "dist\SDR MM Dec v. 1.26.exe"
 endlocal

@@ -21,6 +21,12 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.26
+
+- gui.py `WsprMap`: `zoom` (1..`ZMAX`=24) e `vc` (lon, lat del centro vista); `_zoom_at(ex, ey, f)` mantiene fermo il punto sotto il cursore; rotella `<MouseWheel>` (Windows/macOS) e `<Button-4/5>` (Linux); trascinamento `_press/_move`; `reset_btn` con `place()` in alto a destra. `_geo` ora deriva da zoom e centro.
+- GEN HF: `_band` chiama `_genhf_action()` (VFO < 30 MHz -> `genhf_keep`; >= 30 MHz e client sdrconnect -> `genhf_8200`; altrimenti preset classico `go_band`). `genhf_keep` in app.py (Flex/TCI: solo `wide_band` e range) e sdrconnect.py (banda IQ GEN HF, centro/VFO/modo invariati). `genhf_8200`: `go_band` + USB, centro e VFO a 8200 kHz. `_auto_modes` abilita tutti i modi HF con riconoscimento automatico e azzera `fixed_fsk`.
+- Test: gui_smoke_flex (zoom sul punto, rotella, trascinamento, reset, GEN HF dopo DSC), gui_smoke_sdrconnect (GEN HF invariato, 1503 AM da `go_band`, 8200 USB da 145,5 MHz).
+
 ## 1.25
 
 - `hfview.HfStreams`: `text_t` (ultimo testo NUOVO; il raw identico a quello precedente non conta), `FREE_S = 60`, `send(slot, ch, now)` (flusso `("manual", id)` che segue il canale per id, escluso dalla sostituzione automatica), `select` libera i riquadri scaduti e sostituisce solo flussi automatici piu' deboli.

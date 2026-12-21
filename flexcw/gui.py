@@ -581,9 +581,63 @@ class HfdlMap(tk.Canvas):
         self.air = {}                                                            # chiave -> dict(label, trail[(lat, lon, t)])
         self.home = home
         self._geo = (0.0, 0.0, 1.0)
+        self.zoom, self.vc = 1.0, (0.0, 0.0)          # zoom e centro della vista (lon, lat)
+        self._drag = None
         self.bind("<Configure>", lambda e: self.redraw())
         self.bind("<Motion>", self._hover)
         self.bind("<Leave>", lambda e: self.delete("tip"))
+        self.bind("<MouseWheel>", self._wheel)                                   # Windows / macOS
+        self.bind("<Button-4>", lambda e: self._zoom_at(e.x, e.y, 1.25))         # Linux
+        self.bind("<Button-5>", lambda e: self._zoom_at(e.x, e.y, 0.8))
+        self.bind("<ButtonPress-1>", self._press)
+        self.bind("<B1-Motion>", self._move)
+        self.bind("<ButtonRelease-1>", lambda e: setattr(self, "_drag", None))
+        self.reset_btn = tk.Button(self, text="Reset", command=self.reset_view, font=FONT_S, bg="#16314d", fg="#cfe3f5",
+                                   activebackground="#1f4a7a", activeforeground="#ffffff", relief="flat", bd=0, padx=8, pady=1,
+                                   cursor="hand2")
+        self.reset_btn.place(relx=1.0, x=-4, y=3, anchor="ne")
+        self.redraw()
+
+    ZMAX = 24.0
+
+    def reset_view(self):
+        self.zoom, self.vc = 1.0, (0.0, 0.0)
+        self.redraw()
+
+    def _base_k(self):
+        W, H = max(self.winfo_width(), 120), max(self.winfo_height(), 60)
+        return min(W / 360.0, H / 180.0), W, H
+
+    def _wheel(self, ev):
+        self._zoom_at(ev.x, ev.y, 1.25 if ev.delta > 0 else 0.8)
+
+    def _zoom_at(self, ex, ey, factor):
+        """Zoom con la rotella: il punto della mappa sotto il cursore resta fermo (il centro e' la posizione del mouse)."""
+        k0, W, H = self._base_k()
+        x0, y0, k = self._geo
+        lon, lat = (ex - x0) / k - 180.0, 90.0 - (ey - y0) / k
+        z = min(self.ZMAX, max(1.0, self.zoom * factor))
+        if z == self.zoom:
+            return
+        k = k0 * z
+        self.zoom = z
+        self.vc = self._clamp_vc(lon - (ex - W / 2.0) / k, lat + (ey - H / 2.0) / k)
+        self.redraw()
+
+    def _clamp_vc(self, lon, lat):
+        if self.zoom <= 1.0:
+            return (0.0, 0.0)
+        return (min(180.0, max(-180.0, lon)), min(90.0, max(-90.0, lat)))
+
+    def _press(self, ev):
+        self._drag = (ev.x, ev.y, self.vc)
+
+    def _move(self, ev):
+        if self._drag is None or self.zoom <= 1.0:
+            return
+        x, y, (lon, lat) = self._drag
+        k = self._base_k()[0] * self.zoom
+        self.vc = self._clamp_vc(lon - (ev.x - x) / k, lat + (ev.y - y) / k)
         self.redraw()
 
     # ---- dati
@@ -609,8 +663,9 @@ class HfdlMap(tk.Canvas):
 
     def redraw(self):
         W, H = max(self.winfo_width(), 120), max(self.winfo_height(), 60)
-        k = min(W / 360.0, H / 180.0)
-        self._geo = ((W - 360.0 * k) / 2.0, (H - 180.0 * k) / 2.0, k)
+        k = min(W / 360.0, H / 180.0) * self.zoom
+        lon_c, lat_c = self.vc
+        self._geo = (W / 2.0 - (lon_c + 180.0) * k, H / 2.0 - (90.0 - lat_c) * k, k)
         self.delete("all")
         x0, y0, _ = self._geo
         self.create_rectangle(x0, y0, x0 + 360 * k, y0 + 180 * k, fill="#0d2238", outline="#26405c")
@@ -682,9 +737,63 @@ class WsprMap(tk.Canvas):
         self.home = home
         self.st = {}                     # nominativo -> dict(lat, lon, grid, snr, mhz, t)
         self._geo = (0.0, 0.0, 1.0)
+        self.zoom, self.vc = 1.0, (0.0, 0.0)          # zoom e centro della vista (lon, lat)
+        self._drag = None
         self.bind("<Configure>", lambda e: self.redraw())
         self.bind("<Motion>", self._hover)
         self.bind("<Leave>", lambda e: self.delete("tip"))
+        self.bind("<MouseWheel>", self._wheel)                                   # Windows / macOS
+        self.bind("<Button-4>", lambda e: self._zoom_at(e.x, e.y, 1.25))         # Linux
+        self.bind("<Button-5>", lambda e: self._zoom_at(e.x, e.y, 0.8))
+        self.bind("<ButtonPress-1>", self._press)
+        self.bind("<B1-Motion>", self._move)
+        self.bind("<ButtonRelease-1>", lambda e: setattr(self, "_drag", None))
+        self.reset_btn = tk.Button(self, text="Reset", command=self.reset_view, font=FONT_S, bg="#16314d", fg="#cfe3f5",
+                                   activebackground="#1f4a7a", activeforeground="#ffffff", relief="flat", bd=0, padx=8, pady=1,
+                                   cursor="hand2")
+        self.reset_btn.place(relx=1.0, x=-4, y=3, anchor="ne")
+        self.redraw()
+
+    ZMAX = 24.0
+
+    def reset_view(self):
+        self.zoom, self.vc = 1.0, (0.0, 0.0)
+        self.redraw()
+
+    def _base_k(self):
+        W, H = max(self.winfo_width(), 120), max(self.winfo_height(), 60)
+        return min(W / 360.0, H / 180.0), W, H
+
+    def _wheel(self, ev):
+        self._zoom_at(ev.x, ev.y, 1.25 if ev.delta > 0 else 0.8)
+
+    def _zoom_at(self, ex, ey, factor):
+        """Zoom con la rotella: il punto della mappa sotto il cursore resta fermo (il centro e' la posizione del mouse)."""
+        k0, W, H = self._base_k()
+        x0, y0, k = self._geo
+        lon, lat = (ex - x0) / k - 180.0, 90.0 - (ey - y0) / k
+        z = min(self.ZMAX, max(1.0, self.zoom * factor))
+        if z == self.zoom:
+            return
+        k = k0 * z
+        self.zoom = z
+        self.vc = self._clamp_vc(lon - (ex - W / 2.0) / k, lat + (ey - H / 2.0) / k)
+        self.redraw()
+
+    def _clamp_vc(self, lon, lat):
+        if self.zoom <= 1.0:
+            return (0.0, 0.0)
+        return (min(180.0, max(-180.0, lon)), min(90.0, max(-90.0, lat)))
+
+    def _press(self, ev):
+        self._drag = (ev.x, ev.y, self.vc)
+
+    def _move(self, ev):
+        if self._drag is None or self.zoom <= 1.0:
+            return
+        x, y, (lon, lat) = self._drag
+        k = self._base_k()[0] * self.zoom
+        self.vc = self._clamp_vc(lon - (ev.x - x) / k, lat + (ev.y - y) / k)
         self.redraw()
 
     def add(self, call, grid, snr, mhz, t=None):
@@ -709,8 +818,9 @@ class WsprMap(tk.Canvas):
 
     def redraw(self):
         W, H = max(self.winfo_width(), 120), max(self.winfo_height(), 60)
-        k = min(W / 360.0, H / 180.0)
-        self._geo = ((W - 360.0 * k) / 2.0, (H - 180.0 * k) / 2.0, k)
+        k = min(W / 360.0, H / 180.0) * self.zoom
+        lon_c, lat_c = self.vc
+        self._geo = (W / 2.0 - (lon_c + 180.0) * k, H / 2.0 - (90.0 - lat_c) * k, k)
         self.delete("all")
         x0, y0, _ = self._geo
         self.create_rectangle(x0, y0, x0 + 360 * k, y0 + 180 * k, fill="#0d2238", outline="#26405c")
@@ -744,7 +854,8 @@ class WsprMap(tk.Canvas):
         if hx is not None:
             self.create_line(hx - 5, hy, hx + 5, hy, fill="#ffffff", width=2)
             self.create_line(hx, hy - 5, hx, hy + 5, fill="#ffffff", width=2)
-        self.create_text(4, 3, text=f"WSPR  {len(self.st)} stazioni", fill="#5d7a96", font=FONT_S, anchor="nw")
+        zt = f"  zoom x{self.zoom:.1f}" if self.zoom > 1.0 else ""
+        self.create_text(4, 3, text=f"WSPR  {len(self.st)} stazioni{zt}", fill="#5d7a96", font=FONT_S, anchor="nw")
 
     def _hover(self, ev):
         self.delete("tip")
@@ -2660,6 +2771,15 @@ class App(tk.Tk):
             return
         self._sel = name if name in EXTRA_PLAN else None
         self._auto_modes(name)
+        if name == "GEN HF" and self.ctl.connected:
+            act = self._genhf_action()
+            if act:
+                self.dsc_var.set("Scegli canale")
+                self.mar_var.set("Scegli frequenza")
+                self.cfg.wide_band = "GEN HF"
+                threading.Thread(target=getattr(self.ctl, act), daemon=True).start()
+                self._update_band_buttons()
+                return
         if self.ctl.connected:
             if name == "V/U/SHF":
                 threading.Thread(target=self.ctl.preset_wide, args=("V/U/SHF",), daemon=True).start()
@@ -2668,6 +2788,21 @@ class App(tk.Tk):
         elif name in EXTRA_PLAN:
             self.cfg.wide_band = name
         self._update_band_buttons()
+
+    def _genhf_action(self):
+        """Comportamento di GEN HF in base a dove sta il ricevitore: sotto 30 MHz la frequenza resta e si abilitano tutti i modi HF
+        (riconoscimento automatico); sopra 30 MHz solo con SDRconnect si va su 8200 kHz USB. Altrimenti None (preset classico)."""
+        try:
+            v = self.ctl.slice_freqs_hz()
+        except Exception:
+            v = []
+        if not v:
+            return None
+        if 0.0 < v[0] < 30e6:
+            return "genhf_keep"
+        if v[0] >= 30e6 and self.cfg.client == "sdrconnect":
+            return "genhf_8200"
+        return None
 
     HF_MODES = ("mode_cw", "mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63", "mode_hfpacket")
     ALL_MODES = HF_MODES + VHF_KEYS + ("mode_wspr", "mode_hfdl", "mode_dsc")

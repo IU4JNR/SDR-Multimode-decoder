@@ -119,7 +119,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <table>
 <tr><th>Selezione</th><th>Pan e slice</th><th>Modo dello slice</th><th>Decoder abilitati</th></tr>
 <tr><td>Bande 160–10 m</td><td>il panadapter si centra sulla banda e lo slice attivo va sull'ultima frequenza usata</td><td>CW</td><td>CW, RTTY, PACTOR, AMTOR, PSK31, PSK63, Packet HF (riconoscimento automatico)</td></tr>
-<tr><td>GEN HF</td><td>il panadapter si centra a 1503 kHz e lo slice va su 1503 kHz</td><td>AM</td><td>come sopra, senza limiti di bandplan</td></tr>
+<tr><td>GEN HF</td><td>se il ricevitore è già in HF (&lt; 30 MHz) la frequenza e il modo restano; sopra 30 MHz con SDRconnect va su 8200 kHz USB; senza frequenza nota il panadapter si centra a 1503 kHz e lo slice va su 1503 kHz</td><td>invariato (USB a 8200 kHz; AM a 1503 kHz)</td><td>come sopra, senza limiti di bandplan</td></tr>
 <tr><td>LF/NDB</td><td>il panadapter si centra a 300 kHz e lo slice va su 300 kHz (10–500 kHz decodificabili)</td><td>USB</td><td>solo CW: radiofari (NDB) e LF; vengono spottati gli identificativi di <b>2, 3 o 4 caratteri ripetuti almeno 2 volte</b> (modo «NDB», banda «LF»). Se il radiofaro trasmette con la nota (es. KAV a 263 e 265 kHz), si presenta <b>un solo nominativo, alla frequenza della portante centrale</b> (264 kHz): le due bande laterali non vengono spottate né etichettate</td></tr>
 <tr><td>Menu WSPR</td><td>pan e slice sul dial WSPR della banda</td><td>USB</td><td>solo WSPR</td></tr>
 <tr><td>Menu Marittimo</td><td>pan e slice sulla frequenza NAVTEX</td><td>USB</td><td>solo AMTOR/SITOR (NAVTEX)</td></tr>
@@ -283,6 +283,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <h2 id="s14">14. Novità delle versioni</h2>
 <table>
 <tr><th>Versione</th><th>Novità</th></tr>
+<tr><td><b>1.26</b></td><td><b>Mappa WSPR con zoom e nuovo GEN HF</b></td><td>Rotella del mouse = zoom centrato sul cursore, trascinamento e pulsante <b>Reset</b>. <b>GEN HF</b> da un altro modo HF (es. DSC): la frequenza resta e si abilitano tutti i modi HF con riconoscimento automatico; con SDRconnect sopra 30 MHz il ricevitore va anche su 8200 kHz USB.</td></tr>
 <tr><td><b>1.25</b></td><td><b>HF decoder: invio a mano e liberazione</b></td><td>Tasto destro su un canale attivo (solo HF, &lt; 30 MHz): <b>Invia a HF decoder</b> &rarr; riquadro 1&ndash;4. Un riquadro senza nuovo testo da oltre 60 s viene liberato.</td></tr>
 <tr><td><b>1.24</b></td><td><b>EiBi</b></td><td>Calendario delle emittenti broadcast in onde corte (eibispace.de), scaricato da solo e conservato: nome della stazione accanto al cursore e al VFO, sul panadapter e nei Canali attivi; Impostazioni: <b>attive</b> (in onda ora, UTC) o <b>tutte</b>; scarto delle portanti fantasma PSK/RTTY sulle emittenti in onda.</td></tr>
 <tr><td><b>1.23</b></td><td><b>Nuove schede</b></td><td><b>HF decoder</b> (4 riquadri con i 4 segnali pi&ugrave; forti in NAVTEX, DSC, PACTOR, SITOR/AMTOR, Packet HF); la scheda ACARS/VDL2/Packet/RDS diventa <b>Aeronautical</b>; nuova <b>V/UHF decoder</b> (Packet, RDS); <b>WSPR</b> con elenco a sinistra e mappa a destra.</td></tr>

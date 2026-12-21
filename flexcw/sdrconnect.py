@@ -583,6 +583,38 @@ class SdrConnectController(Controller):
             f = self.last_freq.get(name) or (center / 1000.0 if name in EXTRA_PLAN else min(lo + 10.0, 0.5 * (lo + hi)))
             self.tune(f)
 
+    def genhf_keep(self):
+        """GEN HF da un'altra ricezione HF (es. DSC): la frequenza e il modo restano, si passa alla banda IQ GEN HF."""
+        if not self.connected:
+            return False
+        self.cfg.wide_band = "GEN HF"
+        c, v = self._tuning()
+        if v:
+            self.last_freq["GEN HF"] = v / 1000.0
+        self._set_rate(self.GENHF_RATE)
+        self._sync_center()
+        self.log("GEN HF: frequenza invariata, tutti i modi HF con riconoscimento automatico")
+        return True
+
+    def genhf_8200(self):
+        """GEN HF con il ricevitore sopra 30 MHz: tutti i modi HF e frequenza 8200 kHz USB."""
+        if not self.connected:
+            return False
+        self.cfg.wide_band = "GEN HF"
+        self.last_freq["GEN HF"] = 8200.0
+        self.go_band("GEN HF")
+        hz = 8_200_000
+        self._set("demodulator", "USB")
+        self.props["demodulator"] = "USB"
+        self._set("device_center_frequency", hz)
+        self.props["device_center_frequency"] = str(hz)
+        self._set("device_vfo_frequency", hz)
+        self.props["device_vfo_frequency"] = str(hz)
+        self._pan_logged = float(hz)
+        self._sync_center()
+        self.log("GEN HF: ricevitore sopra 30 MHz, portato su 8200 kHz USB; tutti i modi HF con riconoscimento automatico")
+        return True
+
     # pulsante -> (frequenza Hz, modo SDRconnect, frequenza di campionamento IQ = "larghezza di banda" in S/s)
     PRESETS = {"V/U/SHF": (144_800_000, "NFM", 250_000), "ACARS": (131_725_000, "AM", 1_000_000),
                "VDL2": (136_975_000, "AM", 1_000_000), "RDS": (100_000_000, "WFM", 10_000_000)}

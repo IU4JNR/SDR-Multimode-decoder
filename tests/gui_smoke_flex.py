@@ -14,7 +14,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.25" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.26" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -40,8 +40,19 @@ assert not any(k in app.mv for k in ("mode_acars", "mode_vdl2", "mode_rds", "mod
 assert app.nb.tab(app._wide_tab, "text") == "Aeronautical"
 assert "20m" in list(app.band_cb.cget("values"))
 # GEN HF -> USB sullo slice, bande radioamatoriali -> CW
+# 1.26: GEN HF con il ricevitore gia' in HF (slice a 14.030 MHz): la frequenza resta, tutti i modi HF con riconoscimento automatico
+ncmd = len(fake.cmds)
+app.cfg.fixed_fsk = "DSC:8414.5"; app.cfg.mode_dsc = True; app.cfg.mode_rtty = False
 app._band("GEN HF")
 wait(lambda: app.cfg.wide_band == "GEN HF", 4)
+wait(lambda: False, 0.5)
+assert app.cfg.wide_band == "GEN HF" and app.cfg.mode_auto and app.cfg.mode_rtty and app.cfg.mode_psk31 and not app.cfg.mode_dsc and app.cfg.fixed_fsk == "", "GEN HF dopo un altro modo HF"
+assert not any(c.startswith("slice tune") or c.startswith("slice set 0 mode=") for c in fake.cmds[ncmd:]), fake.cmds[ncmd:]
+assert app.ctl.slice_freqs_hz()[0] == 14.03e6
+app._band("GEN HF")                                           # secondo clic: deseleziona
+wait(lambda: app.cfg.wide_band == "", 4)
+# preset classico (nessuno slice HF noto): 1503 kHz AM
+app.ctl.go_band("GEN HF")
 wait(lambda: any(c.startswith("slice set 0 mode=AM") for c in fake.cmds), 4)
 assert app.cfg.wide_band == "GEN HF" and any(c.startswith("slice set 0 mode=AM") for c in fake.cmds), fake.cmds[-8:]
 app._band("20m")
@@ -241,6 +252,26 @@ assert "IU4JNR" in app.wspr_map.st and abs(app.wspr_map.st["IU4JNR"]["lat"] - 45
 assert len(app._wspr_pw.panes()) == 2
 app.wspr_map.redraw(); app.update()
 assert any("WSPR" in app.wspr_map.itemcget(i, "text") for i in app.wspr_map.find_all() if app.wspr_map.type(i) == "text")
+# 1.26: zoom con la rotella centrato sul cursore, trascinamento e Reset
+wm = app.wspr_map; wm.update_idletasks()
+x0, y0, k = wm._geo
+ex, ey = 250, 80
+lon0, lat0 = (ex - x0) / k - 180.0, 90.0 - (ey - y0) / k
+wm._zoom_at(ex, ey, 1.25); wm._zoom_at(ex, ey, 1.25); wm._zoom_at(ex, ey, 1.25)
+x0, y0, k = wm._geo
+assert wm.zoom > 1.9 and abs(wm._xy(lat0, lon0)[0] - ex) < 0.5 and abs(wm._xy(lat0, lon0)[1] - ey) < 0.5, (wm.zoom, wm._geo)
+wm.event_generate("<Button-4>", x=ex, y=ey); wm.update()
+assert wm.zoom > 2.4
+z1 = wm.zoom; wm._press(type("E", (), dict(x=100, y=100))()); wm._move(type("E", (), dict(x=140, y=100))())
+assert wm.vc[0] < lon0 and wm.zoom == z1
+for _ in range(40):
+    wm._zoom_at(ex, ey, 1.25)
+assert wm.zoom == wm.ZMAX
+wm.reset_btn.invoke(); wm.update()
+assert wm.zoom == 1.0 and wm.vc == (0.0, 0.0) and wm.reset_btn.winfo_ismapped()
+for _ in range(3):
+    wm._zoom_at(ex, ey, 0.8)
+assert wm.zoom == 1.0
 # schede nuove: HF decoder (4 riquadri), Aeronautical, V/UHF decoder
 tabs = [app.nb.tab(t, "text") for t in app.nb.tabs()]
 assert "HF decoder" in tabs and "Aeronautical" in tabs and "V/UHF decoder" in tabs and "WSPR" in tabs, tabs
