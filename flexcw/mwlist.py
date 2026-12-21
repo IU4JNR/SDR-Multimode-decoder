@@ -10,7 +10,10 @@ Colonne documentate (SDR-Radio.com): kHz / paese / lingua / programma / modulazi
 potenza verso il ricevitore / potenza massima ERP / direzione / distanza / azimut / dB / area di destinazione / orari /
 giorni / offset in Hz / dati del radiofaro / ID. Non avendo un file reale da provare, il parser e' tollerante: tiene per
 posizione le prime otto colonne e cerca orari, destinazione, giorni e offset attorno al campo degli orari (HHMM-HHMM)."""
+import csv
 import datetime
+import io
+import html
 import html.parser
 import http.cookiejar
 import os
@@ -23,7 +26,8 @@ from collections import namedtuple
 
 from .config import config_dir
 
-Entry = namedtuple("Entry", "khz country lng station mod loc lat lon power target t1 t2 days offset id")
+Entry = namedtuple("Entry", "khz country lng station mod loc lat lon power target t1 t2 days offset id times note dist az",
+                   defaults=(((0, 1440),), "", None, None))
 
 KEEP_LO, KEEP_HI = 100.0, 1800.0            # si tengono onde lunghe e medie (il resto serve a EiBi)
 MIN_ENTRIES = 20                            # un file con meno stazioni non e' un elenco MWLIST
@@ -48,8 +52,92 @@ def _separator(lines):
     return best
 
 
+# ----------------------------------------------------------------------------- formato con intestazione (esportazione MWLIST)
+# Regione;kHz;Banda;Paese ITU;Programma;Orario e lingua;Sito trasmittente;kW;Note;Distanza km;Azimut
+_OC = {"AUS", "NZL", "FJI", "FSM", "GUM", "KIR", "MHL", "NFK", "PLW", "PNG", "SLM", "SMO", "TON", "TUV", "VUT", "HWA"}
+_SA = {"ARG", "B", "BOL", "CHL", "CLM", "COL", "CUB_", "EQA", "GUY", "PRG", "PRU", "SUR", "URG", "VEN", "FLK"}
+_ME = {"ARM", "ARS", "AZE", "BHR", "IRN", "IRQ", "ISR", "JOR", "KWT", "OMA", "QAT", "UAE", "TUR", "SYR", "LBN", "YEM"}
+_AF = {"AFS", "AGL", "ALG", "BEN", "BOT", "DJI", "EGY", "ERI", "ETH", "GHA", "LSO", "MAU", "MOZ", "MRC", "MWI", "NIG", "ROD",
+       "SWZ", "TGO", "TUN", "CNR", "LBY", "SDN", "KEN", "TZA", "UGA", "ZMB", "CME", "COD", "SEN", "MLI", "NGR"}
+_NAMED = ("regione", "khz", "banda", "paese itu", "programma", "orario e lingua", "sito trasmittente", "kw", "note",
+          "distanza km", "azimut")
+_INT = re.compile(r"(\d{2})(\d{2})\s*-\s*(\d{2})(\d{2})")
+
+
+def region_from_itu(code, file_region=""):
+    """Regione di ascolto da codice paese ITU e regione dell'esportazione (America / Asia-Pacifico / Europa-Africa-Medio Oriente)."""
+    c = (code or "").strip().upper()
+    fr = (file_region or "").lower()
+    if c in _OC:
+        return "OC"
+    if c in _SA:
+        return "SA"
+    if c in _ME:
+        return "ME"
+    if c in _AF:
+        return "AF"
+    if fr.startswith("america"):
+        return "NA"
+    if fr.startswith("asia"):
+        return "AS"
+    if fr.startswith("europ"):
+        return "EU"
+    return None
+
+
+def parse_times(text):
+    """Orario e lingua («0600-0700, 1800-2000 zh», «24h», «????-????», «0000-») -> (intervalli in minuti, lingua)."""
+    t = (text or "").strip()
+    lng = ""
+    m = re.search(r"(?:^|[\s\]])([a-z]{2,3})(?=$|[\s,\[])", re.sub(r"\d{4}-\d{4}|\d{2}h", " ", t))
+    if m:
+        lng = m.group(1)
+    iv = []
+    for a in _INT.finditer(t):
+        x, y = int(a.group(1)) * 60 + int(a.group(2)), int(a.group(3)) * 60 + int(a.group(4))
+        if 0 <= x <= 1440 and 0 <= y <= 1440 and x != y:
+            iv.append((x, y))
+    return (tuple(iv) if iv else ((0, 1440),)), lng
+
+
+def _is_named(first_line):
+    cols = [c.strip().strip("\ufeff").lower() for c in first_line.split(";")]
+    return "khz" in cols and "programma" in cols
+
+
+def parse_named(text):
+    rows = list(csv.reader(io.StringIO(text.lstrip("\ufeff"), newline=""), delimiter=";"))
+    if not rows:
+        return []
+    head = [c.strip().lower() for c in rows[0]]
+    ix = {n: i for n in _NAMED for i, h in enumerate(head) if h == n or h.startswith(n)}
+    if "khz" not in ix or "programma" not in ix:
+        return []
+    out = []
+    for r in rows[1:]:
+        g = lambda n: r[ix[n]].strip() if n in ix and ix[n] < len(r) else ""
+        khz = _num(g("khz"))
+        if khz is None or not (KEEP_LO <= khz <= KEEP_HI):
+            continue
+        times, lng = parse_times(g("orario e lingua"))
+        pw = re.search(r"\d+(?:[.,]\d+)?", g("kw"))
+        out.append(Entry(khz=khz, country=g("paese itu"), lng=lng, station=html.unescape(g("programma")) or html.unescape(g("sito trasmittente")) or "(senza nome)", mod="AM",
+                         loc=html.unescape(g("sito trasmittente")), lat=None, lon=None,
+                         power=float(pw.group(0).replace(",", ".")) if pw else None, target=g("regione"),
+                         t1=times[0][0], t2=times[0][1], days=g("orario e lingua"), offset=None, id="", times=times,
+                         note=html.unescape(g("note")), dist=_num(g("distanza km")), az=_num(g("azimut"))))
+    return out
+
+
 def parse(text, sep=None):
-    """[Entry] dalle righe di dati; intestazione, banner e righe incomplete vengono ignorati."""
+    """[Entry]: formato con intestazione (esportazione MWLIST) oppure userlist di fmscan.org per posizione."""
+    first = text.lstrip("\ufeff").split("\n", 1)[0]
+    if _is_named(first):
+        return parse_named(text)
+    return parse_positional(text, sep)
+
+
+def parse_positional(text, sep=None):
     lines = [ln.rstrip("\r\n") for ln in text.splitlines()]
     sep = sep or _separator(lines)
     out = []
@@ -81,7 +169,8 @@ def parse(text, sep=None):
         if power is None:
             power = _num(g(8))
         out.append(Entry(khz=khz, country=g(1), lng=g(2), station=g(3), mod=g(4), loc=g(5), lat=_num(g(6)), lon=_num(g(7)),
-                         power=power, target=target, t1=t1, t2=t2, days=days, offset=offset, id=f[-1] if len(f) > 18 else ""))
+                         power=power, target=target, t1=t1, t2=t2, days=days, offset=offset, id=f[-1] if len(f) > 18 else "",
+                         times=((t1, t2),)))
     return out
 
 
@@ -109,6 +198,8 @@ def region_from_latlon(lat, lon):
 
 
 def region_of(e):
+    if e.target.lower().startswith(("america", "asia", "europ")):                # esportazione con intestazione
+        return region_from_itu(e.country, e.target)
     from .bcview import region_of as by_target
     return by_target(e.target) or region_from_latlon(e.lat, e.lon)
 
@@ -134,11 +225,14 @@ class MwDB:
     @staticmethod
     def is_active(e, now):
         """In onda secondo l'orario UTC (i giorni non si usano: il significato delle cifre non e' stato verificato)."""
-        if e.t1 == 0 and e.t2 >= 1440:
-            return True
         d = datetime.datetime.fromtimestamp(now, datetime.timezone.utc)
         m = d.hour * 60 + d.minute
-        return e.t1 <= m < e.t2 if e.t1 <= e.t2 else (m >= e.t1 or m < e.t2)
+        for t1, t2 in (e.times or ((e.t1, e.t2),)):
+            if t1 == 0 and t2 >= 1440:
+                return True
+            if (t1 <= m < t2) if t1 <= t2 else (m >= t1 or m < t2):
+                return True
+        return False
 
     def in_range(self, lo, hi):
         import bisect
@@ -297,7 +391,14 @@ def filter_regions(text, regions):
     want = {r for r in (regions or ()) if r}
     if not want:
         return text
-    lines = [ln.rstrip("\r\n") for ln in text.splitlines()]
+    lines = [ln.rstrip("\r\n") for ln in text.lstrip("\ufeff").splitlines()]
+    if lines and _is_named(lines[0]):                                 # esportazione con intestazione: si tiene l'intestazione
+        out = [lines[0]]
+        for ln in lines[1:]:
+            ents = parse_named(lines[0] + "\n" + ln)
+            if ents and region_of(ents[0]) in want:
+                out.append(ln)
+        return "\n".join(out) + "\n"
     sep = _separator(lines)
     out = []
     for ln in lines:

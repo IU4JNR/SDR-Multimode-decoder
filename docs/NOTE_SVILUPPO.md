@@ -21,6 +21,10 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.30.3 RC
+
+- `mwlist.parse` sceglie il formato dalla prima riga: con intestazione (`parse_named`, modulo `csv`, colonne per nome, orari multipli in `Entry.times`, `region_from_itu` da codice ITU + regione del file, `html.unescape`) oppure posizionale (`parse_positional`, userlist fmscan). `Entry` ha ora `times note dist az`; `is_active` considera tutti gli intervalli. Fixture reale: `tests/data_mwlist_sample.csv` (109 righe del file dell'utente). Mappa regioni ITU approssimata (insiemi `_OC/_SA/_ME/_AF`; il resto segue la regione del file).
+
 ## 1.30.2 RC
 
 - `SettingsDialog` ridimensionabile (`resizable(True, True)`, `minsize`). Sezione MWLIST: regioni (`cfg.mwlist_region`, `mwlist.parse_regions`/`filter_regions`), `ttk.Progressbar` pilotata da `app.mwl_progress`/`mwl_busy` (poll 200 ms), percorso del file e «Apri la cartella». `mwlist.download(..., regions, progress)`; i file filtrati possono avere meno di 20 stazioni (`min_entries`). Messaggio coda `mwlist_reload` aggiorna la scheda MW.

@@ -35,6 +35,31 @@ def main():
     assert e["Radio Nacional"].t1 == 360 and e["Radio Nacional"].t2 == 420 and e["Radio Nacional"].days == "1234567"
     assert mwlist.region_of(u) == "EU" and mwlist.region_of(e["Radio Cina"]) == "AS" and mwlist.region_of(e["WGY Albany"]) == "NA"
     assert mwlist.region_of(e["Radio Nacional"]) == "SA" and mwlist.region_of(e["DLF Kultur"]) == "EU"      # senza destinazione: da lat/lon
+    # esportazione MWLIST con intestazione (file reale dell'utente, campione): Regione;kHz;Banda;Paese ITU;Programma;Orario e lingua;...
+    sample = mwlist._read(os.path.join(os.path.dirname(__file__), "data_mwlist_sample.csv"))
+    ents = mwlist.parse(sample)
+    assert len(ents) >= 100 and all(100 <= e.khz <= 1800 for e in ents), len(ents)
+    by = {(e.khz, e.station): e for e in ents}
+    e = by[(153.0, "SRR Antena Satelor")]
+    assert (e.country, e.loc, e.power, e.dist, e.az, e.lng) == ("ROU", "Brasov / Bod Colonie", 200.0, 1067.0, 76.0, "ro") and e.times == ((235, 1200),)
+    assert mwlist.region_of(e) == "EU" and mwlist.region_of(by[(164.0, "Mongoliin Radio 1")]) == "AS"
+    assert any(x.country == "AUS" and mwlist.region_of(x) == "OC" for x in ents) and any(mwlist.region_of(x) == "NA" for x in ents)
+    assert any(x.loc.startswith("Dà Nang / H") and "&#" not in x.loc for x in ents), [x.loc for x in ents if "Nang" in x.loc]         # entita' HTML e virgolette
+    assert mwlist.parse_times("0600-0700, 1800-2000 zh") == (((360, 420), (1080, 1200)), "zh") and mwlist.parse_times("24h fa") == (((0, 1440),), "fa")
+    assert mwlist.parse_times("????-????")[0] == ((0, 1440),) and mwlist.parse_times("")[0] == ((0, 1440),)
+    nowt = calendar.timegm((2026, 12, 21, 12, 0, 0))
+    ak = mwlist.Entry(khz=1.0, country="IND", lng="", station="x", mod="AM", loc="", lat=None, lon=None, power=1, target="Asia-Pacifico",
+                      t1=25, t2=315, days="", offset=None, id="", times=((25, 315), (690, 780)))
+    assert mwlist.MwDB.is_active(ak, nowt) and not mwlist.MwDB.is_active(ak, nowt + 3 * 3600)                              # 12:00 si', 15:00 no
+    dbn = mwlist.MwDB(); dbn.load_text(sample, "s")
+    assert any(s["src"] == "MWLIST" and s["dist"] is not None for s in bc.stations_all(None, dbn, 531, 1710, nowt, active_only=False, use_eibi=False))
+    try:
+        mwlist.MwDB().load_text("Regione;kHz;Programma\n"); raise SystemExit("atteso errore")
+    except ValueError:
+        pass
+    ft = mwlist.filter_regions(sample, {"EU"})
+    fe = mwlist.parse(ft)
+    assert fe and all(mwlist.region_of(x) == "EU" for x in fe) and len(fe) < len(ents) and ft.startswith("Regione;kHz")
     # file non valido
     db = mwlist.MwDB()
     try:

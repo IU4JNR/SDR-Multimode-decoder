@@ -1,0 +1,109 @@
+﻿Regione;kHz;Banda;Paese ITU;Programma;Orario e lingua;Sito trasmittente;kW;Note;Distanza km;Azimut °
+Europa-Africa-Medio Oriente;153;LW;ROU;SRR Antena Satelor;0355-2000 ro;Brasov / Bod Colonie;200;Harris DX - 200 tx;1067;76
+Europa-Africa-Medio Oriente;162;LW;F;[TDF time signal];24h;Allouis;675;IPHA data (0 - 20 Hz), max 2000 kW, ex also France Inter until 31Dec2016;848;297
+Asia-Pacifico;164;LW;MNG;Mongoliin Radio 1;2200-1500;Ulaanbaatar / Khonkhor;250;nominal 500 kW;2667;312
+Europa-Africa-Medio Oriente;207;LW;I;AM Italia;;Villa Estense, PD;1;operates only during Marconi events: 25 April, 12 December etc.;120;340
+Asia-Pacifico;209;LW;MNG;Mongoliin Radio 1;2200-1500;Dalanzadgad;40;nominal 75 kW, also reg. programming;2728;300
+Asia-Pacifico;209;LW;MNG;Mongoliin Radio 1;2200-1500;Choibalsan;40;nominal 75 kW;2207;319
+Asia-Pacifico;209;LW;MNG;Mongoliin Radio 1;2200-1500;Ulgii=Ölgii;40;nominal 75 kW, also reg. programming;3924;308
+Europa-Africa-Medio Oriente;225;LW;POL;Polskie Radio Jedynka;24h pl;Solec Kujawski / Kabat;1000/700;;1082;22
+Asia-Pacifico;227;LW;MNG;Mongoliin Radio 1;2200-1500;Altaii=Altay;40;nominal 75 kW, also reg. programming;3416;304
+Europa-Africa-Medio Oriente;252;LW;ALG;Chaîne 3;24h fr;Tipaza;750;ex 1500 kW daytime;1178;228
+Asia-Pacifico;531;MW;AUS;ABC Midwest & Wheatbelt;24h;Dalwallinu;10;6DL;7431;196
+Asia-Pacifico;531;MW;AUS;3GG;24h;Warragul;5;Gippsland & Latrobe Valley;8166;170
+Asia-Pacifico;531;MW;AUS;Cruze FM;24h;Kempsey;5;2PM, ex Radio 531, Super Network;7557;163
+Asia-Pacifico;531;MW;AUS;Radio 4KZ;24h;Innisfail;5;;5924;166
+Asia-Pacifico;531;MW;AUS;Radio Italiana 531;24h;Adelaide / Wingfield;0.5;;7725;176
+Asia-Pacifico;531;MW;CHN;Zhejiang GD Zhejiang zhi Sheng;24h zh;Jinhua;10;Voice of Zhejiang, News;1486;250
+Asia-Pacifico;531;MW;CHN;Zhejiang GD Zhejiang zhi Sheng;24h zh;Taishun;1;Voice of Zhejiang, News;1561;244
+Asia-Pacifico;531;MW;CHN;Zhejiang GD Zhejiang zhi Sheng;24h zh;Xinchang / Fangtang;1;Voice of Zhejiang, News;1351;249
+Asia-Pacifico;531;MW;CHN;Zhejiang GD Zhejiang zhi Sheng;24h zh;Kaihua / Huanbiwu;1;Voice of Zhejiang, News;1590;252
+Asia-Pacifico;531;MW;CHN;Zhejiang GD Zhejiang zhi Sheng;24h zh;Yunhe;1;Voice of Zhejiang, News;1541;247
+Asia-Pacifico;531;MW;CHN;Zhejiang GD Zhejiang zhi Sheng;24h zh;Quzhou;;Voice of Zhejiang, News;1558;251
+Asia-Pacifico;531;MW;IND;Akashvani;0020-1740;Jodhpur A;300;;5836;279
+Asia-Pacifico;531;MW;J;JOQG NHK AM;24h;Morioka;10;;852;46
+Asia-Pacifico;531;MW;J;NHK AM;24h;Nago;1;;1042;215
+Asia-Pacifico;531;MW;J;NHK AM;24h;Niihama;0.5;moved from 846 kHz, ex 0.1 kW;86;228
+Asia-Pacifico;531;MW;J;NHK AM;24h;Imari;0.1;;407;252
+Asia-Pacifico;531;MW;PHL;DZBR Bible Radio;2100-1600;Tanauan / Banjo West;10;Allied Broadcasting Center, Cathedral of Praise, ex Batangas 5 kW;2616;213
+Asia-Pacifico;531;MW;TWN;BCC I go 531;24h;New Taipei City / Panchiao;10;ex Hakka Channel, ex 747, BED57;1603;232
+Europa-Africa-Medio Oriente;531;MW;ALG;Radio Algérie Internationale;0330-0400 fr, 0400-0450 ar, 0450-0530 xx, 0530-0533 fr, 0533-0630 ar, 0630-0633 fr, 0633-0700 ar, 0700-0730 fr, 0730-0830 ar, 0830-0903 fr, 0903-1030 ar, 1030-1100 fr, 1100-1230 ar, 1230-1300 fr, 1300-1330 ar, 1330-1400 en, 1400-1430 es, 1430-1600 ar, 1600-1630 fr, 1630-1700 ar, 1700-1730 fr, 1730-1900 ar, 1900-1930 en, 1930-2000 es, 2000-2200 ar, 2200-2300 fr, 2300-2315 en, 2315-2330 es, 2330-0330 ar;F'Kirina;600/300;Multilingual, ex Jil FM until Feb2021, ex Chaîne 1 until 15Jan2012;1022;206
+Europa-Africa-Medio Oriente;531;MW;ARS;SBA Quran Radio;24h;Bisha;10;;3898;124
+Europa-Africa-Medio Oriente;531;MW;BOT;Radio Botswana 1;24h;Maun;50;;7227;168
+Europa-Africa-Medio Oriente;531;MW;FRO;Kringvarp Føroya;24h fo;Akraberg / Sydero;5;ex 10 kW;2284;334
+Europa-Africa-Medio Oriente;531;MW;IRN;IRIB Radio Qazvin;24h fa;Qazvin;50;ex 1125, ex 1296 kHz, MWJD50H tx;3305;93
+Europa-Africa-Medio Oriente;531;MW;ROU;SRR Antena Satelor;0355-2000 ro;Urziceni;7.5;Harris DX - 15 tx;1142;82
+Europa-Africa-Medio Oriente;531;MW;ROU;SRR Radio România Actualitati;0355-2000 ro;Petrosani / Aninoasa;7.5;Harris DX - 15 tx;888;77
+America;540;MW;CAN;CBK;;Watrous, SK;50;;2664;310
+America;540;MW;CAN;CBKO;;Coal Harbour, BC;0.04;LP;4180;304
+America;540;MW;CAN;CBYW;;Wells, BC;0.04;LP;3765;309
+America;540;MW;CUB;Radio Rebelde;;Maisí / Santa Rita;10;;2193;178
+America;540;MW;CUB;Radio Rebelde;;Sancti Spíritus / 'Progreso';1;;2043;193
+America;540;MW;DOM;Radio ABC;0900-0400;Santo Domingo;5/1;HICM, ex HIB20;2438;166
+America;540;MW;MEX;XEWA Los 40;24h;San Luis Potosí;150;r. XEX101.7 & XHEWA 103.9 MHz, ex W Radio;3134;239
+America;540;MW;MEX;XESURF Radio Zion;24h es;Tijuana;25/3.5;ex r:KGIL 1260, 540 The Zoo;3821;271
+America;540;MW;MEX;XEWF La Bestia 540;1100-0600;Tlalmanalco;20/2.5;ex Heraldo Radio, ex La Bestia Grupera, ex La Poderosa del Oriente;3234;231
+America;540;MW;MEX;XEHS La Mejor;;Los Mochis;5/2.5;r. XHHS 90.9 MHz, ex La Norteñita;3508;254
+America;540;MW;MEX;XETX La Ranchera de Paquimé;;Nuevo Casas Grandes;3.9/0.7;r. XHTX 90.5 MHz;3142;261
+America;540;MW;NCG;Radio Corporación;1000-0505;Managua / Tipitata;25/10;YNOW;3261;202
+America;540;MW;SLV;La Estación de la Palabra;?-0400;San Salvador;5;YSHV, Misión Cristiana Elim;3209;209
+America;540;MW;USA;WFLF;;Pine Hills, FL;50/46;;1406;207
+America;540;MW;USA;KRXA;;Carmel Valley, CA;10/0.5;;4024;280
+America;540;MW;USA;WBWD;;Islip, NY;10/0.22;Bollywood music, ex WLIE;185;59
+America;540;MW;USA;WETC;;Wendell-Zebulon, NC;10/0.5;WETC resumed regular operations at 3:55 p.m. EST on February 4, 2019;536;214
+America;540;MW;USA;KNMX;;Las Vegas, NM;5/0.02;;2674;269
+America;540;MW;USA;KWMT;;Fort Dodge, IA;5/0.17;;1621;286
+America;540;MW;USA;WRGC;;Sylva, NC;5/0.14;;871;237
+America;540;MW;USA;WWCS;;Canonsburg, PA;5/0.5;;434;277
+America;540;MW;USA;KMLB;;Monroe, LA;4/0.026;ex KNOE;1719;247
+America;540;MW;USA;WDAK;;Columbus, GA;4/0.038;;1212;230
+America;540;MW;USA;WKFN;;Clarksville, TN;4/0.055;ex WJQI, ESPN;1130;255
+Asia-Pacifico;594;MW;VTN;VOV1;2145-1700;"Dà Nang / H&#7887;a Châu";50;F.Pl: 200 kW from the new site, Dài Tieng nói Viet Nam;3295;238
+Asia-Pacifico;702;MW;VTN;VOV2;2145-1700;"Dà Nang / H&#7887;a Châu";50;F.Pl: 200 kW from the new site, Dài Tieng nói Viet Nam;3295;238
+Asia-Pacifico;1557;MW;CHN;Nangong RGD;;Nangong;1;;1705;286
+Asia-Pacifico;540;MW;SMO;SBC Radio 1;1600-1100 [Mo-Sa], 2000-1100 [Su];Apia / Mulinu'u;2.5;2AP, Samoa Broadcasting Corp, max 10 kW;7847;123
+Asia-Pacifico;558;MW;IND;Akashvani;1130-1850 [Mo-Sa], 1200-1850 [Su], 2350-1000;Mumbai B;100;BEL HMB 140 tx;6211;271
+Asia-Pacifico;576;MW;IND;Akashvani;0020-0400 [Mo-Sa], 0020-1030 [Su], 0630-0930, 1100-1740 [Su], 1115-1740 [Mo-Sa];Alappuzha;50;Relay Station / / 103.5 MHz, closing planned 7 Nov 2020 but deferred, ex 200 kW;6459;259
+Asia-Pacifico;585;MW;IND;Akashvani;0200-0500, 0700-0900 [Mo-Sa], 1130-1740 [Mo-Sa], 1200-1740 [Su];Nagpur;300;Thomcast S7HP tx;5523;270
+Asia-Pacifico;540;MW;IND;Akashvani;0025-0400, 0700-0930, 1130-1630;Aizawl;20;;4155;265
+Asia-Pacifico;549;MW;IND;Akashvani;0025-0410, 0700-0950, 1130-1741;Ranchi A;100;;4855;269
+Asia-Pacifico;549;MW;AUS;ABC Central West NSW;24h;Cumnock / Orange;50;2CR;7654;167
+Asia-Pacifico;549;MW;CHN;CNR5 Taihai zhi Sheng;2055-1705;Putian / NRTA824;1200;ex Zhonghua zhi Sheng;1743;239
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Ulan Hua / NMTS078;10;Voice of China, moved from 1035 kHz;2097;298
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Urad Zhongqi / NMTS733;10;Voice of China, moved from 981 kHz;2357;297
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Xilinhot / NMTS680;10;Voice of China, moved from 1143 kHz;1860;310
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Oroqen=Elunchun / NMTS051;10;Voice of China, moved from 1170 kHz;1970;338
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Tianshan / NMTS806;10;Voice of China, moved from 1224 kHz;1585;315
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Wudan / NMTS804;10;Voice of China;1598;310
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Daban / NMTS805;10;Voice of China, moved from 981 kHz;1657;312
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Saihan Tal / NMTS731;10;Voice of China, moved from 981 kHz;2061;303
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Darhan Muminggan / NMTS863;10;Voice of China, moved from 981 kHz;2206;298
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Hailar / NMTS861;10;Voice of China, moved from 1035 kHz;2013;329
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Hohhot / NMTS610;10;Voice of China, moved from 603 kHz;2095;296
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Otog=Etuoke / NMTS853;10;Voice of China, moved from 900 kHz;2365;290
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Horqin / NMTS787;10;Voice of China, moved from 540 kHz;1411;322
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2130-1430;Chifeng=Ulankhad / NMTS915;10;Voice of China;1576;308
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Kulun / NMTS715;5;Voice of China, moved from 981 kHz;1399;314
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Hexigten / NMTS052;3;Voice of China;1759;309
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Wuhai;3;Voice of China, moved from 540 kHz;2469;292
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Arxan=A'ershan / NMTS768;1;Voice of China, moved from 981 kHz;1834;324
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Amgulang / NMTS718;1;Voice of China, moved from 1008 kHz;2006;324
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Uxin=Wushen / NMTS854;1;Voice of China, moved from 1224 kHz;2287;289
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Hanggin Qi / NMTS843;1;Voice of China, moved from 1224 kHz;2309;292
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Jarud=Zalute / NMTS751;1;Voice of China, moved from 540 kHz;1582;319
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Morin Dawa Daur / NMTS794;1;Voice of China, moved from 540 kHz;1741;336
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Naiman / NMTS734;1;Voice of China, moved from 1188 kHz;1486;313
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Urad Houqi / NMTS871;1;Voice of China, moved from 900 kHz;2477;296
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Yakeshi / NMTS785;1;Voice of China, moved from 585 kHz;1970;331
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Ergun / NMTS712;1;Voice of China, moved from 981 kHz;2079;331
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Zhengxiangbaiqi / NMTS851;1;Voice of China, moved from 981 kHz;1863;303
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Tuquan / NMTS728;1;Voice of China, moved from 900 kHz;1605;323
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Baotou / NMTS530;1;Voice of China, moved from 981 kHz;2227;295
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Manzhouli / NMTS717;1;Voice of China, moved from 981 kHz;2151;326
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Baiyinhushuo / NMTS729;1;Voice of China, moved from 639 kHz;1584;322
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Kailu / NMTS727;1;Voice of China, moved from 981 kHz;1492;317
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Ulanqab / NMTS585;1;Voice of China, moved from 900, 981 kHz;1971;298
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Erenhot=Erlian / NMTS872;1;Voice of China, moved from 603 kHz;2144;305
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Badain;1;Voice of China,;2909;290
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Dong Wuzhumuqin Qi / NMTS732;1;Voice of China, moved from 981 kHz;1890;315
+Asia-Pacifico;549;MW;CHN;CNR1 Zhongguo zhi Sheng;2025-1805 zh;Ejin / NMTS788;1;Voice of China, moved from 981 kHz;2973;296
