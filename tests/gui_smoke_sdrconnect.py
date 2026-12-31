@@ -212,7 +212,14 @@ cols.set_anchor("call", "e")
 assert str(app.spot_tv.column("call", "anchor")) == "e" and "e" in app.cfg.spot_cols
 cols.reset()
 assert list(app.spot_tv["displaycolumns"])[0] == "utc" and str(app.spot_tv.column("call", "anchor")) == "w"
-assert app.cfg.donate_url.startswith("https://paypal.me/") and app._pp_img is not None
+assert app.cfg.donate_url.startswith("https://paypal.me/") and "locale.x=it_IT" in app.cfg.donate_url
+from flexcw.gui import CoffeeButton
+assert isinstance(app.btn_coffee, CoffeeButton) and "Buy me a coffee" in [app.btn_coffee.itemcget(i, "text") for i in app.btn_coffee.find_all() if app.btn_coffee.type(i) == "text"]
+import webbrowser as _wb
+_opened = []; _old_open = _wb.open; _wb.open = lambda u, *a, **k: _opened.append(u)
+app.btn_coffee.event_generate("<Enter>"); app.btn_coffee.event_generate("<ButtonPress-1>", x=20, y=20); app.btn_coffee.event_generate("<ButtonRelease-1>", x=20, y=20); app.update()
+_wb.open = _old_open
+assert _opened == ["https://paypal.me/vitoMassimilano?locale.x=it_IT&country.x=IT"], _opened
 ch = lambda f, calls: {"freq": f, "calls": calls}
 mdb = app.master_db
 had = (mdb.count, set(mdb.calls) if hasattr(mdb, "calls") else None)

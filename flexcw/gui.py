@@ -1070,6 +1070,53 @@ class RttyScope(tk.Canvas):
             self.create_text(mid, cy + 56, text="REV" if sc["pol"] else "NOR", fill="#aaaaaa", font=("Consolas", 9))
 
 
+DONATE_URL = "https://paypal.me/vitoMassimilano?locale.x=it_IT&country.x=IT"
+
+
+class CoffeeButton(tk.Canvas):
+    """«Buy me a coffee»: tazzina fumante disegnata a mano con la scritta sotto; un clic (o Invio/Spazio) apre il link."""
+    def __init__(self, master, command, bg=BG, **kw):
+        super().__init__(master, width=108, height=46, bg=bg, highlightthickness=0, borderwidth=0, cursor="hand2", takefocus=1, **kw)
+        self._cmd, self._hot, self._down = command, False, False
+        self.bind("<Enter>", lambda e: self._set(hot=True))
+        self.bind("<Leave>", lambda e: self._set(hot=False, down=False))
+        self.bind("<ButtonPress-1>", lambda e: self._set(down=True))
+        self.bind("<ButtonRelease-1>", self._release)
+        self.bind("<Return>", lambda e: self._cmd())
+        self.bind("<space>", lambda e: self._cmd())
+        self.bind("<FocusIn>", lambda e: self._draw())
+        self.bind("<FocusOut>", lambda e: self._draw())
+        self._draw()
+
+    def _set(self, hot=None, down=None):
+        if hot is not None:
+            self._hot = hot
+        if down is not None:
+            self._down = down
+        self._draw()
+
+    def _release(self, e):
+        was = self._down
+        self._set(down=False)
+        if was and 0 <= e.x <= self.winfo_width() and 0 <= e.y <= self.winfo_height():
+            self._cmd()
+
+    def _draw(self):
+        self.delete("all")
+        col = FG if (self._hot or self._down) else ACCENT
+        dy = 1 if self._down else 0
+        cx = 52
+        for dx in (-6, 0, 6):                                              # vapore
+            self.create_line(cx + dx, 10 + dy, cx + dx - 2, 7 + dy, cx + dx + 2, 4 + dy, cx + dx, 1 + dy, smooth=True, fill=col, width=1.4)
+        self.create_polygon(cx - 10, 12 + dy, cx + 10, 12 + dy, cx + 9, 19 + dy, cx + 5, 25 + dy, cx - 5, 25 + dy, cx - 9, 19 + dy,
+                            smooth=False, fill=col, outline=col)            # tazza
+        self.create_arc(cx + 5, 13 + dy, cx + 17, 23 + dy, start=-90, extent=180, style="arc", outline=col, width=2)   # manico
+        self.create_line(cx - 13, 28 + dy, cx + 13, 28 + dy, fill=col, width=2)                                          # piattino
+        self.create_text(54, 39 + dy, text="Buy me a coffee", fill=col, font=("Segoe UI", 8))
+        if self.focus_get() is self:
+            self.create_rectangle(1, 1, 107, 45, outline=col, dash=(2, 2))
+
+
 class ArrowButton(tk.Canvas):
     """Freccetta grigia stilizzata e piccola: in basso a sinistra = stacca la finestra, in alto a destra = riaggancia."""
     GREY, HOT = "#7d838d", "#c9ced6"
@@ -1938,6 +1985,7 @@ class App(tk.Tk):
         topR = ttk.Frame(top)                               # destra: Impostazioni, Registrazione, Aiuto, Report bug, lingua
         topR.pack(side="right")
         self._topL, self._topR = topL, topR
+        tk.Frame(top, width=1, height=48, bg=BG).pack(side="left")       # altezza minima: ci sta la tazzina con la scritta
         self.btn_reg = ttk.Button(topR, text=_reg.texts(self.cfg.ui_lang)["btn"], command=self._open_registration)
         self.lbl_radio = ttk.Label(topL, text="Radio")
         self.lbl_radio.pack(side="left")
@@ -1958,25 +2006,14 @@ class App(tk.Tk):
         self.btn.pack(side="left", padx=8)
         self.led = tk.Label(topL, text="●", fg=MUTED, bg=BG, font=("Segoe UI", 14))
         self.led.pack(side="left")
-        self._pp_img = None
-        try:
-            from .paypal_icon import PAYPAL_PNG_B64
-            self._pp_img = tk.PhotoImage(data=PAYPAL_PNG_B64)
-        except Exception:
-            pass
         # ordine a destra (da sinistra): Impostazioni, Registrazione, Aiuto, Report bug, lingua
         ttk.Button(topR, text=("IT" if self.cfg.ui_lang == "en" else "EN"), width=3, command=self._toggle_lang).pack(side="right", padx=(4, 0))
         ttk.Button(topR, text="Report bug", command=self._report_bug).pack(side="right", padx=(4, 0))
         ttk.Button(topR, text="Aiuto", command=self._help).pack(side="right", padx=(4, 0))
         self.btn_reg.pack(side="right", padx=(4, 0))
         ttk.Button(topR, text="Impostazioni…", command=self._settings).pack(side="right")
-        # Buy me a coffee: al centro, piccolo
-        st = ttk.Style(self)
-        st.configure("Small.TButton", padding=(5, 1), font=("Segoe UI", 8))
-        pp = self._pp_img.subsample(1, 1) if self._pp_img else None
-        self.btn_coffee = ttk.Button(top, text="Buy me a coffee", image=pp, compound="left", style="Small.TButton",
-                                     command=self._donate)
-        self._pp_small = pp
+        # Buy me a coffee: al centro, tazzina con la scritta sotto
+        self.btn_coffee = CoffeeButton(top, self._donate)
         top.bind("<Configure>", lambda e: self._place_coffee())
         self.btn_update = ttk.Button(topR, text="Aggiorna", style="Accent.TButton", command=self._do_update)   # visibile solo con una release piu' recente
         self._update_info = None
@@ -2885,7 +2922,10 @@ class App(tk.Tk):
     def _donate(self):
         import webbrowser
         try:
-            webbrowser.open(self.cfg.donate_url)
+            url = self.cfg.donate_url
+            if url in ("", "https://paypal.me/vitoMassimilano"):          # vecchio valore salvato: usa quello attuale
+                url = DONATE_URL
+            webbrowser.open(url)
         except Exception:
             pass
 
@@ -3093,7 +3133,7 @@ class App(tk.Tk):
             lo = self._topL.winfo_reqwidth() + 14
             hi = W - self._topR.winfo_reqwidth() - w - 14
             x = max(lo, min((W - w) // 2, hi))
-            self.btn_coffee.place(x=x, y=(top.winfo_height() - self.btn_coffee.winfo_reqheight()) // 2)
+            self.btn_coffee.place(x=x, y=max(0, (top.winfo_height() - self.btn_coffee.winfo_reqheight()) // 2))
         except Exception:
             pass
 

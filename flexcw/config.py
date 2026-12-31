@@ -51,7 +51,7 @@ class Config:
     dec_fg: str = "#ffffff"
     dec_bg: str = "#000000"
     spot_cols: str = ""         # colonne della tabella Spot DX: ordine, larghezze e allineamento (JSON)
-    donate_url: str = "https://paypal.me/vitoMassimilano"   # pulsante "Buy me a coffee"
+    donate_url: str = "https://paypal.me/vitoMassimilano?locale.x=it_IT&country.x=IT"   # pulsante "Buy me a coffee"
     mw_regions: str = "EU"                   # regioni di ascolto scelte nella scheda MW (vuoto = tutte)
     report_email: str = ""                  # destinatario dell'ultimo rapporto di ascolto
     dec_thr: float = 0.0        # soglia di decodifica (dB di SNR) nelle finestre di decodifica: sotto non si mostra il traffico

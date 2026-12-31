@@ -21,6 +21,10 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.30.11 RC
+
+- `CoffeeButton` (gui.py): `tk.Canvas` 108x46 con tazzina disegnata e scritta sotto, hover/pressione/focus; sostituisce il pulsante col logo PayPal (`paypal_icon.py` rimosso). `DONATE_URL` e `cfg.donate_url`: il vecchio valore salvato viene sostituito con quello nuovo. Frame spaziatore di 48 px nella barra superiore. Test in `gui_smoke_flex/sdrconnect` (clic apre l'URL).
+
 ## 1.30.10 RC
 
 - Correzione: la rinomina 1.30.9 con `replace("HF decoder", ...)` aveva colpito anche "V/UHF decoder" -> "V/UMaritime decoder". Ripristinato ovunque (gui, i18n, helpdata, manuali, test). Lezione: nelle rinomine usare parole intere.
