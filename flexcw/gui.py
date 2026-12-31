@@ -2336,7 +2336,7 @@ class App(tk.Tk):
     WIDE_HINT_HF = ("HFDL: scegli il canale con il menu HFDL della barra. "
                     "Packet HF 300 baud (sintonizza lo slice, es. 14.103 MHz): testo nella scheda Maritime decoder.")
     WIDE_HINT_SDRC = ("Pulsanti ACARS, VDL2 e HFDL: portano SDRconnect sulla frequenza e sul modo giusti. "
-                      "Sintonizza il cursore sul canale da decodificare. Packet e RDS: scheda V/UMaritime decoder.")
+                      "Sintonizza il cursore sul canale da decodificare. Packet e RDS: scheda V/UHF decoder.")
 
     # ------------------------------------------------------------ Maritime decoder
     def _build_hf_tab(self, nb):
@@ -2411,10 +2411,10 @@ class App(tk.Tk):
             t.see("end")
             t.configure(state="disabled")
 
-    # ------------------------------------------------------------ V/UMaritime decoder
+    # ------------------------------------------------------------ V/UHF decoder
     def _build_vuhf_tab(self, nb):
         tab = tk.Frame(nb, bg=BG)
-        nb.add(tab, text="V/UMaritime decoder")
+        nb.add(tab, text="V/UHF decoder")
         self._vuhf_tab = tab
         bar = ttk.Frame(tab, padding=(6, 4))
         bar.pack(fill="x")
@@ -2601,7 +2601,7 @@ class App(tk.Tk):
                 self.fm_panel.rds_item(it)
             except Exception:
                 pass
-        vu = it.get("kind") in ("Packet", "RDS")           # V/UHF: scheda "V/UMaritime decoder"; il resto in "Aeronautical"
+        vu = it.get("kind") in ("Packet", "RDS")           # V/UHF: scheda "V/UHF decoder"; il resto in "Aeronautical"
         tv = self.vuhf_tv if vu else self.wide_tv
         rows = self.vuhf_rows if vu else self.wide_rows
         vals = (time.strftime("%H:%M:%S", time.gmtime(it["time"])), it["kind"], f"{it['freq_khz']:.3f}", it["id"],
@@ -3570,7 +3570,7 @@ class App(tk.Tk):
                 self._attach_tab(self._fm_tab)
                 self._attach_tab(self._vuhf_tab)
             self.nb.tab(self._fm_tab, state="normal" if sdrc else "hidden")          # scheda FM solo con SDRconnect
-            self.nb.tab(self._vuhf_tab, state="normal" if sdrc else "hidden")        # V/UMaritime decoder: solo con SDRconnect
+            self.nb.tab(self._vuhf_tab, state="normal" if sdrc else "hidden")        # V/UHF decoder: solo con SDRconnect
         except tk.TclError:
             pass
         try:

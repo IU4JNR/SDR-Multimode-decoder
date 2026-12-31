@@ -16,7 +16,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.30.9 RC" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.30.10 RC" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -270,9 +270,9 @@ assert wm.zoom == 1.0 and wm.vc == (0.0, 0.0) and wm.reset_btn.winfo_ismapped()
 for _ in range(3):
     wm._zoom_at(ex, ey, 0.8)
 assert wm.zoom == 1.0
-# schede nuove: Maritime decoder (4 riquadri), Aeronautical, V/UMaritime decoder
+# schede nuove: Maritime decoder (4 riquadri), Aeronautical, V/UHF decoder
 tabs = [app.nb.tab(t, "text") for t in app.nb.tabs()]
-assert "Maritime decoder" in tabs and "Aeronautical" in tabs and "V/UMaritime decoder" in tabs and "WSPR" in tabs, tabs
+assert "Maritime decoder" in tabs and "Aeronautical" in tabs and "V/UHF decoder" in tabs and "WSPR" in tabs, tabs
 assert len(app.hf_txt) == 4
 app._hf_update([dict(mode="NAVTEX", freq=4209500.0, snr=30.0, raw="ZCZC FA01 GALE WARNING"),
                 dict(mode="DSC", freq=8414500.0, snr=12.0, raw="DISTRESS 123")]); app.update()
@@ -543,7 +543,7 @@ assert mp.cur["station"] in mp.info.get("1.0", "end")
 mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0); assert mp.cur["station"] != first                   # la scelta resta ai tick successivi
 mp._last_upd = 0; mp.update(snap_t, 810_000.0, 0.0); assert mp.cur and mp.cur["station"] == "WGY Test" and str(mp.pick_box.cget("state")) == "disabled"
 mp._last_upd = 0; mp.update(snap_t, 1_008_000.0, 0.0); assert mp._pick is None or mp.cur["station"] == mp.cands[0]["station"] or True
-# ---- 1.30.8: con SmartSDR/AetherSDR la scheda V/UMaritime decoder e' nascosta; i pulsanti portano l'Output sulla scheda giusta
+# ---- 1.30.8: con SmartSDR/AetherSDR la scheda V/UHF decoder e' nascosta; i pulsanti portano l'Output sulla scheda giusta
 app.cfg.client = "smartsdr"; app._apply_client_ui(); app.update()
 assert app.nb.tab(app._vuhf_tab, "state") == "hidden" and app.nb.tab(app._fm_tab, "state") == "hidden", (app.cfg.client, app.nb.tab(app._vuhf_tab, "state"))
 def _cur(): return app.nb.select()

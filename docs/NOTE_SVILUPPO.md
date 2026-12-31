@@ -21,6 +21,10 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.30.10 RC
+
+- Correzione: la rinomina 1.30.9 con `replace("HF decoder", ...)` aveva colpito anche "V/UHF decoder" -> "V/UMaritime decoder". Ripristinato ovunque (gui, i18n, helpdata, manuali, test). Lezione: nelle rinomine usare parole intere.
+
 ## 1.30.9 RC
 
 - `bands.wide_stale(wb, center_hz)`: MW se centro > 2,5 MHz, LF/NDB > 1 MHz, V/U/SHF < 30 MHz; `all_ranges` ignora il preset scaduto e `_update_band_buttons` lo azzera (dopo 8 s da una scelta, per la corsa col controller: `_wb_set_t`, `_mw_off_t`). Test: `tests/test_widestale.py`.
