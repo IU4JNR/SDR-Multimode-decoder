@@ -304,11 +304,11 @@ print("tabella Spot DX OK")
 import tkinter as tk
 from tkinter import ttk
 tabs = [app.nb.tab(t, "text") for t in app.nb.tabs()]
-assert tabs[:5] == ["Spot DX", "Canali attivi", "Maritime decoder", "MW", "FM"], tabs
+assert tabs[:6] == ["Spot DX", "Canali attivi", "Time Signals", "Maritime decoder", "MW", "FM"], tabs
 assert str(app.nb.tab(app._fm_tab, "state")) == "normal"                                   # con SDRconnect la scheda FM si vede
 assert app.fm_btn.cget("text") == "FM" and "RDS" not in [b.cget("text") for b in app.wide_btns.values()]
 sl = [w.cget("text") for w in app._vhf_bar.pack_slaves() if isinstance(w, ttk.Button)]
-assert sl.index("FM") == sl.index("MW") + 1 and sl.index("MW") == sl.index("LF/NDB") + 1, sl                # LF/NDB, MW, FM
+assert sl[sl.index("DCF77"):sl.index("DCF77") + 9] == ["DCF77", "MSF", "LF/NDB", "MW", "GEN HF", "FM", "V/U/SHF", "ACARS", "VDL2"], sl   # 1.31
 app.cfg.wide_band = ""; app._sel = None
 n2 = len(fake.cmds)
 app._band("MW")

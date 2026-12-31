@@ -7,10 +7,18 @@ import sys
 import tempfile
 import urllib.request
 
-REPO = "IU4JNR/SDR-MultiMode-decoder"
+REPO = "IU4JNR/SDR-Multimode-decoder"                  # nome come lo scrive GitHub (le maiuscole contano nel confronto dei link: bug fino alla 1.30.11)
 API_LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES_PAGE = f"https://github.com/{REPO}/releases"
 ALLOWED_PREFIX = f"https://github.com/{REPO}/releases/download/"
+# il repository puo' avere cambiato nome: GitHub reindirizza ma i link degli asset usano il nome attuale
+ALLOWED_REPOS = ("IU4JNR/SDR-Multimode-decoder", "IU4JNR/flexradio-multimode-decoder")
+
+
+def allowed_url(url):
+    """True se l'indirizzo e' un asset di una release di questo progetto (https, github.com, nome del repository senza distinguere le maiuscole)."""
+    u = str(url or "").lower()
+    return any(u.startswith(f"https://github.com/{r.lower()}/releases/download/") for r in ALLOWED_REPOS)
 UA = "SDRMultimodeDecoder-updater"
 
 
@@ -45,7 +53,7 @@ def check_latest(current, fetch=None):
     url = ""
     for a in data.get("assets") or []:
         u = a.get("browser_download_url") or ""
-        if u.lower().endswith(".exe") and u.startswith(ALLOWED_PREFIX):
+        if u.lower().endswith(".exe") and allowed_url(u):
             url = u
             break
     v = parse_version(tag)
@@ -55,7 +63,7 @@ def check_latest(current, fetch=None):
 
 def download(url, progress=None, dest_dir=None):
     """Scarica l'installer in una cartella temporanea e ne ritorna il percorso."""
-    if not url.startswith(ALLOWED_PREFIX):
+    if not allowed_url(url):
         raise ValueError("indirizzo di download non valido")
     d = dest_dir or tempfile.mkdtemp(prefix="fmd_update_")
     name = re.sub(r"[^A-Za-z0-9._-]", "_", os.path.basename(url.split("?")[0])) or "setup.exe"

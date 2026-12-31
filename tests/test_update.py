@@ -36,6 +36,19 @@ def test_beta_releases_are_ignored():
     assert U.check_latest("1.0", lambda url: rel("v1.1"))["version"] == "1.1"
 
 
+def test_repo_name_case_and_rename():
+    """Bug 1.30.11: nel programma il repository era scritto «MultiMode» e GitHub usa «Multimode»: l'installer veniva scartato
+    e il pulsante Aggiorna apriva la pagina web."""
+    for name in ("SDR-Multimode-decoder", "SDR-MultiMode-decoder", "sdr-multimode-decoder", "flexradio-multimode-decoder"):
+        r = rel("v1.31"); r["assets"][0]["browser_download_url"] = f"https://github.com/IU4JNR/{name}/releases/download/v1.31/SDR.MM.Dec.v.1.31.exe"
+        i = U.check_latest("1.30.11 RC", lambda url, r=r: r)
+        assert i and i["url"].endswith("v.1.31.exe"), (name, i)
+    for bad in ("http://github.com/IU4JNR/SDR-Multimode-decoder/releases/download/v1/x.exe", "https://github.com.evil.example/IU4JNR/SDR-Multimode-decoder/releases/download/v1/x.exe",
+                "https://github.com/OTHER/SDR-Multimode-decoder/releases/download/v1/x.exe", "https://github.com/IU4JNR/SDR-Multimode-decoder/archive/x.exe"):
+        assert not U.allowed_url(bad), bad
+    assert U.is_newer("v1.31", "1.30.11 RC") and U.parse_version("1.31") == (1, 31, 0)
+
+
 def test_download_refuses_foreign_url():
     try:
         U.download("https://evil.example/setup.exe")
@@ -50,6 +63,6 @@ def test_args():
 
 
 if __name__ == "__main__":
-    for t in (test_versions, test_check, test_beta_releases_are_ignored, test_download_refuses_foreign_url, test_args):
+    for t in (test_versions, test_check, test_beta_releases_are_ignored, test_repo_name_case_and_rename, test_download_refuses_foreign_url, test_args):
         t(); print("ok ", t.__name__)
     print("OK")

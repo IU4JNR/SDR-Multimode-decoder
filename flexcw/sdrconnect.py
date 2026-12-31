@@ -677,6 +677,27 @@ class SdrConnectController(Controller):
                  f"la decodifica parte al minuto pari successivo")
         return True
 
+    def preset_timesig(self, name):
+        """DCF77 (77,5 kHz) / MSF (60 kHz): VFO e centro sulla portante, AM, banda IQ ristretta."""
+        from .timesig import STATIONS
+        if not self.connected:
+            return False
+        khz = STATIONS[name]
+        hz = int(round(khz * 1000.0))
+        self.cfg.wide_band = "LF/NDB"
+        self.last_freq["LF/NDB"] = khz
+        self._set_rate(self.HAM_RATE)
+        self._set("device_center_frequency", hz)
+        self.props["device_center_frequency"] = str(hz)
+        self._set("demodulator", "AM")
+        self.props["demodulator"] = "AM"
+        self._set("device_vfo_frequency", hz)
+        self.props["device_vfo_frequency"] = str(hz)
+        self._pan_logged = float(hz)
+        self._sync_center()
+        self.log(f"{name}: {khz:g} kHz AM, banda IQ {self.HAM_RATE / 1e3:g} kS/s")
+        return True
+
     def preset_hfdl(self, khz):
         """HFDL: VFO e centro sulla frequenza assegnata, USB, GEN HF (la portante HFDL sta 1440 Hz sopra)."""
         if not self.connected:

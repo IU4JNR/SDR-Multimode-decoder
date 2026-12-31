@@ -1636,6 +1636,8 @@ class SettingsDialog(tk.Toplevel):
             self._check(f, 12, "RDS sulla Wide FM (87.5-108 MHz)", "mode_rds")
             self._check(f, 13, "Packet AX.25 / APRS 1200 baud (da 30 MHz in su, es. 144.800 MHz)", "mode_packet")
         self._check(f, 14, "HFDL (ACARS in HF, uno o più canali: usa il menu HFDL della barra)", "mode_hfdl")
+        self._check(f, 15, "DCF77 (77,5 kHz, segnale orario: usa il pulsante DCF77 della barra)", "mode_dcf77")
+        self._check(f, 16, "MSF (60 kHz, segnale orario: usa il pulsante MSF della barra)", "mode_msf")
         ttk.Label(f, text="Baud RTTY").grid(row=17, column=0, sticky="w", pady=(6, 0))
         self.baud_v = tk.StringVar(value=self.cfg.rtty_baud)
         ttk.Combobox(f, textvariable=self.baud_v, state="readonly", width=8,
@@ -1948,9 +1950,36 @@ class App(tk.Tk):
             self.after(2500, self._check_update_async)
         self.view.eibi_fn = self._eibi_marks
         self._eibi_start()
+        self._client_dlg = None
         if self.cfg.ask_client and not os.environ.get("FMD_NO_STARTUP_DIALOG"):
-            self.after(400, lambda: ClientChoiceDialog(self))
+            self.after(400, self._open_client_dialog)
+        self.after(900, self._changelog_when_free)
         self._apply_client_ui()
+
+    def _open_client_dialog(self):
+        self._client_dlg = ClientChoiceDialog(self)
+
+    def _changelog_when_free(self):
+        """Prima partenza dopo l'installazione o l'aggiornamento: finestra con le novita' della versione (una volta sola)."""
+        if os.environ.get("FMD_NO_STARTUP_DIALOG") or os.environ.get("FMD_NO_CHANGELOG"):
+            return
+        from . import __version__
+        from .changelog import has_news, ChangelogDialog
+        ver = re.sub(r"[^0-9.]", "", __version__).strip(".")
+        if self.cfg.seen_version == ver:
+            return
+        d = getattr(self, "_client_dlg", None)
+        try:
+            busy = d is not None and d.winfo_exists()
+        except tk.TclError:
+            busy = False
+        if busy:                                              # prima la scelta del ricevitore, poi le novita'
+            self.after(700, self._changelog_when_free)
+            return
+        self.cfg.seen_version = ver
+        self.cfg.save()
+        if has_news(ver):
+            self._news_dlg = ChangelogDialog(self, ver, getattr(self.cfg, "ui_lang", "it") or "it", (BG, PANEL, FG, MUTED, ACCENT))
 
     def _make_ctl(self):
         """Controller del ricevitore scelto: SDRconnect (WebSocket API) oppure Flex / AetherSDR / TCI."""
@@ -2031,13 +2060,30 @@ class App(tk.Tk):
                                     values=[n for n in BAND_ORDER if n not in EXTRA_PLAN])
         self.band_cb.pack(side="left")
         self.band_cb.bind("<<ComboboxSelected>>", lambda e: self._band(self.band_var.get()))
-        for name in BAND_ORDER:
-            if name not in EXTRA_PLAN or name == "V/U/SHF":      # V/U/SHF non esiste con il DAX IQ (HF + 6 m); restano GEN HF e LF/NDB
-                continue
-            b = ttk.Button(bar, text=name, style="Band.TButton", width=max(4, len(name) + 1),
-                           command=lambda n=name: self._band(n))
-            b.pack(side="left", padx=(8 if name == "GEN HF" else 1, 1))
-            self.band_btns[name] = b
+        self._lbl_decode = ttk.Label(bar, text="Decodifica")
+        self._lbl_decode.pack(side="left", padx=(8, 3))
+        self.mode_var = tk.StringVar(value=MODE_LABELS[self.cfg.decode_mode])
+        cb = ttk.Combobox(bar, textvariable=self.mode_var, state="readonly", width=10,
+                          values=[MODE_LABELS[m] for m in MODES])
+        cb.pack(side="left")
+        cb.bind("<<ComboboxSelected>>", self._mode_changed)
+        self._build_modes_menu(bar)
+        ttk.Label(bar, text="Filtro").pack(side="left", padx=(8, 2))
+        self.v_bw = tk.StringVar(value=f"{int(self.cfg.cw_bw)} Hz")
+        bwc = ttk.Combobox(bar, textvariable=self.v_bw, state="readonly", width=7,
+                           values=[f"{b} Hz" for b in BW_CHOICES])
+        bwc.pack(side="left")
+        bwc.bind("<<ComboboxSelected>>", lambda e: setattr(self.cfg, "cw_bw", float(self.v_bw.get().split()[0])))
+        self.time_btns = {}
+        for name in ("DCF77", "MSF", "LF/NDB", "MW", "GEN HF"):    # orologi, onde lunghe, onde medie, GEN HF
+            if name in ("DCF77", "MSF"):
+                b = ttk.Button(bar, text=name, style="Band.TButton", width=6, command=lambda n=name: self._timesig_pick(n))
+                self.time_btns[name] = b
+            else:
+                b = ttk.Button(bar, text=name, style="Band.TButton", width=max(4, len(name) + 1),
+                               command=lambda n=name: self._band(n))
+                self.band_btns[name] = b
+            b.pack(side="left", padx=(10 if name == "DCF77" else 1, 1))
         self.wide_btns = {}
         self._vhf_bar = bar
         self.vhf_widgets = []                  # pulsanti e schede visibili solo con SDRconnect
@@ -2053,19 +2099,19 @@ class App(tk.Tk):
         self.fm_btn = b
         self.vhf_widgets.append(b)
         from .wspr import band_labels
-        self.wspr_var = tk.StringVar(value="Scegli banda")
+        self.wspr_var = tk.StringVar(value=tr("Scegli banda"))
         self.wspr_cb = ttk.Combobox(bar2, textvariable=self.wspr_var, state="readonly", width=12, values=band_labels(60.0))
         ttk.Label(bar2, text="WSPR").pack(side="left", padx=(0, 4))
         self.wspr_cb.pack(side="left", padx=(0, 1))
         self.wspr_cb.bind("<<ComboboxSelected>>", lambda e: self._wspr_pick(self.wspr_var.get()))
-        self.mar_var = tk.StringVar(value="Scegli frequenza")
+        self.mar_var = tk.StringVar(value=tr("Scegli frequenza"))
         self.mar_cb = ttk.Combobox(bar2, textvariable=self.mar_var, state="readonly", width=16,
                                    values=[f"NAVTEX {f:g} kHz" for f in (518.0, 490.0, 4209.5, 8416.5, 12579.0, 16806.5)])
         ttk.Label(bar2, text="Marittimo").pack(side="left", padx=(14, 4))
         self.mar_cb.pack(side="left", padx=(0, 1))
         self.mar_cb.bind("<<ComboboxSelected>>", lambda e: self._navtex_pick(self.mar_var.get()))
         from .dsc import DSC_KHZ
-        self.dsc_var = tk.StringVar(value="Scegli canale")
+        self.dsc_var = tk.StringVar(value=tr("Scegli canale"))
         self.dsc_cb = ttk.Combobox(bar2, textvariable=self.dsc_var, state="readonly", width=16,
                                    values=[f"DSC {f:g} kHz" for f in DSC_KHZ])
         ttk.Label(bar2, text="DSC").pack(side="left", padx=(14, 4))
@@ -2103,25 +2149,11 @@ class App(tk.Tk):
         self.pal_menu.add_cascade(label="Waterfall", menu=sub_w)
         self.pal_menu.add_cascade(label="Panadapter", menu=sub_p)
         ttk.Label(bar2, text="HFDL").pack(side="left", padx=(14, 4))
-        self.hfdl_btn = ttk.Menubutton(bar2, text="Scegli banda", width=14)
+        self.hfdl_btn = ttk.Menubutton(bar2, text=tr("Scegli banda"), width=14)
         self.hfdl_menu = tk.Menu(self.hfdl_btn, tearoff=0, bg=PANEL2, fg=FG, activebackground="#1f4a7a", activeforeground="#ffffff", disabledforeground=MUTED, postcommand=self._hfdl_menu_fill)
         self._hfdl_menu_fill()
         self.hfdl_btn["menu"] = self.hfdl_menu
         self.hfdl_btn.pack(side="left", padx=(0, 1))
-        self._lbl_decode = ttk.Label(bar, text="Decodifica")
-        self._lbl_decode.pack(side="left", padx=(8, 3))
-        self.mode_var = tk.StringVar(value=MODE_LABELS[self.cfg.decode_mode])
-        cb = ttk.Combobox(bar, textvariable=self.mode_var, state="readonly", width=10,
-                          values=[MODE_LABELS[m] for m in MODES])
-        cb.pack(side="left")
-        cb.bind("<<ComboboxSelected>>", self._mode_changed)
-        self._build_modes_menu(bar)
-        ttk.Label(bar, text="Filtro").pack(side="left", padx=(8, 2))
-        self.v_bw = tk.StringVar(value=f"{int(self.cfg.cw_bw)} Hz")
-        bwc = ttk.Combobox(bar, textvariable=self.v_bw, state="readonly", width=7,
-                           values=[f"{b} Hz" for b in BW_CHOICES])
-        bwc.pack(side="left")
-        bwc.bind("<<ComboboxSelected>>", lambda e: setattr(self.cfg, "cw_bw", float(self.v_bw.get().split()[0])))
         self.range_lbl = ttk.Label(bar, text="", style="Muted.TLabel", width=9)   # troncato
         # self.range_lbl non e' visibile nella barra (poco spazio): il bandplan attivo e' nel menu Decodifica e nel log
         self.cursor_lbl = ttk.Label(bar, text="", font=FONT_MONO)
@@ -2226,6 +2258,7 @@ class App(tk.Tk):
         self.ch_tv.bind("<Double-Button-1>", self._ch_dbl)
         self.ch_tv.bind("<Button-3>", self._ch_ctx)
 
+        self._build_time_tab(nb)
         self._build_hf_tab(nb)
         self._build_bc_tabs(nb)
         self._build_rbn_tab(nb)
@@ -2376,6 +2409,14 @@ class App(tk.Tk):
                       "Sintonizza il cursore sul canale da decodificare. Packet e RDS: scheda V/UHF decoder.")
 
     # ------------------------------------------------------------ Maritime decoder
+    def _build_time_tab(self, nb):
+        tab = tk.Frame(nb, bg=BG)
+        nb.add(tab, text="Time Signals")
+        self.time_tab = tab
+        from .timegui import TimeSignalsPanel
+        self.time_panel = TimeSignalsPanel(self, tab)
+        self.time_panel.pack(fill="both", expand=True)
+
     def _build_hf_tab(self, nb):
         """Quattro riquadri con i testi dei 4 segnali piu' forti in NAVTEX, DSC, PACTOR, SITOR/AMTOR e Packet HF."""
         from .hfview import HfStreams, N_SLOTS
@@ -2623,6 +2664,12 @@ class App(tk.Tk):
         self.hfdl_map.clear()
 
     def _wide_item(self, it):
+        if it.get("kind") == "TIME":
+            try:
+                self.time_panel.update_item(it)
+            except Exception:
+                pass
+            return
         if it.get("kind") == "WSPR":
             return self._wspr_item(it)
         if it.get("kind") == "PktHF":                       # Packet HF: riquadri della scheda "Maritime decoder"
@@ -2874,16 +2921,19 @@ class App(tk.Tk):
         if not info:
             return
         if not (updater.can_self_update() and info.get("url")):
+            # senza installer (programma lanciato dai sorgenti, non Windows, o release senza Setup.exe) non si puo' aggiornare da qui
+            why = self._L("L'aggiornamento automatico è possibile solo con la versione installata su Windows.",
+                          "Automatic update is only possible with the installed Windows version.") if not updater.can_self_update() else \
+                  self._L("La release non contiene l'installer.", "The release does not contain the installer.")
             if messagebox.askyesno(self._L("Aggiornamento", "Update"), self._L(
-                    f"È disponibile la versione {info['version']}.\nL'aggiornamento automatico è possibile solo con la versione installata su Windows.\nAprire la pagina della release?",
-                    f"Version {info['version']} is available.\nAutomatic update is only possible with the installed Windows version.\nOpen the release page?")):
+                    f"È disponibile la versione {info['version']}.\n{why}\nAprire la pagina della release?",
+                    f"Version {info['version']} is available.\n{why}\nOpen the release page?")):
                 import webbrowser
                 webbrowser.open(info.get("page") or updater.RELEASES_PAGE)
             return
-        if not messagebox.askyesno(self._L("Aggiornamento", "Update"), self._L(
-                f"Installare la versione {info['version']}?\n\nIl programma scarica il nuovo installer, si chiude, disinstalla la versione attuale e installa la nuova. Le impostazioni vengono conservate.",
-                f"Install version {info['version']}?\n\nThe program downloads the new installer, closes, uninstalls the current version and installs the new one. Settings are kept.")):
-            return
+        # il clic su Aggiorna basta: scarica, chiude il programma, installa in silenzio e riavvia la nuova versione
+        self._log(self._L(f"Aggiornamento alla versione {info['version']}: download dell'installer…",
+                          f"Updating to version {info['version']}: downloading the installer…"))
         self.btn_update.configure(state="disabled", text=self._L("Download…", "Downloading…"))
 
         def work():
@@ -2901,7 +2951,7 @@ class App(tk.Tk):
         except Exception:
             pass
         updater.launch_installer(path)
-        self._log(self._L("Installer avviato: il programma si chiude per l'aggiornamento.", "Installer started: the program closes for the update."))
+        self._log(self._L("Installer avviato: il programma si chiude, si aggiorna da solo e si riapre.", "Installer started: the program closes, updates itself and reopens."))
         self.after(300, self._close)
 
     def _help(self, start=None, lang=None):
@@ -2971,7 +3021,8 @@ class App(tk.Tk):
             self.mv[key] = v
             m.add_checkbutton(label=label, variable=v, command=self._modes_changed)
         m.add_separator()
-        extra = [("mode_wspr", "WSPR (usa il menu WSPR della barra)"), ("mode_hfdl", "HFDL (usa il menu HFDL della barra)")]
+        extra = [("mode_wspr", "WSPR (usa il menu WSPR della barra)"), ("mode_hfdl", "HFDL (usa il menu HFDL della barra)"),
+                 ("mode_dcf77", "DCF77 (usa il pulsante DCF77 della barra)"), ("mode_msf", "MSF (usa il pulsante MSF della barra)")]
         if self.cfg.client == "sdrconnect":
             extra = [("mode_acars", "ACARS (VHF aeronautico)"), ("mode_vdl2", "VDL Mode 2 (136.975 MHz)"),
                      ("mode_rds", "RDS (Wide FM)"), ("mode_packet", "Packet (AX.25 / APRS, da 30 MHz)")] + extra
@@ -2998,7 +3049,7 @@ class App(tk.Tk):
         for k, v in self.mv.items():
             setattr(c, k, bool(v.get()))
         if not (c.mode_cw or c.mode_rtty or c.mode_psk31 or c.mode_psk63 or c.mode_amtor or c.mode_pactor
-                or c.mode_auto or c.mode_acars or c.mode_rds or c.mode_vdl2 or c.mode_packet or c.mode_wspr or c.mode_hfdl or c.mode_hfpacket or c.mode_dsc):
+                or c.mode_auto or c.mode_acars or c.mode_rds or c.mode_vdl2 or c.mode_packet or c.mode_wspr or c.mode_hfdl or c.mode_hfpacket or c.mode_dsc or c.mode_dcf77 or c.mode_msf):
             c.mode_cw = True
             self.mv["mode_cw"].set(True)
         c.rtty_baud, c.rtty_reverse = self.baud_var.get(), bool(self.rev_var.get())
@@ -3165,8 +3216,8 @@ class App(tk.Tk):
         if name == "GEN HF" and self.ctl.connected:
             act = self._genhf_action()
             if act:
-                self.dsc_var.set("Scegli canale")
-                self.mar_var.set("Scegli frequenza")
+                self.dsc_var.set(tr("Scegli canale"))
+                self.mar_var.set(tr("Scegli frequenza"))
                 self.cfg.wide_band = "GEN HF"
                 threading.Thread(target=getattr(self.ctl, act), daemon=True).start()
                 self._update_band_buttons()
@@ -3196,7 +3247,7 @@ class App(tk.Tk):
         return None
 
     HF_MODES = ("mode_cw", "mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63", "mode_hfpacket")
-    ALL_MODES = HF_MODES + VHF_KEYS + ("mode_wspr", "mode_hfdl", "mode_dsc")
+    ALL_MODES = HF_MODES + VHF_KEYS + ("mode_wspr", "mode_hfdl", "mode_dsc", "mode_dcf77", "mode_msf")
 
     def _set_modes(self, on_keys, auto=False):
         """Abilita esattamente i modi indicati (gli altri vengono disattivati) e aggiorna menu Modi e motore.
@@ -3272,21 +3323,25 @@ class App(tk.Tk):
             cur = band_of(self.ctl.engine.center / 1000.0, plan)
         if cur != self.band_var.get() and not (cur is None and self.band_var.get() == ""):
             self.band_var.set(cur or "")
+        if sel in ("DCF77", "MSF") and not getattr(self.cfg, "mode_dcf77" if sel == "DCF77" else "mode_msf", False):
+            sel = self._sel = None
         for n, b in self.band_btns.items():
+            b.configure(style="BandGreen.TButton" if n == sel else "Band.TButton")
+        for n, b in getattr(self, "time_btns", {}).items():
             b.configure(style="BandGreen.TButton" if n == sel else "Band.TButton")
         names = {"mode_acars": "ACARS", "mode_vdl2": "VDL2", "mode_rds": "RDS"}
         for k, b in getattr(self, "wide_btns", {}).items():
             b.configure(style="BandGreen.TButton" if names[k] == sel else "Band.TButton")
         self._cur_band = cur
-        if not self.cfg.mode_wspr and self.wspr_var.get() != "Scegli banda":
-            self.wspr_var.set("Scegli banda")
-        if not self.cfg.mode_hfdl and self.hfdl_btn.cget("text") != "Scegli banda":
-            self.hfdl_btn.configure(text="Scegli banda")
-        if self.dsc_var.get() != "Scegli canale" and not self.cfg.mode_dsc:
-            self.dsc_var.set("Scegli canale")
-        if self.mar_var.get() != "Scegli frequenza" and not (self.cfg.wide_band == "GEN HF" and self.cfg.mode_amtor
+        if not self.cfg.mode_wspr and self.wspr_var.get() != tr("Scegli banda"):
+            self.wspr_var.set(tr("Scegli banda"))
+        if not self.cfg.mode_hfdl and self.hfdl_btn.cget("text") != tr("Scegli banda"):
+            self.hfdl_btn.configure(text=tr("Scegli banda"))
+        if self.dsc_var.get() != tr("Scegli canale") and not self.cfg.mode_dsc:
+            self.dsc_var.set(tr("Scegli canale"))
+        if self.mar_var.get() != tr("Scegli frequenza") and not (self.cfg.wide_band == "GEN HF" and self.cfg.mode_amtor
                                                       and not self.cfg.mode_cw):
-            self.mar_var.set("Scegli frequenza")
+            self.mar_var.set(tr("Scegli frequenza"))
 
     def _dsc_pick(self, label):
         """Menu DSC (GMDSS): frequenza assegnata MF/HF; solo il decoder DSC, GEN HF, USB sul dial (frequenza - 1,7 kHz)."""
@@ -3296,7 +3351,7 @@ class App(tk.Tk):
             return
         self._sel = None
         self._goto_tab(self._hf_tab)                          # DSC -> scheda Maritime decoder
-        self.mar_var.set("Scegli frequenza")
+        self.mar_var.set(tr("Scegli frequenza"))
         self.dsc_var.set(label)
         self._set_modes(("mode_dsc",), auto=False)
         self.cfg.fixed_fsk = f"DSC:{khz:g}"
@@ -3393,6 +3448,33 @@ class App(tk.Tk):
             self.nb.select(self._wide_tab)
         except Exception:
             pass
+
+    def _timesig_pick(self, name):
+        """Pulsanti DCF77 / MSF: ricevitore sulla portante (AM) e solo il decoder del segnale orario; la scheda Time Signals si apre.
+        Un secondo clic deseleziona e riporta i modi HF."""
+        key = "mode_dcf77" if name == "DCF77" else "mode_msf"
+        if self._sel == name and getattr(self.cfg, key, False):
+            self._sel = None
+            self.cfg.wide_band = ""
+            self._set_modes(self.HF_MODES, auto=True)
+            self.cfg.save()
+            if self.ctl.connected:
+                getattr(self.ctl, "_sync_center", self.ctl.apply_config)()
+            self._update_band_buttons()
+            self._log(self._L(f"{name} disattivato: decodifica di nuovo nelle bande radioamatoriali",
+                              f"{name} off: decoding the amateur bands again"))
+            return
+        self._sel = name
+        self._wb_set_t = time.time()
+        self._goto_tab(self.time_tab)
+        self._set_modes((key,))
+        self.cfg.wide_band = "LF/NDB"
+        self.cfg.save()
+        if self.ctl.connected:
+            threading.Thread(target=self.ctl.preset_timesig, args=(name,), daemon=True).start()
+        else:
+            self._log(self._L(f"{name} selezionato; la sintonia avviene alla connessione", f"{name} selected; tuning happens when connected"))
+        self._update_band_buttons()
 
     def _wspr_pick(self, label):
         """Menu WSPR: porta lo slice sul dial della banda scelta (USB) e attiva solo la decodifica WSPR."""
@@ -3592,19 +3674,15 @@ class App(tk.Tk):
             self.btn_search.pack_forget()
         elif not self.btn_search.winfo_manager():
             self.btn_search.pack(side="left", after=self.ip_cb)
-        for i, w in enumerate(self.vhf_widgets):
-            if w is self.fm_btn:
-                if sdrc:
-                    if not w.winfo_manager():
-                        w.pack(side="left", padx=1, after=self.band_btns["MW"])        # FM subito dopo MW
-                else:
-                    w.pack_forget()
-                continue
-            if sdrc:
-                if not w.winfo_manager():
-                    w.pack(side="left", padx=(8 if i in (0, 1) else 1, 1), before=self._lbl_decode)
-            else:
+        prev = self.band_btns["GEN HF"]                        # dopo GEN HF: FM, V/U/SHF, ACARS, VDL2 (solo SDRconnect)
+        order = [self.fm_btn] + [w for w in self.vhf_widgets if w is not self.fm_btn]
+        for i, w in enumerate(order):
+            if not sdrc:
                 w.pack_forget()
+                continue
+            if not w.winfo_manager():
+                w.pack(side="left", padx=(8 if i in (1, 2) else 1, 1), after=prev)
+            prev = w
         try:
             if not sdrc:
                 self._attach_tab(self._fm_tab)

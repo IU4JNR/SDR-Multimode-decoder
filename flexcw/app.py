@@ -556,6 +556,14 @@ class Controller:
         self.last_freq["GEN HF"] = dial
         return self._preset_hf(int(round(dial * 1000.0)), "USB", f"NAVTEX {khz:g} kHz (dial {dial:g} kHz)")
 
+    def preset_timesig(self, name):
+        """DCF77 (77,5 kHz) / MSF (60 kHz): pan e slice sulla portante, AM. La decodifica usa il flusso IQ, non l'audio."""
+        from .timesig import STATIONS
+        khz = STATIONS[name]
+        self.cfg.wide_band = "LF/NDB"
+        self.last_freq["LF/NDB"] = khz
+        return self._preset_hf(int(round(khz * 1000.0)), "AM", f"{name} {khz:g} kHz")
+
     def preset_dsc(self, khz):
         """DSC (GMDSS) MF/HF: GEN HF, USB sul dial = frequenza assegnata - 1,7 kHz (toni a 1615/1785 Hz)."""
         from .dsc import DSC_DIAL_OFFSET_KHZ

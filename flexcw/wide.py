@@ -518,6 +518,8 @@ class WideEngine:
         self.hfdl_multi = {}
         self.hfdl_inv = {}
         self.hfdl_mkey = None
+        self.ts = {}                 # segnali orari: nome -> (LfDownconverter, TimeSigDecoder, offset)
+        self._ts_warn = {}
 
     def start(self):
         self.running = True
@@ -534,7 +536,8 @@ class WideEngine:
     def feed(self, iq):
         if not (self.cfg.mode_rds or self.cfg.mode_acars or getattr(self.cfg, 'mode_vdl2', False)
                 or getattr(self.cfg, 'mode_packet', False) or getattr(self.cfg, 'mode_wspr', False)
-                or getattr(self.cfg, 'mode_hfpacket', False) or getattr(self.cfg, 'mode_hfdl', False)):
+                or getattr(self.cfg, 'mode_hfpacket', False) or getattr(self.cfg, 'mode_hfdl', False)
+                or getattr(self.cfg, 'mode_dcf77', False) or getattr(self.cfg, 'mode_msf', False)):
             return
         try:
             self.q.put_nowait(np.asarray(iq, np.complex64))
@@ -590,6 +593,41 @@ class WideEngine:
             self._wspr(x, center, vfo)
         else:
             self.wspr = None
+        for kind, flag in (("DCF77", "mode_dcf77"), ("MSF", "mode_msf")):
+            if getattr(self.cfg, flag, False):
+                self._timesig(kind, x, center)
+            else:
+                self.ts.pop(kind, None)
+
+    def _timesig(self, kind, x, center):
+        """DCF77 (77,5 kHz) e MSF (60 kHz): la portante deve stare dentro la banda IQ; si decodifica da qualunque centro."""
+        from .timesig import STATIONS, LfDownconverter, TimeSigDecoder
+        st = STATIONS[kind] * 1000.0
+        off = st - center
+        if abs(off) > self.fs / 2 - 4000.0:
+            if self.ts.pop(kind, None) is not None or not self._ts_warn.get(kind):
+                self._ts_warn[kind] = True
+                self.log(f"{kind}: la portante ({st / 1e3:g} kHz) e' fuori dalla banda IQ (centro {center / 1e3:.1f} kHz)")
+            return
+        self._ts_warn[kind] = False
+        cur = self.ts.get(kind)
+        if cur is None:
+            dc = LfDownconverter(self.fs, off)
+            dec = TimeSigDecoder(kind, dc.fs_o, lambda d, k=kind: self._ts_event(k, d))
+            cur = self.ts[kind] = [dc, dec, off]
+        elif abs(cur[2] - off) > 1.0:                           # il centro si e' spostato: nuovo oscillatore, stesso decodificatore
+            cur[0] = LfDownconverter(self.fs, off)
+            cur[2] = off
+        cur[1].feed(cur[0].feed(x), time.time())
+
+    def _ts_event(self, kind, d):
+        d["time"] = time.time()
+        d["freq_khz"] = 0.0
+        d["id"] = kind
+        d["ok"] = True
+        d["key"] = ("TIME", kind)
+        d["text"] = d.get("state", "")
+        self.on_item(d)
 
     def _rds(self, x, center, vfo):
         fs = self.fs

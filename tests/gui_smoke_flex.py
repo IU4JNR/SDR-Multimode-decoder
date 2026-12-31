@@ -16,7 +16,7 @@ from test_api import FakeRadio
 flexapi.API_PORT = 49950
 fake = FakeRadio(49950, secs=25)
 app = App("flex")
-assert "SDR Multimode Decoder" in app.title() and "1.30.11 RC" in app.title(), app.title()
+assert "SDR Multimode Decoder" in app.title() and "1.31" in app.title(), app.title()
 assert isinstance(app.ctl, Controller)
 app.cfg.telnet_port = 0
 app.ctl.warmup = 1.0
@@ -447,10 +447,10 @@ print("1.6 GUI OK")
 import numpy as _np3, calendar as _cal
 from flexcw import bcgui, bcview, eibi as _eibi
 tabs = [app.nb.tab(t, "text") for t in app.nb.tabs()]
-assert tabs[:5] == ["Spot DX", "Canali attivi", "Maritime decoder", "MW", "FM"], tabs           # MW e FM subito dopo Maritime decoder
+assert tabs[:6] == ["Spot DX", "Canali attivi", "Time Signals", "Maritime decoder", "MW", "FM"], tabs           # MW e FM subito dopo Maritime decoder
 assert str(app.nb.tab(app._fm_tab, "state")) == "hidden"                                    # FM solo con SDRconnect
 bar_slaves = [w for w in app._vhf_bar.pack_slaves() if isinstance(w, ttk.Button) and w.cget("text") in ("GEN HF", "LF/NDB", "MW")]
-assert [w.cget("text") for w in bar_slaves] == ["GEN HF", "LF/NDB", "MW"], [w.cget("text") for w in bar_slaves]     # MW dopo LF/NDB
+assert [w.cget("text") for w in bar_slaves] == ["LF/NDB", "MW", "GEN HF"], [w.cget("text") for w in bar_slaves]     # 1.31: DCF77, MSF, LF/NDB, MW, GEN HF
 assert not app.fm_btn.winfo_manager() and app.fm_btn.cget("text") == "FM"                  # ex RDS, solo con SDRconnect
 app._band("MW")
 wait(lambda: app.cfg.wide_band == "MW", 4)

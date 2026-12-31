@@ -93,6 +93,9 @@ class Config:
     hfdl_chans: str = ""                    # HFDL a piu' canali: elenco di dial (kHz) separati da virgola; vuoto = un canale (VFO)
     mode_hfdl: bool = False                 # HFDL (solo se scelto con il menu HFDL: un canale alla volta, USB sul VFO)
     wspr_dial: float = 0.0                  # frequenza di dial WSPR (Hz) scelta nel menu
+    mode_dcf77: bool = False                # DCF77 77,5 kHz (solo con il pulsante DCF77 della barra)
+    mode_msf: bool = False                  # MSF 60 kHz (solo con il pulsante MSF della barra)
+    seen_version: str = ""                  # ultima versione per cui e' stata mostrata la finestra delle novita'
     mode_vdl2: bool = True                  # VDL Mode 2 (D8PSK 31.5 kbit/s, 136.975 MHz): solo con SDRconnect
     mode_rds: bool = True                   # RDS sulla Wide FM (87.5-108 MHz): solo con SDRconnect
     mode_auto: bool = True                   # riconoscimento automatico del modo (di default attivo, dalla 1.9)
@@ -218,7 +221,7 @@ class Config:
         if self.rtty_baud not in ("auto", "45.45", "50", "75", "100"):
             self.rtty_baud = "auto"
         if not (self.mode_cw or self.mode_rtty or self.mode_psk31 or self.mode_psk63 or self.mode_amtor
-                or self.mode_pactor or self.mode_auto or self.mode_acars or self.mode_rds or self.mode_vdl2 or self.mode_packet or self.mode_wspr or self.mode_hfdl or self.mode_hfpacket or self.mode_dsc):
+                or self.mode_pactor or self.mode_auto or self.mode_acars or self.mode_rds or self.mode_vdl2 or self.mode_packet or self.mode_wspr or self.mode_hfdl or self.mode_hfpacket or self.mode_dsc or self.mode_dcf77 or self.mode_msf):
             self.mode_cw = True
         from .bands import EXTRA_PLAN
         ok_wide = ("GEN HF", "LF/NDB", "MW") + (("V/U/SHF",) if self.client == "sdrconnect" else ())   # V/U/SHF solo con SDRconnect

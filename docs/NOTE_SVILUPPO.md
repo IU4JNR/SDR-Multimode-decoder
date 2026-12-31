@@ -21,6 +21,15 @@ HTML in `docs/` -> `python tools/make_help.py` rigenera `flexcw/helpdata.py` e `
 ## Versioni
 X.Y = release maggiore, X.Y.n = piccole modifiche. 1.0 = prima versione.
 
+## 1.31 (finale)
+
+- `flexcw/timesig.py`: `LfDownconverter` (mix + boxcar a 1 kHz), `TimeSigDecoder` (media mobile 8 ms, fase del secondo per ripiegamento a 100 bin, durata dell'impulso -> bit; DCF77 una sola portante, MSF A/B), `parse_dcf77`/`parse_msf` con parita' e coerenza giorno/data. Emette eventi tick/decoded/bad. Il tempo decodificato vale per il minuto SUCCESSIVO; lo scarto dal PC e' indicativo (latenza IQ).
+- `wide.py`: flag `mode_dcf77`/`mode_msf`, `_timesig()` (portante fuori banda IQ -> avviso una volta). `gui.py`: pulsanti DCF77/MSF (`_timesig_pick`, `preset_timesig` nei controller Flex/TCI/Aether e SDRconnect), scheda `timegui.TimeSignalsPanel`, barra riordinata (Decodifica+Modi, Filtro, DCF77, MSF, LF/NDB, MW, GEN HF, poi FM/V/U/SHF/ACARS/VDL2).
+- Aggiornamento: causa del rinvio a GitHub = confronto con `SDR-MultiMode-decoder` (M maiuscola) mentre gli asset usano `SDR-Multimode-decoder`; `updater.allowed_url` ora e' case-insensitive e accetta i due nomi. `_do_update` non chiede piu' conferma e avvia da solo; l'installer rilancia l'app (`Check: UpdateInProgress`). Mai provato su Windows reale; l'installer chiede UAC.
+- `changelog.py`: finestra «Novità» una volta per versione (`cfg.seen_version`), dopo la scelta del ricevitore; `FMD_NO_STARTUP_DIALOG`/`FMD_NO_CHANGELOG` la disattivano.
+- README in inglese (`README.md`), italiano in `README_IT.md`. Versione finale senza RC (il tag e' `v1.31`).
+- Test: `test_timesig` (frame, rumore, MSF BST, integrazione WideEngine), `gui_timesig` (pulsanti, ordine barra, IT/EN, SDRconnect 77500/60000 AM, changelog), `test_update` (maiuscole del repo).
+
 ## 1.30.11 RC
 
 - `CoffeeButton` (gui.py): `tk.Canvas` 108x46 con tazzina disegnata e scritta sotto, hover/pressione/focus; sostituisce il pulsante col logo PayPal (`paypal_icon.py` rimosso). `DONATE_URL` e `cfg.donate_url`: il vecchio valore salvato viene sostituito con quello nuovo. Frame spaziatore di 48 px nella barra superiore. Test in `gui_smoke_flex/sdrconnect` (clic apre l'URL).
